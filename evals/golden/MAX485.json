@@ -1,0 +1,55 @@
+{
+  "part_number": "MAX485",
+  "manufacturer": "Maxim (Analog Devices)",
+  "category": "RS-485 transceiver",
+  "packages": [
+    "SOIC-8",
+    "DIP-8"
+  ],
+  "source": {
+    "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX1487-MAX491.pdf"
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "RO"
+    },
+    {
+      "pin": 2,
+      "name": "RE"
+    },
+    {
+      "pin": 3,
+      "name": "DE"
+    },
+    {
+      "pin": 4,
+      "name": "DI"
+    },
+    {
+      "pin": 5,
+      "name": "GND"
+    },
+    {
+      "pin": 6,
+      "name": "A"
+    },
+    {
+      "pin": 7,
+      "name": "B"
+    },
+    {
+      "pin": 8,
+      "name": "VCC"
+    }
+  ],
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [
+      "https://akizukidenshi.com/goodsaffix/max485.pdf"
+    ],
+    "nota": "Verificado por Claude contra el datasheet del fabricante vía web (2026-12-02)."
+  }
+}

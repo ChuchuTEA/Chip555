@@ -82,6 +82,16 @@ def mismo_nombre(ref: str, gen: str) -> bool:
     return False
 
 
+def _direcciones(lista) -> set[int]:
+    salida = set()
+    for x in lista or []:
+        try:
+            salida.add(int(str(x), 16) if str(x).lower().startswith("0x") else int(x))
+        except (TypeError, ValueError):
+            continue
+    return salida
+
+
 def _a_mapa(lista) -> dict:
     salida = {}
     for p in lista or []:
@@ -127,6 +137,12 @@ def comparar(ref: dict, gen: dict) -> dict:
             res["detalle"].append(f"{sec}.{campo}: esperado {esperado}, generado {obtenido}")
     if vs:
         res["metricas"]["voltajes"] = sum(vs) / len(vs)
+    i2c_ref = _direcciones((ref.get("interfaces") or {}).get("i2c_addresses"))
+    if i2c_ref:
+        i2c_gen = _direcciones((gen.get("interfaces") or {}).get("i2c_addresses"))
+        res["metricas"]["i2c"] = len(i2c_ref & i2c_gen) / len(i2c_ref)
+        if i2c_ref - i2c_gen:
+            res["detalle"].append(f"i2c: esperado {sorted(hex(x) for x in i2c_ref)}, generado {sorted(hex(x) for x in i2c_gen)}")
     m = res["metricas"]
     res["puntaje"] = round(100 * sum(m.values()) / len(m), 1) if m else 0.0
     return res
@@ -151,8 +167,11 @@ def conseguir_pdf(ref: dict, log) -> tuple[bytes, str]:
             if urls:
                 break
     ultimo = "sin URL de datasheet (poné source.url en el golden o activá un proveedor)"
-    for url in urls[:3]:
+    for url in urls[:4]:
         try:
+            if url.startswith("lcsc:"):
+                from core.proveedores.lcsc import resolver
+                url = resolver(url)["datasheet_url"]
             pdf = cargador.descargar_pdf(url)
             cache.write_bytes(pdf)
             return pdf, url

@@ -1,0 +1,58 @@
+{
+  "part_number": "BMP280",
+  "manufacturer": "Bosch Sensortec",
+  "category": "Barometric pressure sensor",
+  "packages": [
+    "LGA-8"
+  ],
+  "source": {
+    "url": "https://bluerobotics.com/wp-content/uploads/2022/05/BMP280-DATASHEET.pdf"
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "GND"
+    },
+    {
+      "pin": 2,
+      "name": "CSB"
+    },
+    {
+      "pin": 3,
+      "name": "SDI"
+    },
+    {
+      "pin": 4,
+      "name": "SCK"
+    },
+    {
+      "pin": 5,
+      "name": "SDO"
+    },
+    {
+      "pin": 6,
+      "name": "VDDIO"
+    },
+    {
+      "pin": 7,
+      "name": "GND"
+    },
+    {
+      "pin": 8,
+      "name": "VDD"
+    }
+  ],
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [],
+    "nota": "Pinout del CHIP (LGA-8), no de la placa breakout: trampa típica. Verificado por Claude contra el datasheet del fabricante vía web (2026-12-02)."
+  },
+  "interfaces": {
+    "i2c_addresses": [
+      "0x76",
+      "0x77"
+    ]
+  }
+}

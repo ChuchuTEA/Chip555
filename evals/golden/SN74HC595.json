@@ -1,0 +1,88 @@
+{
+  "part_number": "SN74HC595",
+  "manufacturer": "Texas Instruments",
+  "category": "Shift register",
+  "packages": [
+    "SOIC-16",
+    "PDIP-16",
+    "TSSOP-16"
+  ],
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc595.pdf"
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "QB"
+    },
+    {
+      "pin": 2,
+      "name": "QC"
+    },
+    {
+      "pin": 3,
+      "name": "QD"
+    },
+    {
+      "pin": 4,
+      "name": "QE"
+    },
+    {
+      "pin": 5,
+      "name": "QF"
+    },
+    {
+      "pin": 6,
+      "name": "QG"
+    },
+    {
+      "pin": 7,
+      "name": "QH"
+    },
+    {
+      "pin": 8,
+      "name": "GND"
+    },
+    {
+      "pin": 9,
+      "name": "QH'"
+    },
+    {
+      "pin": 10,
+      "name": "SRCLR"
+    },
+    {
+      "pin": 11,
+      "name": "SRCLK"
+    },
+    {
+      "pin": 12,
+      "name": "RCLK"
+    },
+    {
+      "pin": 13,
+      "name": "OE"
+    },
+    {
+      "pin": 14,
+      "name": "SER"
+    },
+    {
+      "pin": 15,
+      "name": "QA"
+    },
+    {
+      "pin": 16,
+      "name": "VCC"
+    }
+  ],
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [
+      "https://www.onsemi.com/pdf/datasheet/mm74hc595-d.pdf"
+    ],
+    "nota": "Verificado por Claude contra el datasheet del fabricante vía web (2026-12-02)."
+  }
+}

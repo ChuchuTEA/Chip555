@@ -1,0 +1,54 @@
+{
+  "part_number": "MP1584",
+  "manufacturer": "Monolithic Power Systems",
+  "category": "Buck converter",
+  "packages": [
+    "SOIC-8E"
+  ],
+  "source": {
+    "url": "https://www.monolithicpower.com/pub/media/document/MP1584_r1.1.pdf"
+  },
+  "abs_max_ratings": {
+    "vcc_max_v": 30
+  },
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "SW"
+    },
+    {
+      "pin": 2,
+      "name": "EN"
+    },
+    {
+      "pin": 3,
+      "name": "COMP"
+    },
+    {
+      "pin": 4,
+      "name": "FB"
+    },
+    {
+      "pin": 5,
+      "name": "GND"
+    },
+    {
+      "pin": 6,
+      "name": "FREQ"
+    },
+    {
+      "pin": 7,
+      "name": "VIN"
+    },
+    {
+      "pin": 8,
+      "name": "BST"
+    }
+  ],
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [],
+    "nota": "SOIC-8E: el pad expuesto (GND) no cuenta como pin numerado. Verificado por Claude contra el datasheet del fabricante vía web (2026-12-02)."
+  }
+}

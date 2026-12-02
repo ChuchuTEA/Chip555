@@ -51,3 +51,22 @@ def test_formato_slack():
     from core.formato_slack import md_a_slack
     salida = md_a_slack("### **Título**\n**negrita**\n---\n| A | B |\n|---|---|\n| 1 | 2 |")
     assert "*Título*" in salida and "*negrita*" in salida and "```" in salida and "|" not in salida
+
+
+def test_eval_direcciones_i2c():
+    import eval_cards
+    ref = {"pinout": [{"pin": 1, "name": "GND"}], "interfaces": {"i2c_addresses": ["0x76", "0x77"]}}
+    assert eval_cards.comparar(ref, {"pinout": [{"pin": 1, "name": "GND"}],
+                                     "interfaces": {"i2c_addresses": [118, "0x77"]}})["puntaje"] == 100.0
+    assert eval_cards.comparar(ref, {"pinout": [{"pin": 1, "name": "GND"}],
+                                     "interfaces": {"i2c_addresses": []}})["metricas"]["i2c"] == 0.0
+
+
+def test_referencias_del_eval_bien_formadas():
+    import json
+    from conftest import RAIZ
+    for f in (RAIZ / "evals" / "golden").glob("*.json"):
+        g = json.loads(f.read_text(encoding="utf-8"))
+        nums = [p["pin"] for p in g["pinout"]]
+        assert nums == list(range(1, len(nums) + 1)), f.name
+        assert g["_golden"]["revisado"] is True, f"{f.name}: referencia sin revisar"

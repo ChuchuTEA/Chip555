@@ -1,0 +1,34 @@
+{
+  "part_number": "LM317",
+  "manufacturer": "Texas Instruments",
+  "category": "LDO / regulador ajustable",
+  "packages": [
+    "TO-220",
+    "SOT-223",
+    "TO-263"
+  ],
+  "source": {
+    "url": "https://www.ti.com/lit/pdf/SLVS044"
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "ADJUST"
+    },
+    {
+      "pin": 2,
+      "name": "OUTPUT"
+    },
+    {
+      "pin": 3,
+      "name": "INPUT"
+    }
+  ],
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [],
+    "nota": "Verificado por Claude contra el datasheet del fabricante vía web (2026-12-02)."
+  }
+}

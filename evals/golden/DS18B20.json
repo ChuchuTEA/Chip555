@@ -1,0 +1,34 @@
+{
+  "part_number": "DS18B20",
+  "manufacturer": "Maxim (Analog Devices)",
+  "category": "Temperature sensor 1-Wire",
+  "packages": [
+    "TO-92",
+    "SO-8",
+    "uSOP-8"
+  ],
+  "source": {
+    "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf"
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "GND"
+    },
+    {
+      "pin": 2,
+      "name": "DQ"
+    },
+    {
+      "pin": 3,
+      "name": "VDD"
+    }
+  ],
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [],
+    "nota": "Pinout TO-92 (el SO-8 usa 5/4/3 y el resto NC). Verificado por Claude contra el datasheet del fabricante vía web (2026-12-02)."
+  }
+}
