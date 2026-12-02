@@ -108,7 +108,8 @@ Uso desde CHIP-555: `/pack list` · `/pack install power`
 
 Datos bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 """, encoding="utf-8")
-    print(f"✓ packs_out/: {total} cards en {len(indice)} packs → {', '.join(f'{p} ({m['cards']})' for p, m in indice.items())}")
+    resumen = ", ".join(f"{p} ({m['cards']})" for p, m in indice.items())
+    print(f"✓ packs_out/: {total} cards en {len(indice)} packs → {resumen}")
     if rechazadas:
         print(f"  {len(rechazadas)} cards no entraron (no pasan los controles):")
         for r in rechazadas[:10]:
