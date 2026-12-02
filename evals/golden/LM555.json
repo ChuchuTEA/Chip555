@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "part_number": "LM555",
+  "manufacturer": "Texas Instruments",
+  "category": "Timer",
+  "packages": [
+    "DIP-8",
+    "SOIC-8",
+    "VSSOP-8"
+  ],
+  "verified": true,
+  "source": {
+    "datasheet_rev": "SNAS548D (Rev. D, Jan 2015)",
+    "url": "https://www.ti.com/lit/ds/symlink/lm555.pdf"
+  },
+  "abs_max_ratings": {
+    "vcc_max_v": 18.0,
+    "storage_temp_c": [
+      -65,
+      150
+    ],
+    "notes": "No exceder 18V en VCC; corriente máxima de salida 200mA."
+  },
+  "operating_conditions": {
+    "vcc_min_v": 4.5,
+    "vcc_max_v": 16.0,
+    "logic_levels": "Compatible con TTL/CMOS según VCC"
+  },
+  "interfaces": {
+    "i2c_addresses": [],
+    "spi": false,
+    "uart": false
+  },
+  "decoupling_and_layout": [
+    "Capacitor de 0.01 uF (10 nF) en pin 5 (CONT) a GND para inmunidad al ruido.",
+    "Capacitor de desacoplo de 0.1 uF + 1 uF cerca del pin 8 (VCC) a GND."
+  ],
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "GND",
+      "type": "Power",
+      "desc": "Referencia de tierra"
+    },
+    {
+      "pin": 2,
+      "name": "TRIG",
+      "type": "Input",
+      "desc": "Disparo activo bajo (< 1/3 VCC)"
+    },
+    {
+      "pin": 3,
+      "name": "OUT",
+      "type": "Output",
+      "desc": "Salida push-pull (hasta 200mA)"
+    },
+    {
+      "pin": 4,
+      "name": "RESET",
+      "type": "Input",
+      "desc": "Reset activo bajo; conectar a VCC si no se usa"
+    },
+    {
+      "pin": 5,
+      "name": "CONT",
+      "type": "I/O",
+      "desc": "Control de voltaje (2/3 VCC); poner 10nF a GND"
+    },
+    {
+      "pin": 6,
+      "name": "THRES",
+      "type": "Input",
+      "desc": "Umbral superior (> 2/3 VCC resetea OUT)"
+    },
+    {
+      "pin": 7,
+      "name": "DISCH",
+      "type": "Open-Collector",
+      "desc": "Descarga del capacitor externo"
+    },
+    {
+      "pin": 8,
+      "name": "VCC",
+      "type": "Power",
+      "desc": "Alimentación 4.5V a 16V"
+    }
+  ],
+  "common_pitfalls": [
+    "Dejar pin 4 (RESET) flotante puede causar reinicios aleatorios.",
+    "Picos de corriente en conmutación de salida: requiere buen desacoplo en VCC."
+  ],
+  "_golden": {
+    "revisado": true,
+    "nota": "Card verificada (verified:true) del pack-basics."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "part_number": "AMS1117",
+  "manufacturer": "Advanced Monolithic Systems",
+  "category": "LDO",
+  "packages": [
+    "SOT-223"
+  ],
+  "source": {
+    "url": ""
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "GND/ADJ"
+    },
+    {
+      "pin": 2,
+      "name": "VOUT"
+    },
+    {
+      "pin": 3,
+      "name": "VIN"
+    }
+  ],
+  "_golden": {
+    "revisado": false,
+    "nota": "Pinout cargado de referencia general: confirmalo contra el datasheet y poné revisado=true."
+  }
+}

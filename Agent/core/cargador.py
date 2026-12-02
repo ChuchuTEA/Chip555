@@ -3,8 +3,10 @@
 Estado en cargador.db (raíz): qué se buscó, qué está en cola, qué falló y cuántas consultas se
 usaron por día y proveedor. Se puede cortar en cualquier momento: retoma donde quedó.
 """
+import base64
 import io
 import json
+import os
 import re
 import sqlite3
 import time
@@ -165,30 +167,112 @@ def descargar_pdf(url: str) -> bytes:
     return datos
 
 
-def extraer_texto(pdf: bytes, max_chars: int) -> str:
+CLAVES_PINOUT = ("pin configuration", "pin functions", "pin description", "pinout", "pin assignment")
+
+
+def _puntuar(i: int, txt: str) -> int:
+    bajo = txt.lower()
+    return sum(bajo.count(k) for k in CLAVES_PAGINA) + 2 * sum(bajo.count(k) for k in CLAVES_PINOUT) + (3 if i < 2 else 0)
+
+
+def _tabla_md(tabla: list[list]) -> str:
+    filas = [[(c or "").replace("\n", " ").strip() for c in fila] for fila in tabla if fila and any(fila)]
+    if len(filas) < 2:
+        return ""
+    n = max(len(f) for f in filas)
+    filas = [f + [""] * (n - len(f)) for f in filas]
+    lineas = ["| " + " | ".join(filas[0]) + " |", "|" + "---|" * n]
+    lineas += ["| " + " | ".join(f) + " |" for f in filas[1:]]
+    return "\n".join(lineas)
+
+
+def _paginas_pypdf(pdf: bytes) -> list[str]:
     try:
         from pypdf import PdfReader
     except ImportError as e:
         raise RuntimeError("Falta pypdf: pip install pypdf") from e
-    lector = PdfReader(io.BytesIO(pdf))
-    paginas = []
-    for i, pag in enumerate(lector.pages[:80]):
+    salida = []
+    for pag in PdfReader(io.BytesIO(pdf)).pages[:80]:
         try:
-            txt = pag.extract_text() or ""
+            salida.append(pag.extract_text() or "")
         except Exception:
-            txt = ""
-        bajo = txt.lower()
-        puntaje = sum(bajo.count(k) for k in CLAVES_PAGINA) + (3 if i < 2 else 0)
-        paginas.append((puntaje, i, txt))
-    if not any(t.strip() for _, _, t in paginas):
+            salida.append("")
+    return salida
+
+
+def _paginas_plumber(pdf: bytes) -> list[str]:
+    """Texto + tablas en Markdown: las tablas de pinout quedan con sus filas y columnas."""
+    import pdfplumber
+    salida = []
+    with pdfplumber.open(io.BytesIO(pdf)) as doc:
+        for pag in doc.pages[:80]:
+            try:
+                txt = pag.extract_text() or ""
+                tablas = [_tabla_md(t) for t in (pag.extract_tables() or [])]
+                tablas = [t for t in tablas if t]
+                if tablas:
+                    txt += "\n\n[TABLAS]\n" + "\n\n".join(tablas)
+                salida.append(txt)
+            except Exception:
+                salida.append("")
+    return salida
+
+
+def modo_extraccion() -> str:
+    """CARGADOR_EXTRACTOR = auto | pypdf | plumber | vision  (auto: plumber si está instalado)."""
+    modo = os.environ.get("CARGADOR_EXTRACTOR", "auto").strip().lower()
+    if modo == "auto":
+        try:
+            import pdfplumber  # noqa: F401
+            return "plumber"
+        except ImportError:
+            return "pypdf"
+    return modo if modo in ("pypdf", "plumber", "vision") else "pypdf"
+
+
+def _render_pagina(pdf: bytes, indice: int, dpi: int = 150) -> str:
+    try:
+        import pypdfium2 as pdfium
+    except ImportError as e:
+        raise RuntimeError("Modo vision: falta pypdfium2 (pip install pypdfium2)") from e
+    doc = pdfium.PdfDocument(pdf)
+    img = doc[indice].render(scale=dpi / 72).to_pil()
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="PNG", optimize=True)
+    doc.close()
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> tuple[str, list[str], str]:
+    """Devuelve (texto con las páginas más útiles, imágenes_base64, modo usado)."""
+    modo = modo or modo_extraccion()
+    if modo in ("plumber", "vision"):
+        try:
+            paginas = _paginas_plumber(pdf)
+        except ImportError:
+            paginas, modo = _paginas_pypdf(pdf), "pypdf"
+    else:
+        paginas = _paginas_pypdf(pdf)
+    if not any(t.strip() for t in paginas):
         raise Descartar("PDF sin texto extraíble (escaneado)")
+    ranking = sorted(((_puntuar(i, t), i, t) for i, t in enumerate(paginas)), key=lambda x: (-x[0], x[1]))
     elegidas, total = [], 0
-    for puntaje, i, txt in sorted(paginas, key=lambda x: (-x[0], x[1])):
+    for _, i, txt in ranking:
         if total + len(txt) > max_chars:
             continue
         elegidas.append((i, txt))
         total += len(txt)
-    return "\n\n".join(f"--- página {i + 1} ---\n{t}" for i, t in sorted(elegidas))
+    texto = "\n\n".join(f"--- página {i + 1} ---\n{t}" for i, t in sorted(elegidas))
+    imagenes = []
+    if modo == "vision":
+        pin = max(range(len(paginas)), key=lambda i: sum(paginas[i].lower().count(k) for k in CLAVES_PINOUT))
+        imagenes.append(_render_pagina(pdf, pin))
+    return texto, imagenes, modo
+
+
+def extraer_texto(pdf: bytes, max_chars: int) -> str:
+    """Compatibilidad: solo texto."""
+    return preparar_datasheet(pdf, max_chars)[0]
 
 
 def _json_de_respuesta(texto: str) -> dict:
@@ -219,12 +303,17 @@ def normalizar_card(data: dict, fila: dict) -> dict:
     return card
 
 
-def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int) -> tuple[dict, str]:
+def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
+                 imagenes: list[str] | None = None) -> tuple[dict, str]:
     mensajes = [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\nYou extract Chip Cards. Output ONLY one JSON block."},
         {"role": "user", "content": f"### DATASHEET: {fila['mpn']} ({fila['fabricante']})\nURL: {fila['datasheet_url']}\n\n"
-                                    f"{texto_pdf}\n\n### TASK\n" + CARD_EXTRACT_PROMPT.format(part=fila["mpn"])},
+                                    f"{texto_pdf}\n\n### TASK\n" + CARD_EXTRACT_PROMPT.format(part=fila["mpn"])
+                                    + ("\nThe attached image is the datasheet's pin configuration page: "
+                                       "use it to confirm pin numbers and names." if imagenes else "")},
     ]
+    if imagenes:
+        mensajes[1]["images"] = imagenes
     respuesta, backend = chat(mensajes, think_mode="off", num_ctx=num_ctx, timeout=timeout)
     return normalizar_card(_json_de_respuesta(respuesta), fila), backend
 
@@ -265,8 +354,8 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                             (fila["mpn_norm"],))
                 con.commit()
                 continue
-            texto = extraer_texto(descargar_pdf(fila["datasheet_url"]), max_chars)
-            card, backend = generar_card(fila, texto, num_ctx, timeout)
+            texto, imagenes, modo = preparar_datasheet(descargar_pdf(fila["datasheet_url"]), max_chars)
+            card, backend = generar_card(fila, texto, num_ctx, timeout, imagenes)
             errores, _ = validar(card, nombre_seguro(card["part_number"]))
             if errores:
                 raise ValueError("card inválida: " + "; ".join(errores))
@@ -275,7 +364,7 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             con.execute("UPDATE cola SET estado='hecha', ruta=?, error=NULL, actualizado=? WHERE mpn_norm=?",
                         (str(ruta.relative_to(ROOT)), time.time(), fila["mpn_norm"]))
             hechas += 1
-            log(f"   ✓ {fila['mpn']:22} {time.time() - t0:5.1f}s · {backend} · {len(card['pinout'])} pines")
+            log(f"   ✓ {fila['mpn']:22} {time.time() - t0:5.1f}s · {backend} · {modo} · {len(card['pinout'])} pines")
         except Descartar as e:
             descartadas += 1
             con.execute("UPDATE cola SET estado='descartada', error=?, actualizado=? WHERE mpn_norm=?",

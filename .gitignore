@@ -21,3 +21,4 @@ _backup*/
 _to_delete/
 .vscode/
 *.log
+evals/cache/
