@@ -40,22 +40,33 @@ class Netlist:
 
 # ---------------- leer ----------------
 def buscar_kicad_cli() -> str | None:
+    """KICAD_CLI del .env > PATH > instalaciones típicas de Windows (para todos, por usuario, x86)."""
+    import os
+    if os.environ.get("KICAD_CLI") and Path(os.environ["KICAD_CLI"]).exists():
+        return os.environ["KICAD_CLI"]
     if shutil.which("kicad-cli"):
         return shutil.which("kicad-cli")
-    base = Path(r"C:\Program Files\KiCad")
-    if base.exists():  # la versión más nueva instalada (10.0, 9.0, 8.0...)
-        for carpeta in sorted(base.iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)] or [0],
-                              reverse=True):
-            exe = carpeta / "bin" / "kicad-cli.exe"
-            if exe.exists():
-                return str(exe)
-    return None
+    bases = [Path(os.environ[v]) / "KiCad" for v in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432") if os.environ.get(v)]
+    bases += [Path(r"C:\Program Files\KiCad")]
+    if os.environ.get("LOCALAPPDATA"):
+        bases.append(Path(os.environ["LOCALAPPDATA"]) / "Programs" / "KiCad")
+    candidatos = []
+    for base in bases:
+        if base.exists():
+            candidatos += list(base.glob("kicad-cli.exe")) + list(base.glob("bin/kicad-cli.exe"))
+            candidatos += list(base.glob("*/bin/kicad-cli.exe"))
+    if not candidatos:
+        return None
+    # la versión más nueva (10.0 > 9.0 > 8.0)
+    version = lambda e: [int(x) for x in re.findall(r"\d+", str(e.relative_to(e.anchor)))] or [0]
+    return str(max(candidatos, key=version))
 
 
 def exportar_netlist(esquematico: Path, destino: Path) -> Path:
     cli = buscar_kicad_cli()
     if not cli:
-        raise RuntimeError("No encontré kicad-cli (viene con KiCad 7+). Exportá la netlist a mano: "
+        raise RuntimeError("No encontré kicad-cli. Buscalo con:  where /r C:\\ kicad-cli.exe  y poné la ruta en el .env "
+                           "como KICAD_CLI=..., o exportá la netlist a mano: "
                            "Eeschema → File → Export → Netlist → KiCad (XML).")
     subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadxml", "-o", str(destino), str(esquematico)],
                    check=True, capture_output=True, text=True)

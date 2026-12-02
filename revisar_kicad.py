@@ -12,10 +12,12 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "Agent"))
 
 from core.card_index import sincronizar
+from core.env import cargar_env
 from core.kicad import exportar_netlist, leer_netlist, reporte_md, revisar
 
 
 def main():
+    cargar_env()
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     entrada = Path(sys.argv[1]).resolve()
