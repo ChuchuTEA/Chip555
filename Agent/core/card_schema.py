@@ -6,6 +6,8 @@ CAMPOS_CARD = [
     "interfaces", "decoupling_and_layout", "pinout", "common_pitfalls",
 ]
 
+OPCIONALES = ["pinout_otros_encapsulados"]  # permitidos, no obligatorios
+
 VACIA = {
     "schema_version": "1.0", "part_number": "", "manufacturer": "", "category": "", "packages": [],
     "verified": False, "source": {"datasheet_rev": "", "url": ""}, "abs_max_ratings": {},
@@ -26,7 +28,7 @@ def validar(data: dict, nombre_archivo: str | None = None) -> tuple[list[str], l
     faltan = [c for c in CAMPOS_CARD if c not in data]
     if faltan:
         errores.append(f"faltan campos {faltan}")
-    extra = [k for k in data if k not in CAMPOS_CARD]
+    extra = [k for k in data if k not in CAMPOS_CARD and k not in OPCIONALES]
     if extra:
         avisos.append(f"campos fuera del schema {extra}")
     pn = data.get("part_number")

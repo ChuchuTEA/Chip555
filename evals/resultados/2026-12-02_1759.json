@@ -1,0 +1,71 @@
+{
+  "fecha": "2026-12-02T17:56:48",
+  "llm_mode": "local",
+  "modos": {
+    "vision": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 0.0,
+          "nombres_pines": 0.0
+        },
+        "detalle": [
+          "pin 1: esperado GND/ADJ, generado —",
+          "pin 2: esperado VOUT, generado —",
+          "pin 3: esperado VIN, generado —"
+        ],
+        "puntaje": 0.0,
+        "segundos": 25.5,
+        "backend": "ollama:qwen3.5:9b (JSON corregido)",
+        "extractor_usado": "vision"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 44.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 0.6666666666666666
+        },
+        "detalle": [
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado None"
+        ],
+        "puntaje": 88.9,
+        "segundos": 33.8,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 37.2,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 28.3,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 77.8
+    }
+  }
+}

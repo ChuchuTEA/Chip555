@@ -173,7 +173,7 @@ def main():
                 texto, imagenes, usado = cargador.preparar_datasheet(pdf, max_chars, modo)
                 gen, backend = cargador.generar_card(fila, texto, num_ctx, 600, imagenes)
                 r = comparar(ref, gen)
-            except (LLMError, RuntimeError, ValueError) as e:
+            except (LLMError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as e:
                 print(f"  ✗ {mpn:10} ERROR {str(e)[:120]}")
                 salida["modos"][modo][mpn] = {"error": str(e)[:300]}
                 if isinstance(e, LLMError):
@@ -187,6 +187,9 @@ def main():
                 print(f"      {d}")
             salida["modos"][modo][mpn] = {**r, "segundos": round(time.time() - t0, 1), "backend": backend,
                                           "extractor_usado": usado}
+            if r["puntaje"] < 100:  # para depurar: qué generó y qué respondió el modelo
+                salida["modos"][modo][mpn]["card_generada"] = gen
+                salida["modos"][modo][mpn]["respuesta_cruda"] = cargador.ULTIMA_RESPUESTA[-8000:]
         if puntajes:
             prom = sum(puntajes) / len(puntajes)
             salida["modos"][modo]["_promedio"] = round(prom, 1)

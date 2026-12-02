@@ -347,16 +347,62 @@ def _completar_voltajes(card: dict):
             d[campo] = _numero(d[campo])
 
 
+ULTIMA_RESPUESTA = ""  # respuesta cruda del modelo (para depurar en el eval)
+
+
+def _pin_lista(valor) -> list:
+    """Lleva cualquier forma razonable de pinout a [{"pin": int, "name": str, ...}]."""
+    salida = []
+    if isinstance(valor, dict):
+        if valor and all(isinstance(v, (str, int, float)) for v in valor.values()):  # {"1": "GND"}
+            valor = [{"pin": k, "name": v} for k, v in valor.items()]
+        else:
+            return []
+    if not isinstance(valor, list):
+        return []
+    for p in valor:
+        if not isinstance(p, dict):
+            continue
+        num = next((p[k] for k in ("pin", "number", "pin_number", "no", "num") if k in p), None)
+        try:
+            num = int(str(num).strip().split()[0].split(",")[0])
+        except (TypeError, ValueError, IndexError):
+            continue  # "TAB", "EP": no son pines numerados
+        nombre = next((p[k] for k in ("name", "pin_name", "signal", "function") if p.get(k)), "")
+        salida.append({**p, "pin": num, "name": str(nombre)})
+    return salida
+
+
+def _elegir_pinout(data: dict, paquetes: list) -> tuple[list, dict]:
+    """Devuelve (pinout principal, otros_encapsulados). Acepta lista, {pin: nombre} o {encapsulado: lista}."""
+    crudo = data.get("pinout")
+    if isinstance(crudo, dict) and crudo and all(isinstance(v, (list, dict)) for v in crudo.values()):
+        por_paquete = {k: _pin_lista(v) for k, v in crudo.items()}
+        por_paquete = {k: v for k, v in por_paquete.items() if v}
+        if por_paquete:
+            orden = [k for p in paquetes for k in por_paquete if str(p).upper() in k.upper()] + list(por_paquete)
+            principal = orden[0]
+            return por_paquete[principal], {k: v for k, v in por_paquete.items() if k != principal}
+    pines = _pin_lista(crudo)
+    if pines:
+        return pines, {}
+    otros = {k: _pin_lista(v) for k, v in data.items() if k.startswith("pinout") and k != "pinout"}
+    otros = {k: v for k, v in otros.items() if v}
+    if otros:
+        principal = next(iter(otros))
+        return otros[principal], {k: v for k, v in otros.items() if k != principal}
+    return [], {}
+
+
 def normalizar_card(data: dict, fila: dict) -> dict:
     card = json.loads(json.dumps(VACIA))
     for k, v in (data or {}).items():
         if k in card and v is not None:
             card[k] = v
-    if not card["pinout"]:  # modelos que inventan pinout_dip8, pinout_soic8...
-        for k, v in (data or {}).items():
-            if k.startswith("pinout") and isinstance(v, list):
-                card["pinout"] = v
-                break
+    paquetes = card["packages"] if isinstance(card["packages"], list) else []
+    card["pinout"], otros = _elegir_pinout(data or {}, paquetes)
+    if otros:  # se conservan los otros encapsulados (campo extra: check_arch lo avisa, no falla)
+        card["pinout_otros_encapsulados"] = otros
     card["schema_version"] = "1.0"
     card["part_number"] = fila["mpn"]
     card["manufacturer"] = card["manufacturer"] or fila["fabricante"]
@@ -380,7 +426,9 @@ def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
     ]
     if imagenes:
         mensajes[1]["images"] = imagenes
+    global ULTIMA_RESPUESTA
     respuesta, backend = chat(mensajes, think_mode="off", num_ctx=num_ctx, timeout=timeout)
+    ULTIMA_RESPUESTA = respuesta
     try:
         datos = _json_de_respuesta(respuesta)
     except (ValueError, json.JSONDecodeError) as e:
@@ -388,6 +436,7 @@ def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
             {"role": "user", "content": "Fix this so it is valid JSON. Return ONLY the corrected JSON block, "
                                         f"no other text. Error: {e}\n\n{respuesta[-6000:]}"}]
         respuesta, backend = chat(corregir, think_mode="off", num_ctx=num_ctx, timeout=timeout)
+        ULTIMA_RESPUESTA += "\n\n--- corrección ---\n" + respuesta
         datos = _json_de_respuesta(respuesta)
         backend += " (JSON corregido)"
     return normalizar_card(datos, fila), backend
