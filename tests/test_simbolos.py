@@ -120,3 +120,22 @@ def test_cargador_toma_el_pinout_de_kicad(libs):
     assert "según el modelo (sin verificar)" in card["pinout_otros_encapsulados"]
     assert not pinout_desde_kicad({"source": {}, "pinout": []}, "STM32F103C8T6", "TQFP-32", indice=libs)
     assert not pinout_desde_kicad({"source": {}, "pinout": []}, "XYZ9999", indice=libs)
+
+
+def test_packs_no_redistribuyen_pinouts_de_kicad_y_la_revision_los_completa(proyecto, libs, tmp_path):
+    import json
+    import publicar_packs
+    from core import card_index
+    from conftest import escribir_card
+    card = json.loads(escribir_card(tmp_path / "x", "STM32F103C8T6", ["VBAT", "NRST", "VSS"]).read_text())
+    card["source"]["pinout_de"] = "KiCad MCU_Test:STM32F103C8Tx"
+    publicada = publicar_packs.para_publicar(card)
+    assert publicada["pinout"] == [] and card["pinout"]  # no muta el original
+    publicada["abs_max_ratings"] = {"vcc_max_v": 2.0}
+    publicada["confianza"] = {"nivel": "revisada", "revisores": ["tomas"]}
+    (proyecto / "chip_cards" / "STM32F103C8T6.json").write_text(json.dumps(publicada), encoding="utf-8")
+    card_index.sincronizar()
+    (tmp_path / "n.xml").write_text(NETLIST, encoding="utf-8")
+    hallazgos, usadas = kicad.revisar(kicad.leer_netlist(tmp_path / "n.xml"), libs)
+    assert usadas["U1"] == "STM32F103C8T6 (revisada)"
+    assert any(h.ref == "U1" and "máximo absoluto" in h.mensaje and h.nivel == "CONFIRMADO" for h in hallazgos)

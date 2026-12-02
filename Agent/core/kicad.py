@@ -180,6 +180,11 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
         desde_kicad = False
         if encontrada:
             card = encontrada["data"]
+            de_kicad = str((card.get("source") or {}).get("pinout_de", ""))
+            if not card.get("pinout") and de_kicad.startswith("KiCad") and oficial is not None:
+                o = oficial.buscar(de_kicad.split(":")[-1]) or oficial.buscar(parte)
+                if o:  # los packs no traen pinouts de KiCad: sale de tu instalación
+                    card = dict(card, pinout=card_desde_simbolo(o, parte)["pinout"])
             confianza = nivel_confianza(card)
             usadas[ref] = f"{card['part_number']} ({confianza})"
         else:

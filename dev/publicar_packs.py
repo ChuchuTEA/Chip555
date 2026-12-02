@@ -52,6 +52,15 @@ def pack_de(card: dict) -> str:
     return next((pack for pack, claves in REGLAS if any(c in cat for c in claves)), "otros")
 
 
+def para_publicar(card: dict) -> dict:
+    """El pinout que salió de las librerías de KiCad no se redistribuye (licencia CC-BY-SA de KiCad): el pack
+    lleva solo qué símbolo es, y Chip555 lo completa con el KiCad de cada usuario."""
+    if str((card.get("source") or {}).get("pinout_de", "")).startswith("KiCad"):
+        card = dict(card, pinout=[])
+        card.pop("pinout_otros_encapsulados", None)
+    return card
+
+
 def main():
     if SALIDA.exists():
         for hijo in SALIDA.iterdir():   # conserva .git si ya es un repo
@@ -74,6 +83,7 @@ def main():
         if destino.exists():
             continue  # mismo número de parte de otro fabricante: queda la primera
         destino.parent.mkdir(parents=True, exist_ok=True)
+        card = para_publicar(card)
         destino.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
         packs.setdefault(pack, []).append(card)
     indice = {}
