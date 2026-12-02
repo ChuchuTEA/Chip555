@@ -57,7 +57,7 @@ python slack_bot.py               # Benny-HW en Slack (ver slack_manifest.json)
 | Eval | Qué mide | Resultado |
 |---|---|---|
 | `eval_runner.py` | 5 casos: conteo de pines, `[ALERTA]` de seguridad, voltaje operativo vs absoluto, chip no cargado → `NO_DATOS`, no inventar fuentes | 5/5 con `qwen3.5:9b` local |
-| `eval_cards.py` | Extracción de datasheets reales vs. cards de referencia (`evals/golden/`) | *pendiente de primera corrida* |
+| `eval_cards.py` | Extracción de 5 datasheets reales (LM555, LM358, LM7805, AMS1117, TP4056) vs. referencias revisadas, pin por pin y voltajes | vision **97.2** · plumber 92.8 · pypdf 90.3 (`qwen3.5:9b` local) |
 
 ## Chip Card
 

@@ -219,14 +219,20 @@ def _paginas_plumber(pdf: bytes) -> list[str]:
 
 
 def modo_extraccion() -> str:
-    """CARGADOR_EXTRACTOR = auto | pypdf | plumber | vision  (auto: plumber si está instalado)."""
+    """CARGADOR_EXTRACTOR = auto | pypdf | plumber | vision.
+    auto = vision (ganó el eval 2026-12-02: 97.2 vs plumber 92.8 vs pypdf 90.3) si están pdfplumber y
+    pypdfium2; si no, plumber; si no, pypdf."""
     modo = os.environ.get("CARGADOR_EXTRACTOR", "auto").strip().lower()
     if modo == "auto":
         try:
             import pdfplumber  # noqa: F401
-            return "plumber"
         except ImportError:
             return "pypdf"
+        try:
+            import pypdfium2  # noqa: F401
+            return "vision"
+        except ImportError:
+            return "plumber"
     return modo if modo in ("pypdf", "plumber", "vision") else "pypdf"
 
 
@@ -275,11 +281,70 @@ def extraer_texto(pdf: bytes, max_chars: int) -> str:
     return preparar_datasheet(pdf, max_chars)[0]
 
 
+def _reparar_json(crudo: str) -> str:
+    """Arregla los errores típicos de un LLM: comentarios, comas de más o de menos, comillas simples."""
+    t = re.sub(r"(?m)^\s*//[^\n]*$", "", crudo)                                   # comentarios
+    t = re.sub(r'("|\d|true|false|null|[}\]])(\s*\n\s*)(?=["{\[])', r"\1,\2", t)  # falta coma entre líneas
+    t = re.sub(r"}(\s*){", r"},\1{", t)                                            # falta coma entre objetos
+    t = re.sub(r",(\s*[}\]])", r"\1", t)                                            # coma final
+    t = re.sub(r"(?<![\w\\])'([^'\n]*)'(?=\s*[:,}\]])", r'"\1"', t)              # 'clave' → "clave"
+    return t
+
+
 def _json_de_respuesta(texto: str) -> dict:
     m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", texto, re.DOTALL) or re.search(r"(\{.*\})", texto, re.DOTALL)
     if not m:
         raise ValueError("el modelo no devolvió JSON")
-    return json.loads(m.group(1))
+    try:
+        return json.loads(m.group(1))
+    except json.JSONDecodeError:
+        return json.loads(_reparar_json(m.group(1)))
+
+
+_ALIAS_VCC = ("vcc", "vdd", "vs", "supply", "vin", "input", "v_in", "vcc_v", "supply_voltage")
+
+
+def _numero(v):
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return v
+    if isinstance(v, dict):  # {"min": 4.5, "max": 16} o {"value": 18}
+        for k in ("max", "value", "typ"):
+            if isinstance(v.get(k), (int, float)):
+                return v[k]
+    if isinstance(v, str):
+        m = re.search(r"-?\d+(?:\.\d+)?", v)
+        return float(m.group()) if m else None
+    return None
+
+
+def _completar_voltajes(card: dict):
+    """Si el modelo guardó el dato con otro nombre (supply_voltage, vin_max...), lo pasa a las claves del schema."""
+    am, op = card.get("abs_max_ratings"), card.get("operating_conditions")
+    if isinstance(am, dict) and am.get("vcc_max_v") is None:
+        for k, v in am.items():
+            if any(a in k.lower() for a in _ALIAS_VCC) and _numero(v) is not None:
+                am["vcc_max_v"] = _numero(v)
+                break
+    if isinstance(op, dict):
+        for k, v in list(op.items()):
+            if not any(a in k.lower() for a in _ALIAS_VCC):
+                continue
+            if isinstance(v, dict):
+                if op.get("vcc_min_v") is None and isinstance(v.get("min"), (int, float)):
+                    op["vcc_min_v"] = v["min"]
+                if op.get("vcc_max_v") is None and isinstance(v.get("max"), (int, float)):
+                    op["vcc_max_v"] = v["max"]
+            elif "min" in k.lower() and op.get("vcc_min_v") is None and _numero(v) is not None:
+                op["vcc_min_v"] = _numero(v)
+            elif "max" in k.lower() and op.get("vcc_max_v") is None and _numero(v) is not None:
+                op["vcc_max_v"] = _numero(v)
+    for sec, campo in (("abs_max_ratings", "vcc_max_v"), ("operating_conditions", "vcc_min_v"),
+                       ("operating_conditions", "vcc_max_v")):
+        d = card.get(sec)
+        if isinstance(d, dict) and d.get(campo) is not None and not isinstance(d[campo], (int, float)):
+            d[campo] = _numero(d[campo])
 
 
 def normalizar_card(data: dict, fila: dict) -> dict:
@@ -296,6 +361,7 @@ def normalizar_card(data: dict, fila: dict) -> dict:
     card["part_number"] = fila["mpn"]
     card["manufacturer"] = card["manufacturer"] or fila["fabricante"]
     card["category"] = card["category"] or fila["categoria"]
+    _completar_voltajes(card)
     card["verified"] = False  # SIEMPRE: la verifica un humano
     fuente = card["source"] if isinstance(card["source"], dict) else {}
     card["source"] = {"datasheet_rev": fuente.get("datasheet_rev", ""), "url": fila["datasheet_url"],
@@ -315,7 +381,16 @@ def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
     if imagenes:
         mensajes[1]["images"] = imagenes
     respuesta, backend = chat(mensajes, think_mode="off", num_ctx=num_ctx, timeout=timeout)
-    return normalizar_card(_json_de_respuesta(respuesta), fila), backend
+    try:
+        datos = _json_de_respuesta(respuesta)
+    except (ValueError, json.JSONDecodeError) as e:
+        corregir = [m for m in mensajes if m["role"] == "system"] + [
+            {"role": "user", "content": "Fix this so it is valid JSON. Return ONLY the corrected JSON block, "
+                                        f"no other text. Error: {e}\n\n{respuesta[-6000:]}"}]
+        respuesta, backend = chat(corregir, think_mode="off", num_ctx=num_ctx, timeout=timeout)
+        datos = _json_de_respuesta(respuesta)
+        backend += " (JSON corregido)"
+    return normalizar_card(datos, fila), backend
 
 
 def guardar_card(card: dict) -> Path:

@@ -1,0 +1,185 @@
+{
+  "fecha": "2026-12-02T17:36:02",
+  "llm_mode": "local",
+  "modos": {
+    "pypdf": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 33.6,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "pypdf"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 0.25
+        },
+        "detalle": [
+          "pin 1: esperado OUT1, generado NC",
+          "pin 2: esperado IN1-, generado OUT1",
+          "pin 3: esperado IN1+, generado NC",
+          "pin 5: esperado IN2+, generado IN1-",
+          "pin 6: esperado IN2-, generado NC",
+          "pin 7: esperado OUT2, generado IN1+"
+        ],
+        "puntaje": 62.5,
+        "segundos": 36.9,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "pypdf"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 0.6666666666666666
+        },
+        "detalle": [
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado 16"
+        ],
+        "puntaje": 88.9,
+        "segundos": 34.3,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "pypdf"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 37.0,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "pypdf"
+      },
+      "TP4056": {
+        "error": "https://datasheet.lcsc.com/lcsc/2311091738_UMW-Youtai-Semiconductor-Co---Ltd--TP4056_C725790.pdf: el link no devuelve un PDF (probablemente una página web)"
+      },
+      "_promedio": 87.8
+    },
+    "plumber": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 27.7,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "plumber"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 0.5
+        },
+        "detalle": [
+          "pin 4: esperado GND, generado NC",
+          "pin 5: esperado IN2+, generado V-",
+          "pin 6: esperado IN2-, generado NC",
+          "pin 7: esperado OUT2, generado IN2+"
+        ],
+        "puntaje": 75.0,
+        "segundos": 48.7,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "plumber"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 0.6666666666666666
+        },
+        "detalle": [
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado None"
+        ],
+        "puntaje": 88.9,
+        "segundos": 40.7,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "plumber"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 31.5,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "plumber"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 33.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "plumber"
+      },
+      "_promedio": 92.8
+    },
+    "vision": {
+      "AMS1117": {
+        "error": "Expecting ',' delimiter: line 24 column 6 (char 912)"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 52.0,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 0.6666666666666666
+        },
+        "detalle": [
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado None"
+        ],
+        "puntaje": 88.9,
+        "segundos": 40.3,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 43.2,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 34.4,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 97.2
+    }
+  }
+}
