@@ -65,7 +65,8 @@ def main(argv) -> int:
         print("La primera vez KiCad instala kicad-python en el entorno del plugin (necesita internet).")
     print("\nDesde el esquemático, en cualquier versión (7 en adelante):")
     print("  Herramientas → Generar lista de materiales (legado) → + → este comando:")
-    print(f'  python "{ROOT / "kicad_plugin" / "chip555_bom.py"}" "%I" "%O"')
+    print(f'  "{os.environ["CHIP555_EXE"]}" bom "%I" "%O"' if os.environ.get("CHIP555_EXE") else
+          f'  python "{ROOT / "kicad_plugin" / "chip555_bom.py"}" "%I" "%O"')
     return 0 if versiones else 1
 
 

@@ -27,3 +27,22 @@ def test_revisar_desde_el_cli(proyecto, tmp_path, capsys):
 
 def test_comando_desconocido(capsys):
     assert chip555.main(["volar"]) == 2
+
+
+def test_despliegue_del_exe_no_pisa_tus_cards(tmp_path):
+    origen = tmp_path / "app"
+    (origen / "Agent" / "core").mkdir(parents=True)
+    (origen / "Agent" / "core" / "x.py").write_text("v1", encoding="utf-8")
+    (origen / "chip_cards" / "pack-basics").mkdir(parents=True)
+    (origen / "chip_cards" / "pack-basics" / "LM555.json").write_text("del pack", encoding="utf-8")
+    (origen / "VERSION").write_text("1", encoding="utf-8")
+    destino = tmp_path / "datos"
+    chip555.desplegar(origen, destino)
+    (destino / "chip_cards" / "pack-basics" / "LM555.json").write_text("mía, revisada", encoding="utf-8")
+    (origen / "Agent" / "core" / "x.py").write_text("v2", encoding="utf-8")
+    chip555.desplegar(origen, destino)  # misma versión: no toca nada
+    assert (destino / "Agent" / "core" / "x.py").read_text(encoding="utf-8") == "v1"
+    (origen / "VERSION").write_text("2", encoding="utf-8")
+    chip555.desplegar(origen, destino)  # versión nueva: actualiza el código, no tus cards
+    assert (destino / "Agent" / "core" / "x.py").read_text(encoding="utf-8") == "v2"
+    assert (destino / "chip_cards" / "pack-basics" / "LM555.json").read_text(encoding="utf-8") == "mía, revisada"

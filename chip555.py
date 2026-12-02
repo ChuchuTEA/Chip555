@@ -14,7 +14,45 @@ import runpy
 import sys
 from pathlib import Path
 
-ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # también dentro del .exe
+
+
+def carpeta_datos() -> Path:
+    """Dónde vive la app instalada desde el .exe: %LOCALAPPDATA%\\Chip555 (o CHIP555_DATA)."""
+    if os.environ.get("CHIP555_DATA"):
+        return Path(os.environ["CHIP555_DATA"])
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "Chip555"
+
+
+def desplegar(origen: Path, destino: Path) -> Path:
+    """El .exe trae la app adentro (carpeta temporal que se borra al cerrar). La copia a una carpeta fija con la
+    misma estructura que el repo, así los packs, el índice y el plugin de KiCad tienen dónde vivir.
+    El código se reemplaza si cambió la versión; tus cards y tu .env nunca se pisan."""
+    import shutil
+    version = (origen / "VERSION").read_text(encoding="utf-8").strip()
+    marca = destino / "VERSION"
+    if marca.exists() and marca.read_text(encoding="utf-8").strip() == version:
+        return destino
+    destino.mkdir(parents=True, exist_ok=True)
+    for item in origen.iterdir():
+        dst = destino / item.name
+        if item.name == "chip_cards":  # solo agrega las que no tenés
+            for f in item.rglob("*"):
+                if f.is_file() and not (dst / f.relative_to(item)).exists():
+                    (dst / f.relative_to(item)).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(f, dst / f.relative_to(item))
+        elif item.is_dir():
+            shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(item, dst)
+        else:
+            shutil.copy2(item, dst)
+    return destino
+
+
+if getattr(sys, "frozen", False):
+    ROOT = desplegar(Path(sys._MEIPASS) / "app", carpeta_datos())
+else:
+    ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "Agent"))
 
 DEV = {  # comando → (script en dev/, qué hace)
@@ -70,14 +108,27 @@ def main(argv) -> int:
     cargar_env()
     dev = modo_dev(argv)
     args = [a for a in argv if a != "--dev"]
-    if not args or args[0] in ("-h", "--help", "ayuda"):
+    if args and args[0] in ("--version", "version"):
+        print((ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "dev")
+        return 0
+    if not args:
+        if getattr(sys, "frozen", False):  # doble clic en el .exe: revisar directamente
+            args = ["revisar"]
+        else:
+            print(ayuda(dev))
+            return 0
+    if args[0] in ("-h", "--help", "ayuda"):
         print(ayuda(dev))
         return 0
     cmd, resto = args[0], args[1:]
     if cmd == "revisar":
         return _script(ROOT / "revisar_kicad.py", resto)
     if cmd == "plugin":
+        if getattr(sys, "frozen", False):
+            os.environ["CHIP555_EXE"] = sys.executable  # el generador de BOM llama al .exe, no hace falta Python
         return _script(ROOT / "instalar_plugin_kicad.py", resto)
+    if cmd == "bom":  # lo llama KiCad desde "Generar lista de materiales": chip555 bom "%I" "%O"
+        return _script(ROOT / "kicad_plugin" / "chip555_bom.py", resto)
     if cmd == "actualizar":
         from core.packs import catalogo, instalar_pack
         ok_total = True
@@ -89,8 +140,15 @@ def main(argv) -> int:
     if cmd == "estado":
         return estado()
     if cmd == "chat":
+        if getattr(sys, "frozen", False):
+            print("El asistente con IA no viene en el instalador (necesita PyQt6 y Ollama o una API key).\n"
+                  "Para usarlo: instalá desde el código (README, modo contribuidor).")
+            return 2
         return _script(ROOT / "Agent" / "main.py", resto)
     if cmd == "dev":
+        if getattr(sys, "frozen", False):
+            print("El modo contribuidor necesita el código fuente: git clone https://github.com/ChuchuTEA/Chip555")
+            return 2
         if not dev:
             print("Eso es del modo contribuidor: `chip555 --dev dev ...` o CHIP555_DEV=1.")
             return 2

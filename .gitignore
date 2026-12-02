@@ -24,3 +24,9 @@ _to_delete/
 evals/cache/
 chip_cards_revisar/
 packs_out/
+
+# instalador
+dist/
+build/
+*_revision.md
+*_revision.html

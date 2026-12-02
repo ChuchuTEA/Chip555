@@ -1,0 +1,43 @@
+# PyInstaller: un solo chip555.exe para el usuario normal (revisar + plugin + packs). Sin IA, sin Qt, sin GPU.
+# Construir:  pyinstaller instalador/chip555.spec --distpath dist --workpath build   (desde la raíz del repo)
+# La app (Agent/core en .py, packs, plugin) va como datos y chip555.py la despliega en %LOCALAPPDATA%\Chip555:
+# así el plugin de KiCad la puede importar y los packs que bajes no se pierden.
+import ast
+import sys
+from pathlib import Path
+
+RAIZ = Path(SPECPATH).parent
+CODIGO = sorted((RAIZ / "Agent" / "core").rglob("*.py")) + [RAIZ / "revisar_kicad.py", RAIZ / "instalar_plugin_kicad.py",
+                                                              RAIZ / "kicad_plugin" / "chip555_bom.py"]
+
+
+def stdlib_usada(archivos):
+    """El núcleo no se congela (va como .py): hay que incluir a mano la parte de la biblioteca estándar que usa."""
+    nombres = set()
+    for f in archivos:
+        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Import):
+                nombres |= {a.name for a in n.names}
+            elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
+                nombres.add(n.module)
+    return sorted(m for m in nombres if m.split(".")[0] in sys.stdlib_module_names)
+
+
+def datos():
+    out = [(str(RAIZ / "VERSION"), "app"), (str(RAIZ / "revisar_kicad.py"), "app"),
+           (str(RAIZ / "instalar_plugin_kicad.py"), "app"), (str(RAIZ / "revisar.bat"), "app")]
+    for carpeta in ("Agent/core", "skills", "kicad_plugin", "chip_cards/pack-basics"):
+        for f in (RAIZ / carpeta).rglob("*"):
+            if f.is_file() and "__pycache__" not in f.parts and f.name != "ultimo_error.txt":
+                out.append((str(f), str(Path("app") / f.parent.relative_to(RAIZ))))
+    (RAIZ / "Agent" / "__init__.py").exists() and out.append((str(RAIZ / "Agent" / "__init__.py"), "app/Agent"))
+    return out
+
+
+a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos(),
+             hiddenimports=stdlib_usada(CODIGO) + ["sqlite3", "tkinter", "tkinter.filedialog", "tkinter.ttk"],
+             excludes=["core", "PyQt6", "google", "slack_bolt", "pypdf", "pdfplumber", "pypdfium2"],
+             noarchive=False)
+pyz = PYZ(a.pure)
+exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="chip555", console=True, upx=False,
+          icon=None)
