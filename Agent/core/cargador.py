@@ -294,6 +294,31 @@ def modo_extraccion() -> str:
     return modo if modo in ("pypdf", "plumber", "vision") else "pypdf"
 
 
+_FAMILIAS = ("tqfp", "lqfp", "qfp", "vqfn", "qfn", "mlf", "dfn", "son", "pdip", "spdip", "dip", "ssop", "tssop",
+             "msop", "soic", "sop", "so", "sot", "lga", "bga", "to")
+
+
+def objetivo(paquete: str) -> tuple[str, int | None]:
+    """'TQFP-32_7x7x08P' → ('tqfp', 32). Cantidad None si no se puede saber con certeza."""
+    bajo = (paquete or "").lower()
+    familia = next((f for f in _FAMILIAS if re.search(rf"(?<![a-z]){f}(?![a-z])", bajo)), "")
+    pines = pines_esperados([paquete]) if paquete else set()
+    return familia, (next(iter(pines)) if len(pines) == 1 else None)
+
+
+def _puntaje_pinout(txt: str, familia: str, n: int | None) -> int:
+    if es_indice(txt):
+        return 0
+    bajo = txt.lower()
+    base = sum(bajo.count(k) for k in CLAVES_PINOUT)
+    if not base:
+        return 0
+    extra = 3 * bajo.count(familia) if familia else 0
+    if n:
+        extra += 2 * len(re.findall(rf"(?<!\d){n}(?!\d)\s*(?:-?\s*(?:pin|lead|pad)|[a-z]{{0,4}}\s*(?:{familia or 'x'}))", bajo))
+    return base + extra
+
+
 def _render_pagina(pdf: bytes, indice: int, dpi: int = 150) -> str:
     try:
         import pypdfium2 as pdfium
@@ -307,7 +332,8 @@ def _render_pagina(pdf: bytes, indice: int, dpi: int = 150) -> str:
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> tuple[str, list[str], str]:
+def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None,
+                       paquete: str = "") -> tuple[str, list[str], str]:
     """Devuelve (texto con las páginas más útiles, imágenes_base64, modo usado)."""
     modo = modo or modo_extraccion()
     if modo == "vision":  # la imagen ocupa contexto: menos texto para que al modelo le quede lugar de responder
@@ -342,9 +368,10 @@ def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> t
     texto = "\n\n".join(f"--- página {i + 1} ---\n{t}" for i, t in sorted(elegidas))
     imagenes = []
     if modo == "vision":
-        pin = max(range(len(paginas)), key=lambda i: (0 if es_indice(paginas[i]) else
-                                                       sum(paginas[i].lower().count(k) for k in CLAVES_PINOUT), -i))
-        imagenes.append(_render_pagina(pdf, pin))
+        familia, n = objetivo(paquete)
+        pin = max(range(len(paginas)), key=lambda i: (_puntaje_pinout(paginas[i], familia, n), -i))
+        # chips grandes: más resolución, que los nombres de 32+ pines se leen chicos
+        imagenes.append(_render_pagina(pdf, pin, dpi=200 if (n or 0) > 16 else 150))
     return texto, imagenes, modo
 
 
@@ -561,14 +588,41 @@ def rellenar_voltajes_desde_texto(card: dict, texto_pdf: str) -> list[str]:
     return hechos
 
 
+def instruccion_paquete(paquete: str) -> str:
+    familia, n = objetivo(paquete)
+    if not paquete:
+        return ""
+    cant = f"exactly {n} entries numbered 1..{n}" if n else "one entry per pin"
+    return (f"\nTARGET PACKAGE: {paquete}. The datasheet covers several packages with DIFFERENT pin numbers: "
+            f"\"pinout\" must be ONLY for {paquete} ({cant}). Ignore the pin numbering of every other package. "
+            f"Put \"{paquete}\" first in \"packages\".")
+
+
+def ajustar_a_paquete(card: dict, paquete: str) -> dict:
+    """Si el pinout principal no tiene la cantidad del encapsulado objetivo pero otro encapsulado sí, se cambia."""
+    _, n = objetivo(paquete)
+    if not n or len(card.get("pinout") or []) == n:
+        return card
+    otros = card.get("pinout_otros_encapsulados") or {}
+    for nombre, pines in otros.items():
+        if len(pines) == n:
+            otros = dict(otros)
+            otros.pop(nombre)
+            otros[f"{(card.get('packages') or ['principal'])[0]} (original)"] = card["pinout"]
+            card["pinout"], card["pinout_otros_encapsulados"] = pines, otros
+            break
+    return card
+
+
 def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
-                 imagenes: list[str] | None = None) -> tuple[dict, str]:
+                 imagenes: list[str] | None = None, paquete: str = "") -> tuple[dict, str]:
     mensajes = [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\nYou extract Chip Cards. Output ONLY one JSON block."},
         {"role": "user", "content": f"### DATASHEET: {fila['mpn']} ({fila['fabricante']})\nURL: {fila['datasheet_url']}\n\n"
                                     f"{texto_pdf}\n\n### TASK\n" + CARD_EXTRACT_PROMPT.format(part=fila["mpn"])
                                     + ("\nThe attached image is the datasheet's pin configuration page: "
-                                       "use it to confirm pin numbers and names." if imagenes else "")},
+                                       "use it to confirm pin numbers and names." if imagenes else "")
+                                    + instruccion_paquete(paquete)},
     ]
     if imagenes:
         mensajes[1]["images"] = imagenes
@@ -585,7 +639,7 @@ def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
         ULTIMA_RESPUESTA += "\n\n--- corrección ---\n" + respuesta
         datos = _json_de_respuesta(respuesta)
         backend += " (JSON corregido)"
-    card = normalizar_card(datos, fila)
+    card = ajustar_a_paquete(normalizar_card(datos, fila), paquete)
     completado = rellenar_voltajes_desde_texto(card, texto_pdf)
     if completado:  # trazabilidad: qué puso la regla y no el modelo
         card["source"]["completado_por_regla"] = completado
@@ -622,9 +676,12 @@ def pines_esperados(paquetes: list) -> set[int]:
     return salida
 
 
-def chequear_completitud(card: dict) -> list[str]:
+def chequear_completitud(card: dict, paquete: str = "") -> list[str]:
     """Una card con la lista de pines cortada es peor que no tener card: se rechaza."""
     problemas = []
+    _, n_obj = objetivo(paquete)
+    if n_obj and len(card.get("pinout") or []) not in (0, n_obj):
+        problemas.append(f"el encapsulado {paquete} tiene {n_obj} pines y la card {len(card['pinout'])}")
     pines = card.get("pinout") or []
     if not pines:
         return ["pinout vacío"]
@@ -723,11 +780,12 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                 variantes += 1
                 log(f"   ≈ {fila['mpn']:22} variante de {existente.stem} (sin GPU)")
                 continue
-            texto, imagenes, modo = preparar_datasheet(pdf, max_chars)
+            paquete = fila.get("paquete") or ""
+            texto, imagenes, modo = preparar_datasheet(pdf, max_chars, paquete=paquete)
             ctx = int(num_ctx * (1 + 0.5 * (fila["intentos"] or 0)))  # 12k → 18k → 24k
-            card, backend = generar_card(fila, texto, ctx, timeout, imagenes)
+            card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete)
             errores, _ = validar(card, nombre_seguro(card["part_number"]))
-            errores += chequear_completitud(card)
+            errores += chequear_completitud(card, paquete)
             if errores:
                 raise ValueError("card inválida: " + "; ".join(errores))
             card["variantes"] = [{"mpn": fila["mpn"], "package": fila.get("paquete") or ""}]

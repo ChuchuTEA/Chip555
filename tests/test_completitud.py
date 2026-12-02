@@ -31,3 +31,31 @@ def test_puerto_repetido_se_rechaza():
 
 def test_pinout_vacio_se_rechaza():
     assert cargador.chequear_completitud(card([], ["SOIC-8"])) == ["pinout vacío"]
+
+
+@pytest.mark.parametrize("paquete,familia,n", [
+    ("TQFP-32_7x7x08P", "tqfp", 32), ("SOP-8_150mil", "sop", 8), ("QFN-32-EP(5x5)", "qfn", 32),
+    ("DIP-28", "dip", 28), ("SOT-223", "sot", None), ("", "", None),
+])
+def test_objetivo(paquete, familia, n):
+    assert cargador.objetivo(paquete) == (familia, n)
+
+
+def test_ajusta_al_encapsulado_objetivo():
+    c = {"packages": ["TQFP-32", "PDIP-28"],
+         "pinout": [{"pin": i, "name": f"Q{i}"} for i in range(1, 33)],
+         "pinout_otros_encapsulados": {"PDIP-28": [{"pin": i, "name": f"D{i}"} for i in range(1, 29)]}}
+    c = cargador.ajustar_a_paquete(c, "DIP-28")
+    assert len(c["pinout"]) == 28 and c["pinout"][0]["name"] == "D1"
+    assert any(len(v) == 32 for v in c["pinout_otros_encapsulados"].values())
+
+
+def test_cantidad_exacta_si_se_conoce_el_encapsulado():
+    assert cargador.chequear_completitud(card(["A"] * 28, ["TQFP-32", "PDIP-28"]), "TQFP-32")
+    assert cargador.chequear_completitud(card([f"P{i}" for i in range(32)], ["TQFP-32"]), "TQFP-32") == []
+
+
+def test_prompt_dirigido():
+    t = cargador.instruccion_paquete("TQFP-32_7x7x08P")
+    assert "TQFP-32" in t and "exactly 32" in t
+    assert cargador.instruccion_paquete("") == ""

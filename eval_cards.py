@@ -204,11 +204,14 @@ def main():
             aviso = "" if (ref.get("_golden") or {}).get("revisado") else "  ⚠ referencia sin revisar"
             fila = {"mpn": mpn, "fabricante": ref.get("manufacturer", ""), "categoria": ref.get("category", ""),
                     "datasheet_url": "", "proveedor": "eval"}
+            # igual que el cargador con LCSC: se sabe qué encapsulado es (el primero de la referencia)
+            paquete = (ref.get("packages") or [""])[0]
             t0 = time.time()
             try:
                 pdf, fila["datasheet_url"] = conseguir_pdf(ref, log)
-                texto, imagenes, usado = cargador.preparar_datasheet(pdf, max_chars, modo)
-                gen, backend = cargador.generar_card(fila, texto, num_ctx, 600, imagenes)
+                texto, imagenes, usado = cargador.preparar_datasheet(pdf, max_chars, modo, paquete=paquete)
+                ctx = int(num_ctx * 1.5) if (cargador.objetivo(paquete)[1] or 0) > 16 else num_ctx
+                gen, backend = cargador.generar_card(fila, texto, ctx, 600, imagenes, paquete)
                 r = comparar(ref, gen)
             except (LLMError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as e:
                 print(f"  ✗ {mpn:10} ERROR {str(e)[:120]}")
