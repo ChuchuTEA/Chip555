@@ -65,6 +65,8 @@ def mismo_nombre(ref: str, gen: str) -> bool:
     for r in str(ref).split("/"):
         for g in re.split(r"[/,]", str(gen)):
             a, b = _n(r), _n(g)
+            if a and b and _sinonimo(a, b):
+                return True
             # "+VCC" / "VCC+" son VCC; el signo solo importa en entradas (IN1+ vs IN1-)
             if not a.startswith("IN") and not b.startswith("IN"):
                 a, b = (a.strip("+") or a), (b.strip("+") or b)
