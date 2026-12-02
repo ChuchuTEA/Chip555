@@ -14,7 +14,8 @@ Voltages are plain numbers in volts (e.g. 16, not "16 V"). Use these exact keys:
 Extra keys are allowed (e.g. "input_max_v", "notes"), but those three must always be present (null if absent).
 "packages" is a plain list of package names (e.g. ["SOT-223", "TO-252"]), never objects.
 "pinout" is ALWAYS a top-level list for the FIRST package: one entry per physical pin, pin names exactly as printed.
-Keep "desc" short (max ~12 words) so the JSON stays compact.
+Keep "desc" short (max ~12 words) so the JSON stays compact. For parts with more than 16 pins use "desc": "" and
+"type": "" in the pinout: listing EVERY pin is more important than describing them.
 
 Use this exact structure:
 {{

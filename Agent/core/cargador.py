@@ -544,6 +544,54 @@ def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
     return card, backend
 
 
+_PATRON_PAQUETE = re.compile(r"(?i)(?:^|[^a-z])(?:[a-z]*(?:qfp|qfn|mlf|dip|soic|sop|ssop|tssop|msop|sot|dfn|bga|"
+                             r"son|lga|to)[-\s]*(\d{1,3})|(\d{1,3})(?=[a-z]{1,3}\d?(?:-[a-z])?$|l\b|\s*-?\s*(?:pin|lead)))")
+
+
+_PINES_CONOCIDOS = {"SOT-23": {3}, "SOT-223": {3, 4}, "SOT-89": {3}, "TO-92": {3}, "TO-220": {3, 5},
+                    "TO-252": {2, 3}, "TO-263": {2, 3, 5}, "TO-3": {2}, "TO-247": {3}}
+
+
+def pines_esperados(paquetes: list) -> set[int]:
+    """'TQFP-32'→32, '32A' (código Atmel)→32, '28P3'→28, '8L SOIC'→8, 'SOT-223'→ nada (223 no son pines)."""
+    salida = set()
+    for p in paquetes or []:
+        p = str(p).strip()
+        m = re.match(r"(?i)^(sot|to)-?(\d+)(?:-(\d+))?", p)
+        if m:  # SOT-223, TO-220, SOT-23-5: el número es el nombre del encapsulado, no los pines
+            if m.group(3):
+                salida.add(int(m.group(3)))            # SOT-23-5 → 5
+            else:
+                salida.update(_PINES_CONOCIDOS.get(f"{m.group(1).upper()}-{m.group(2)}", {2, 3, 4}))
+            continue
+        m = re.match(r"^(\d{1,3})[A-Za-z]", p) or re.search(r"(?i)(?:qfp|qfn|mlf|dip|soic|sop|ssop|tssop|msop|dfn|bga|son|lga)\D{0,2}(\d{1,3})", p) \
+            or re.match(r"(?i)^(\d{1,3})\s*-?\s*(?:l|pin|lead)\b", p)
+        if m:
+            n = int(m.group(1))
+            if 3 <= n <= 400:
+                salida.add(n)
+    return salida
+
+
+def chequear_completitud(card: dict) -> list[str]:
+    """Una card con la lista de pines cortada es peor que no tener card: se rechaza."""
+    problemas = []
+    pines = card.get("pinout") or []
+    if not pines:
+        return ["pinout vacío"]
+    nums = [p["pin"] for p in pines]
+    if len(set(nums)) != len(nums):
+        problemas.append("números de pin repetidos")
+    puertos = [m.group(0).upper() for p in pines for m in [re.search(r"\bP[A-H]\d\b", str(p.get("name", "")))] if m]
+    repetidos = sorted({x for x in puertos if puertos.count(x) > 1})
+    if repetidos:
+        problemas.append(f"puertos repetidos {repetidos}")
+    esperados = pines_esperados(card.get("packages"))
+    if esperados and len(pines) not in esperados and max(nums) not in esperados:
+        problemas.append(f"incompleta: {len(pines)} pines y los encapsulados dicen {sorted(esperados)}")
+    return problemas
+
+
 def guardar_card(card: dict) -> Path:
     fab = nombre_seguro(card["manufacturer"] or "sin_fabricante")[:40] or "sin_fabricante"
     destino = AUTO_DIR / fab / f"{nombre_seguro(card['part_number'])}.json"
@@ -601,8 +649,10 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             if fila["datasheet_url"].startswith("lcsc:"):
                 fila = _resolver_lcsc(con, fila)
             texto, imagenes, modo = preparar_datasheet(descargar_pdf(fila["datasheet_url"]), max_chars)
-            card, backend = generar_card(fila, texto, num_ctx, timeout, imagenes)
+            ctx = int(num_ctx * (1 + 0.5 * (fila["intentos"] or 0)))  # 12k → 18k → 24k
+            card, backend = generar_card(fila, texto, ctx, timeout, imagenes)
             errores, _ = validar(card, nombre_seguro(card["part_number"]))
+            errores += chequear_completitud(card)
             if errores:
                 raise ValueError("card inválida: " + "; ".join(errores))
             ruta = guardar_card(card)
