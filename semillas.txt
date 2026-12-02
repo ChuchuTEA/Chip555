@@ -50,32 +50,233 @@
 1 | AMS1117
 1 | LM7805
 1 | LM358
+# Más usados (lista curada para el llenado inicial de los packs)
+# · Microcontroladores
+2 | STM32F103C8T6
+2 | STM32F401CCU6
+2 | STM32F411CEU6
+2 | STM32G030F6P6
+2 | STM32G431CBU6
+2 | STM32F405RGT6
+2 | STM32H743VIT6
+2 | STM32L432KCU6
+2 | STM32F030F4P6
+2 | STM32C011F4P6
+2 | RP2040
+2 | ATMEGA328P-AU
+2 | ATMEGA32U4-AU
+2 | ATTINY85-20SU
+2 | ATSAMD21G18A-AU
+2 | ESP32-C3
+2 | ESP32-S3-WROOM-1
+2 | ESP32-WROOM-32E
+2 | ESP8266EX
+2 | CH32V003F4P6
+2 | GD32F103C8T6
+2 | NRF52840
+2 | PIC16F18326
+# · Reguladores y potencia
+2 | AMS1117-3.3
+2 | AP2112K-3.3TRG1
+2 | XC6206P332MR
+2 | ME6211C33M5G
+2 | LM1117IMP-3.3
+2 | MCP1700T-3302E
+2 | TLV70033DDCR
+2 | LD1117S33
+2 | LM7805
+2 | L7805CV
+2 | LM317
+2 | MP1584EN
+2 | MP2307DN
+2 | LM2596S-5.0
+2 | TPS5430DDA
+2 | TPS563200DDCR
+2 | TPS62130RGTR
+2 | LMR33630ADDAR
+2 | XL1509
+2 | MT3608
+2 | TPS61023DRLR
+2 | SY8089A
+2 | TP4056
+2 | MCP73831T-2ACI
+2 | BQ24075RGTR
+2 | IP5306
+2 | DW01A
+2 | FS8205A
+2 | TPS2051BDBVR
+2 | TPS22918DBVR
+2 | LM74700QDBVRQ1
+2 | LM5060MM
+2 | INA219AIDCNR
+2 | INA226AIDGSR
+2 | INA180A1IDBVR
+2 | ACS712ELCTR-05B
+# · Sensores
+2 | BMP280
+2 | BME280
+2 | BMP388
+2 | BMP390
+2 | MS5611-01BA03
+2 | LPS22HBTR
+2 | MPU-6050
+2 | MPU-9250
+2 | ICM-42688-P
+2 | ICM-20948
+2 | BMI088
+2 | BMI270
+2 | LSM6DSOX
+2 | LIS3DH
+2 | LIS3MDL
+2 | QMC5883L
+2 | MMC5983MA
+2 | SHT31-DIS
+2 | SHT40
+2 | HDC1080
+2 | AHT20
+2 | DS18B20
+2 | TMP117
+2 | MCP9808
+2 | MCP9600
+2 | MAX31855
+2 | MAX31865
+2 | VL53L0X
+2 | APDS-9960
+2 | HX711
+2 | ADS1115IDGSR
+2 | ADS1220
+2 | MCP3008
+2 | MAX17048
+2 | BH1750
+# · Comunicación
+2 | SX1276
+2 | SX1262
+2 | RFM95W
+2 | NRF24L01
+2 | CC1101
+2 | MAX-M10S
+2 | NEO-M8N
+2 | NEO-6M
+2 | L76K
+2 | ATGM336H
+2 | SAM-M10Q
+2 | TCAN1042
+2 | SN65HVD230
+2 | MCP2515
+2 | MCP2551
+2 | TJA1050
+2 | MAX485
+2 | SP3485
+2 | MAX3232
+2 | CH340G
+2 | CH340C
+2 | CP2102
+2 | FT232RL
+2 | CH9102F
+2 | USB2514B
+2 | W5500
+2 | LAN8720A
+2 | ENC28J60
+# · Memoria e interfaz
+2 | W25Q128JVSIQ
+2 | W25Q64JVSSIQ
+2 | W25Q32JVSSIQ
+2 | AT24C02
+2 | 24LC256
+2 | 24AA025E48
+2 | FM25V02
+2 | TCA9548A
+2 | PCA9685
+2 | TCA6416A
+2 | PCF8574
+2 | MCP23017
+2 | SN74HC595
+2 | 74HC165
+2 | SN74LVC1G17
+2 | TXS0108E
+2 | TXB0108
+2 | BSS138
+2 | 74HC245
+2 | CD4051
+# · Discretos y protección
+2 | AO3400A
+2 | AO3401A
+2 | SI2302
+2 | 2N7002
+2 | BSS84
+2 | IRLML6344
+2 | IRLZ44N
+2 | DMT6007LFG
+2 | BSC028N06NS
+2 | SS34
+2 | SS14
+2 | SS54
+2 | 1N4148W
+2 | BAT54C
+2 | BAT54S
+2 | B5819W
+2 | SMBJ28A
+2 | SMAJ5.0A
+2 | PESD5V0S1BA
+2 | PESD2CAN
+2 | USBLC6-2SC6
+2 | TPD2E2U06
+2 | SRV05-4
+2 | 1N5819
+# · Analógico y drivers
+2 | LM358
+2 | LM324
+2 | TL072
+2 | OPA2333
+2 | MCP6002
+2 | LMV358
+2 | TLV9062
+2 | LM393
+2 | LM339
+2 | NE555
+2 | TLC555
+2 | MAX803
+2 | TPS3839
+2 | DRV8833
+2 | DRV8871
+2 | A4988
+2 | TMC2209
+2 | L298N
+2 | ULN2003A
+2 | TB6612FNG
+2 | IR2104
+2 | UCC27511
+2 | DAC8552
+2 | MCP4725
+2 | REF3030
+2 | LM4040
+# Búsquedas genéricas (al final: traen chips al azar)
 # Satélite / cohetería
-2 | LoRa transceiver
-2 | GNSS receiver module
-2 | IMU 9-axis
-2 | barometric pressure sensor
-2 | CAN transceiver
-2 | RS485 transceiver
-2 | ADS-B receiver
+6 | LoRa transceiver
+6 | GNSS receiver module
+6 | IMU 9-axis
+6 | barometric pressure sensor
+6 | CAN transceiver
+6 | RS485 transceiver
+6 | ADS-B receiver
 # Potencia
-3 | buck converter
-3 | LDO regulator
-3 | boost converter
-3 | battery charger Li-ion
-3 | load switch
-3 | ideal diode controller
-3 | current sense amplifier
+7 | buck converter
+7 | LDO regulator
+7 | boost converter
+7 | battery charger Li-ion
+7 | load switch
+7 | ideal diode controller
+7 | current sense amplifier
 # Señal y lógica
-4 | op amp
-4 | comparator
-4 | ADC 16-bit
-4 | DAC
-4 | level shifter
-4 | USB to UART bridge
-4 | ESD protection TVS
-4 | MOSFET N-channel logic level
-4 | gate driver
-4 | microcontroller ARM Cortex-M4
-4 | EEPROM I2C
-4 | SPI flash
+8 | op amp
+8 | comparator
+8 | ADC 16-bit
+8 | DAC
+8 | level shifter
+8 | USB to UART bridge
+8 | ESD protection TVS
+8 | MOSFET N-channel logic level
+8 | gate driver
+8 | microcontroller ARM Cortex-M4
+8 | EEPROM I2C
+8 | SPI flash
