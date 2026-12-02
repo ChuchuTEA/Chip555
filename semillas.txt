@@ -1,0 +1,46 @@
+# Qué buscar primero, en orden. Formato: "prioridad | consulta" (menor número = antes) o solo la consulta.
+# El cargador también agrega primero los números de parte de bom.csv (prioridad 0).
+# Tus componentes de siempre
+1 | ESP32-S3
+1 | STM32F411
+1 | RP2040
+1 | ATmega328P
+1 | LMR33630
+1 | TP4056
+1 | INA219
+1 | MPU6050
+1 | BMP280
+1 | SX1278
+1 | NEO-6M
+1 | AMS1117
+1 | LM7805
+1 | LM358
+# Satélite / cohetería
+2 | LoRa transceiver
+2 | GNSS receiver module
+2 | IMU 9-axis
+2 | barometric pressure sensor
+2 | CAN transceiver
+2 | RS485 transceiver
+2 | ADS-B receiver
+# Potencia
+3 | buck converter
+3 | LDO regulator
+3 | boost converter
+3 | battery charger Li-ion
+3 | load switch
+3 | ideal diode controller
+3 | current sense amplifier
+# Señal y lógica
+4 | op amp
+4 | comparator
+4 | ADC 16-bit
+4 | DAC
+4 | level shifter
+4 | USB to UART bridge
+4 | ESD protection TVS
+4 | MOSFET N-channel logic level
+4 | gate driver
+4 | microcontroller ARM Cortex-M4
+4 | EEPROM I2C
+4 | SPI flash

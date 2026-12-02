@@ -1,0 +1,298 @@
+"""Cargador de Chip Cards: distribuidores → cola → datasheet → card (verified:false) → validar → índice.
+
+Estado en cargador.db (raíz): qué se buscó, qué está en cola, qué falló y cuántas consultas se
+usaron por día y proveedor. Se puede cortar en cualquier momento: retoma donde quedó.
+"""
+import io
+import json
+import re
+import sqlite3
+import time
+import urllib.error
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+from core.card_index import existe_parte, indexar_archivo
+from core.card_schema import VACIA, nombre_seguro, validar
+from core.chip_cards import CARD_EXTRACT_PROMPT, CARDS_DIR
+from core.config import SYSTEM_PROMPT
+from core.llm import LLMError, chat
+from core.proveedores import Candidato, Proveedor, ProveedorError
+from core.proveedores.base import USER_AGENT
+
+ROOT = CARDS_DIR.parent
+ESTADO_DB = ROOT / "cargador.db"
+AUTO_DIR = CARDS_DIR / "auto"
+MAX_PDF_BYTES = 30 * 1024 * 1024
+MAX_INTENTOS = 3
+
+
+class Descartar(ValueError):
+    """Error permanente: reintentar no lo arregla (no es PDF, escaneado, enorme, card imposible)."""
+
+# Páginas del datasheet que más sirven para una Chip Card
+CLAVES_PAGINA = (
+    "pin configuration", "pin functions", "pin description", "pinout", "pin assignment",
+    "absolute maximum", "recommended operating", "electrical characteristics",
+    "typical application", "layout", "decoupling", "i2c address", "package",
+)
+
+
+# ---------------- estado ----------------
+def _con() -> sqlite3.Connection:
+    con = sqlite3.connect(ESTADO_DB, timeout=30)
+    con.executescript("""
+        CREATE TABLE IF NOT EXISTS cola(
+            mpn_norm TEXT PRIMARY KEY, mpn TEXT, fabricante TEXT, datasheet_url TEXT,
+            categoria TEXT, descripcion TEXT, proveedor TEXT, prioridad INTEGER,
+            estado TEXT, intentos INTEGER DEFAULT 0, error TEXT, ruta TEXT, actualizado REAL
+        );
+        CREATE INDEX IF NOT EXISTS ix_cola_estado ON cola(estado, prioridad);
+        CREATE TABLE IF NOT EXISTS consultas(texto TEXT, proveedor TEXT, fecha TEXT, resultados INTEGER,
+                                             PRIMARY KEY(texto, proveedor));
+        CREATE TABLE IF NOT EXISTS uso(proveedor TEXT, fecha TEXT, llamadas INTEGER, PRIMARY KEY(proveedor, fecha));
+    """)
+    return con
+
+
+def _norm(mpn: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", (mpn or "").upper())
+
+
+def uso_hoy(con, proveedor: str) -> int:
+    fila = con.execute("SELECT llamadas FROM uso WHERE proveedor=? AND fecha=?",
+                       (proveedor, date.today().isoformat())).fetchone()
+    return fila[0] if fila else 0
+
+
+def _sumar_uso(con, proveedor: str):
+    con.execute("""INSERT INTO uso(proveedor, fecha, llamadas) VALUES (?,?,1)
+                   ON CONFLICT(proveedor, fecha) DO UPDATE SET llamadas = llamadas + 1""",
+                (proveedor, date.today().isoformat()))
+
+
+def resumen() -> dict:
+    con = _con()
+    estados = dict(con.execute("SELECT estado, COUNT(*) FROM cola GROUP BY estado"))
+    uso = dict(con.execute("SELECT proveedor, llamadas FROM uso WHERE fecha=?", (date.today().isoformat(),)))
+    con.close()
+    return {"cola": estados, "uso_hoy": uso}
+
+
+# ---------------- 1. llenar la cola ----------------
+def encolar(con, c: Candidato, prioridad: int) -> str:
+    clave = _norm(c.mpn)
+    if not clave:
+        return "vacio"
+    if existe_parte(c.mpn):
+        return "ya_indexada"
+    previo = con.execute("SELECT estado, datasheet_url, prioridad FROM cola WHERE mpn_norm=?", (clave,)).fetchone()
+    estado = "pendiente" if c.datasheet_url else "sin_datasheet"
+    if previo:
+        # Mejora: si antes no tenía datasheet y otro proveedor sí lo trae, o sube la prioridad
+        if (previo[0] == "sin_datasheet" and c.datasheet_url) or prioridad < previo[2]:
+            con.execute("""UPDATE cola SET datasheet_url=COALESCE(NULLIF(?, ''), datasheet_url),
+                           estado=CASE WHEN estado IN ('sin_datasheet') AND ?<>'' THEN 'pendiente' ELSE estado END,
+                           prioridad=MIN(prioridad, ?), actualizado=? WHERE mpn_norm=?""",
+                        (c.datasheet_url, c.datasheet_url, prioridad, time.time(), clave))
+            return "actualizada"
+        return "repetida"
+    con.execute("""INSERT INTO cola(mpn_norm, mpn, fabricante, datasheet_url, categoria, descripcion,
+                   proveedor, prioridad, estado, actualizado) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (clave, c.mpn, c.fabricante, c.datasheet_url, c.categoria, c.descripcion[:500],
+                 c.proveedor, prioridad, estado, time.time()))
+    return "nueva"
+
+
+def llenar_cola(proveedores: list[Proveedor], consultas: list[tuple[int, str]], log,
+                por_consulta: int = 25, refrescar: bool = False, dry_run: bool = False,
+                hasta: float | None = None) -> dict:
+    """Busca cada consulta en cada proveedor activo (respetando límites diarios) y encola candidatos."""
+    con = _con()
+    totales = {"nueva": 0, "ya_indexada": 0, "repetida": 0, "actualizada": 0, "vacio": 0, "errores": 0}
+    agotados = set()
+    for prioridad, texto in consultas:
+        if hasta and time.time() > hasta:
+            log("⏱  tiempo de búsqueda agotado")
+            break
+        for p in proveedores:
+            if p.nombre in agotados:
+                continue
+            if not refrescar and con.execute("SELECT 1 FROM consultas WHERE texto=? AND proveedor=?",
+                                             (texto, p.nombre)).fetchone():
+                continue
+            if uso_hoy(con, p.nombre) >= p.limite_diario:
+                log(f"   {p.nombre}: límite diario ({p.limite_diario}) alcanzado, sigue mañana")
+                agotados.add(p.nombre)
+                continue
+            try:
+                candidatos = p.buscar(texto, por_consulta)
+            except (ProveedorError, NotImplementedError) as e:
+                totales["errores"] += 1
+                log(f"   ✗ {e}")
+                if "401" in str(e) or "403" in str(e):
+                    agotados.add(p.nombre)  # credenciales mal: no insistir
+                continue
+            finally:
+                _sumar_uso(con, p.nombre)
+            if dry_run:
+                log(f"   {p.nombre} · '{texto}': {len(candidatos)} resultados")
+                for c in candidatos[:5]:
+                    log(f"      {c.mpn:22} {c.fabricante[:20]:20} datasheet={'sí' if c.datasheet_url else 'NO'}")
+                continue
+            res = [encolar(con, c, prioridad) for c in candidatos]
+            for r in res:
+                totales[r] += 1
+            con.execute("INSERT OR REPLACE INTO consultas VALUES (?,?,?,?)",
+                        (texto, p.nombre, date.today().isoformat(), len(candidatos)))
+            con.commit()
+            log(f"   {p.nombre} · '{texto}': {len(candidatos)} resultados, {res.count('nueva')} nuevas en cola")
+    con.commit()
+    con.close()
+    return totales
+
+
+# ---------------- 2. procesar la cola ----------------
+def descargar_pdf(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf,*/*"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        datos = r.read(MAX_PDF_BYTES + 1)
+    if len(datos) > MAX_PDF_BYTES:
+        raise Descartar("PDF demasiado grande (>30 MB)")
+    if not datos.lstrip()[:5].startswith(b"%PDF"):
+        raise Descartar("el link no devuelve un PDF (probablemente una página web)")
+    return datos
+
+
+def extraer_texto(pdf: bytes, max_chars: int) -> str:
+    try:
+        from pypdf import PdfReader
+    except ImportError as e:
+        raise RuntimeError("Falta pypdf: pip install pypdf") from e
+    lector = PdfReader(io.BytesIO(pdf))
+    paginas = []
+    for i, pag in enumerate(lector.pages[:80]):
+        try:
+            txt = pag.extract_text() or ""
+        except Exception:
+            txt = ""
+        bajo = txt.lower()
+        puntaje = sum(bajo.count(k) for k in CLAVES_PAGINA) + (3 if i < 2 else 0)
+        paginas.append((puntaje, i, txt))
+    if not any(t.strip() for _, _, t in paginas):
+        raise Descartar("PDF sin texto extraíble (escaneado)")
+    elegidas, total = [], 0
+    for puntaje, i, txt in sorted(paginas, key=lambda x: (-x[0], x[1])):
+        if total + len(txt) > max_chars:
+            continue
+        elegidas.append((i, txt))
+        total += len(txt)
+    return "\n\n".join(f"--- página {i + 1} ---\n{t}" for i, t in sorted(elegidas))
+
+
+def _json_de_respuesta(texto: str) -> dict:
+    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", texto, re.DOTALL) or re.search(r"(\{.*\})", texto, re.DOTALL)
+    if not m:
+        raise ValueError("el modelo no devolvió JSON")
+    return json.loads(m.group(1))
+
+
+def normalizar_card(data: dict, fila: dict) -> dict:
+    card = json.loads(json.dumps(VACIA))
+    for k, v in (data or {}).items():
+        if k in card and v is not None:
+            card[k] = v
+    if not card["pinout"]:  # modelos que inventan pinout_dip8, pinout_soic8...
+        for k, v in (data or {}).items():
+            if k.startswith("pinout") and isinstance(v, list):
+                card["pinout"] = v
+                break
+    card["schema_version"] = "1.0"
+    card["part_number"] = fila["mpn"]
+    card["manufacturer"] = card["manufacturer"] or fila["fabricante"]
+    card["category"] = card["category"] or fila["categoria"]
+    card["verified"] = False  # SIEMPRE: la verifica un humano
+    fuente = card["source"] if isinstance(card["source"], dict) else {}
+    card["source"] = {"datasheet_rev": fuente.get("datasheet_rev", ""), "url": fila["datasheet_url"],
+                      "proveedor": fila["proveedor"], "generado": date.today().isoformat()}
+    return card
+
+
+def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int) -> tuple[dict, str]:
+    mensajes = [
+        {"role": "system", "content": SYSTEM_PROMPT + "\n\nYou extract Chip Cards. Output ONLY one JSON block."},
+        {"role": "user", "content": f"### DATASHEET: {fila['mpn']} ({fila['fabricante']})\nURL: {fila['datasheet_url']}\n\n"
+                                    f"{texto_pdf}\n\n### TASK\n" + CARD_EXTRACT_PROMPT.format(part=fila["mpn"])},
+    ]
+    respuesta, backend = chat(mensajes, think_mode="off", num_ctx=num_ctx, timeout=timeout)
+    return normalizar_card(_json_de_respuesta(respuesta), fila), backend
+
+
+def guardar_card(card: dict) -> Path:
+    fab = nombre_seguro(card["manufacturer"] or "sin_fabricante")[:40] or "sin_fabricante"
+    destino = AUTO_DIR / fab / f"{nombre_seguro(card['part_number'])}.json"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
+    return destino
+
+
+def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
+                  max_chars: int = 20000, num_ctx: int = 12288, timeout: int = 600) -> dict:
+    con = _con()
+    con.row_factory = sqlite3.Row
+    hechas = fallos = descartadas = 0
+    falladas_en_esta_corrida: set[str] = set()
+    while True:
+        if max_cards and hechas >= max_cards:
+            break
+        if hasta and time.time() > hasta:
+            log("⏱  tiempo agotado, retoma en la próxima corrida")
+            break
+        excluir = ",".join("?" * len(falladas_en_esta_corrida))
+        fila = con.execute(f"""SELECT * FROM cola WHERE (estado='pendiente' OR (estado='fallo' AND intentos<?))
+                               AND mpn_norm NOT IN ({excluir})
+                               ORDER BY prioridad, intentos, actualizado LIMIT 1""",
+                           (MAX_INTENTOS, *falladas_en_esta_corrida)).fetchone()
+        if not fila:
+            log("✓ cola vacía")
+            break
+        fila = dict(fila)
+        t0 = time.time()
+        try:
+            if existe_parte(fila["mpn"]):
+                con.execute("UPDATE cola SET estado='hecha', error='ya estaba indexada' WHERE mpn_norm=?",
+                            (fila["mpn_norm"],))
+                con.commit()
+                continue
+            texto = extraer_texto(descargar_pdf(fila["datasheet_url"]), max_chars)
+            card, backend = generar_card(fila, texto, num_ctx, timeout)
+            errores, _ = validar(card, nombre_seguro(card["part_number"]))
+            if errores:
+                raise ValueError("card inválida: " + "; ".join(errores))
+            ruta = guardar_card(card)
+            indexar_archivo(ruta)
+            con.execute("UPDATE cola SET estado='hecha', ruta=?, error=NULL, actualizado=? WHERE mpn_norm=?",
+                        (str(ruta.relative_to(ROOT)), time.time(), fila["mpn_norm"]))
+            hechas += 1
+            log(f"   ✓ {fila['mpn']:22} {time.time() - t0:5.1f}s · {backend} · {len(card['pinout'])} pines")
+        except Descartar as e:
+            descartadas += 1
+            con.execute("UPDATE cola SET estado='descartada', error=?, actualizado=? WHERE mpn_norm=?",
+                        (str(e)[:300], time.time(), fila["mpn_norm"]))
+            log(f"   – {fila['mpn']:22} descartada: {e}")
+        except (LLMError, ValueError, RuntimeError, urllib.error.URLError, TimeoutError,
+                ConnectionError, json.JSONDecodeError, OSError) as e:
+            fallos += 1
+            falladas_en_esta_corrida.add(fila["mpn_norm"])  # se reintenta en otra corrida, no ya
+            msg = f"{type(e).__name__}: {e}"[:300]
+            con.execute("UPDATE cola SET estado='fallo', intentos=intentos+1, error=?, actualizado=? WHERE mpn_norm=?",
+                        (msg, time.time(), fila["mpn_norm"]))
+            log(f"   ✗ {fila['mpn']:22} {msg}")
+            if isinstance(e, LLMError) and "conectar" in str(e):
+                con.commit()
+                log("✗ el modelo no responde: corto acá para no quemar la cola")
+                break
+        con.commit()
+    con.close()
+    return {"hechas": hechas, "fallos": fallos, "descartadas": descartadas}

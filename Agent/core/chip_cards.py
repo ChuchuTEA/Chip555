@@ -1,0 +1,77 @@
+import re
+import json
+from pathlib import Path
+
+CARDS_DIR = Path(__file__).resolve().parents[2] / "chip_cards"  # agente-hw/chip_cards
+
+CARD_EXTRACT_PROMPT = """
+Extract a strict JSON Chip Card for the component "{part}" using ONLY the loaded datasheets.
+Return ONLY a valid JSON block (wrapped in ```json ... ```), with NO extra text before or after.
+If a value is not in the datasheet, use null or []. Never invent specs.
+
+Use this exact structure:
+{{
+  "schema_version": "1.0",
+  "part_number": "{part}",
+  "manufacturer": "",
+  "category": "",
+  "packages": [],
+  "verified": false,
+  "source": {{
+    "datasheet_rev": "",
+    "url": ""
+  }},
+  "abs_max_ratings": {{}},
+  "operating_conditions": {{}},
+  "interfaces": {{
+    "i2c_addresses": [],
+    "spi": false,
+    "uart": false
+  }},
+  "decoupling_and_layout": [],
+  "pinout": [
+    {{ "pin": 1, "name": "", "type": "", "desc": "" }}
+  ],
+  "common_pitfalls": []
+}}
+"""
+
+
+def cargar_chip_cards() -> tuple[str, list[str]]:
+    """OBSOLETO para prompts (no escala): usar core.card_index.bloque_cards. Lee todos los .json de chip_cards/ en milisegundos y devuelve (bloque_texto, lista_nombres)."""
+    CARDS_DIR.mkdir(exist_ok=True)
+    nombres = []
+    bloques = []
+
+    for ruta in sorted(CARDS_DIR.rglob("*.json")):
+        if ruta.name == "pack.json":
+            continue
+        try:
+            data = json.loads(ruta.read_text(encoding="utf-8"))
+            part = data.get("part_number", ruta.stem)
+            estado = "VERIFIED" if data.get("verified") else "UNVERIFIED"
+            nombres.append(f"{part}.json")
+            bloques.append(f"### CHIP CARD: {part} [{estado}]\n```json\n{json.dumps(data, ensure_ascii=False)}\n```")
+        except Exception:
+            continue
+
+    return ("\n\n".join(bloques), nombres)
+
+
+def guardar_chip_card_desde_respuesta(part_number: str, respuesta_md: str) -> tuple[Path | None, str]:
+    """Extrae el bloque JSON de la respuesta de la IA, lo valida y lo guarda en chip_cards/."""
+    CARDS_DIR.mkdir(exist_ok=True)
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", respuesta_md, re.DOTALL)
+    raw = match.group(1) if match else respuesta_md.strip()
+
+    try:
+        data = json.loads(raw)
+    except Exception as e:
+        return None, f"No se pudo parsear el JSON generado: {e}"
+
+    nombre_limpio = re.sub(r"[^A-Za-z0-9._-]", "_", data.get("part_number") or part_number)
+    destino = CARDS_DIR / f"{nombre_limpio}.json"
+    destino.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    from core.card_index import marcar_sucio  # import tardío: card_index importa este módulo
+    marcar_sucio()
+    return destino, ""

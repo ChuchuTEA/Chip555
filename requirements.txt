@@ -1,0 +1,8 @@
+# App de escritorio
+PyQt6>=6.6
+# Nube (Gemini): app, LLM_MODE=cloud/auto
+google-genai>=1.0
+# Bot de Slack
+slack-bolt>=1.18
+# Cargador: lectura de datasheets
+pypdf>=4.0

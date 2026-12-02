@@ -1,0 +1,23 @@
+# --- Secretos: NUNCA al repo ---
+.env
+config.json
+
+# --- Generados (se reconstruyen solos) ---
+cards_index.db
+cards_index.db-*
+cargador.db
+cargador.db-*
+logs/
+chip_cards/auto/
+__pycache__/
+*.pyc
+
+# --- Datasheets: tienen copyright, no se redistribuyen ---
+datasheets/*.pdf
+
+# --- Entorno y restos locales ---
+.venv/
+_backup*/
+_to_delete/
+.vscode/
+*.log
