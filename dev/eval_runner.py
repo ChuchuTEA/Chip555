@@ -1,7 +1,7 @@
 """Eval Playbook de CHIP-555: prueba el modelo local de Ollama contra casos reales.
 
-Uso:  python eval_runner.py               (modelo local por defecto)
-      python eval_runner.py llama3.2:3b   (otro modelo local)
+Uso:  python dev/eval_runner.py               (modelo local por defecto)
+      python dev/eval_runner.py llama3.2:3b   (otro modelo local)
       LLM_MODE=cloud en .env (o `set LLM_MODE=cloud`) para evaluar Gemini
 """
 import sys

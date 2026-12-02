@@ -4,9 +4,9 @@ Regenera cada card de evals/golden/ con el MISMO pipeline del cargador nocturno
 (bajar PDF → extraer → modelo) y la compara con la referencia: pines y voltajes.
 
 Uso:
-  python eval_cards.py                     (extractor por defecto: CARGADOR_EXTRACTOR o auto)
-  python eval_cards.py --extractor todos   (compara pypdf vs plumber vs vision)
-  python eval_cards.py --solo LM555
+  python dev/eval_cards.py                     (extractor por defecto: CARGADOR_EXTRACTOR o auto)
+  python dev/eval_cards.py --extractor todos   (compara pypdf vs plumber vs vision)
+  python dev/eval_cards.py --solo LM555
 
 Resultados en evals/resultados/<fecha>.json para ver si mejora con el tiempo.
 """

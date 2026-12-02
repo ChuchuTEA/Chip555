@@ -2,9 +2,9 @@
 
     generada (IA) → revisada (1 persona) → verificada (2 personas distintas)
 
-Uso:  python aprobar_card.py                       lista las que esperan revisión y cuántas hay sin revisar
-      python aprobar_card.py ATMEGA328PB-AU        la aprueba con tu nombre (CHIP555_REVISOR, git o Windows)
-      python aprobar_card.py ATMEGA328PB-AU --revisor david
+Uso:  python dev/aprobar_card.py                       lista las que esperan revisión y cuántas hay sin revisar
+      python dev/aprobar_card.py ATMEGA328PB-AU        la aprueba con tu nombre (CHIP555_REVISOR, git o Windows)
+      python dev/aprobar_card.py ATMEGA328PB-AU --revisor david
 Antes de aprobar: abrí el JSON y el datasheet, y compará pinout, máximos absolutos y rango de operación.
 """
 import datetime

@@ -1,10 +1,10 @@
 """Cargador nocturno de Chip Cards (CHIP-555).
 
 Uso:
-  python cargador_nocturno.py --estado            ← qué proveedores están activos y cómo va la cola
-  python cargador_nocturno.py --dry-run           ← prueba tus API keys: busca y muestra, no guarda nada
-  python cargador_nocturno.py --max 5             ← prueba corta: genera 5 cards
-  python cargador_nocturno.py --horas 6           ← corrida nocturna (lo que lanza cargador_nocturno.bat)
+  python dev/cargador_nocturno.py --estado            ← qué proveedores están activos y cómo va la cola
+  python dev/cargador_nocturno.py --dry-run           ← prueba tus API keys: busca y muestra, no guarda nada
+  python dev/cargador_nocturno.py --max 5             ← prueba corta: genera 5 cards
+  python dev/cargador_nocturno.py --horas 6           ← corrida nocturna (lo que lanza cargador_nocturno.bat)
 
 Opciones: --solo-buscar · --solo-procesar · --proveedores digikey,mouser · --refrescar
 Configuración (.env): keys de cada distribuidor (ver .env.example), LLM_MODE, CARGADOR_CTX, CARGADOR_MAX_CHARS.

@@ -1,4 +1,4 @@
-"""Cliente de Ollama sin Qt. Lo usan ui/ai_worker.py, eval_runner.py y slack_bot.py."""
+"""Cliente de Ollama sin Qt. Lo usan ui/ai_worker.py, dev/eval_runner.py y dev/slack_bot.py."""
 import json
 import urllib.error
 import urllib.request

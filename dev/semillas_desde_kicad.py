@@ -1,7 +1,7 @@
 """Pone primero en la cola los chips que usás de verdad: lee tus esquemáticos de KiCad y los agrega a semillas.txt.
 
-Uso:  python semillas_desde_kicad.py "C:\\Users\\tomas\\Desktop\\Computadora de Vuelo" [otra carpeta ...]
-      python semillas_desde_kicad.py --dry-run <carpetas>     (muestra qué agregaría, sin tocar nada)
+Uso:  python dev/semillas_desde_kicad.py "C:\\Users\\tomas\\Desktop\\Computadora de Vuelo" [otra carpeta ...]
+      python dev/semillas_desde_kicad.py --dry-run <carpetas>     (muestra qué agregaría, sin tocar nada)
 Ignora respaldos (.history, *-backups, carpetas con 'respaldo'), pasivos, conectores y LEDs.
 """
 import re

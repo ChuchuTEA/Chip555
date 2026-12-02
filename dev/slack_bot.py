@@ -10,7 +10,7 @@ Configuración (variables de entorno o archivo .env en esta carpeta, NUNCA lo su
     LLM_MODE=local                (opcional) local | cloud | auto  (ver Agent/core/llm.py)
 
 Uso:  pip install slack-bolt
-      python slack_bot.py
+      python dev/slack_bot.py
 """
 import base64
 import os

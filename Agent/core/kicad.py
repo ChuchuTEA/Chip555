@@ -278,5 +278,5 @@ def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str) -> str:
                    "Se revisaron con las reglas generales (pines flotantes, alimentación, I2C, diodos), pero sin los "
                    "máximos del datasheet:", ""]
         lineas += [f"- `{p}` ({', '.join(refs)})" for p, refs in sorted(sin_card.items())]
-        lineas += ["", "Para generarles card: `python semillas_desde_kicad.py <carpeta del proyecto>` y el cargador.", ""]
+        lineas += ["", "Para generarles card: `python dev/semillas_desde_kicad.py <carpeta del proyecto>` y el cargador.", ""]
     return "\n".join(lineas)

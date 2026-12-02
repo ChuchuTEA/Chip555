@@ -10,23 +10,26 @@ Mapa del proyecto para humanos y agentes de IA (locales o en la nube). **Leer an
 - Imports internos siempre absolutos desde `Agent/`: `from core.config import ...`, `from ui.mascot import ...`.
 - Los datos (`datasheets/`, `chip_cards/`, `skills/`, `config.json`, `bom.csv`) viven en la **raíz**, nunca dentro de `Agent/`.
   Las rutas salen de `core/config.py` (`BASE_DIR`) y `core/chip_cards.py` (`CARDS_DIR`), las dos con `parents[2]`.
-- Ningún `.py` suelto fuera de `Agent/main.py`, `Agent/core/` y `Agent/ui/` (salvo `check_arch.py` y `eval_runner.py`).
+- Ningún `.py` suelto fuera de `Agent/`, `dev/`, `kicad_plugin/` y `tests/` (salvo `chip555.py`, `revisar_kicad.py`, `instalar_plugin_kicad.py` y `check_arch.py`).
 - Antes de cerrar cualquier cambio, correr `python check_arch.py` y `python -m pytest tests`.
 - Todo arreglo de un bug viene con su test en `tests/` (así no vuelve).
 
 ## Árbol
 ```
 agente-hw/
-├── MAP.md · check_arch.py · eval_runner.py · slack_bot.py · .env.example
-├── cargador_nocturno.py · cargador_nocturno.bat · semillas.txt · aprobar_card.py
-├── revisar_kicad.py · publicar_packs.py · eval_cards.py · tests/ · .github/workflows/
+├── chip555.py · chip555.bat · revisar_kicad.py · revisar.bat · instalar_plugin_kicad.py   ← modo usuario
+├── kicad_plugin/  chip555/ (acción IPC: plugin.json, chip555_revisar.py, icono.png) · chip555_bom.py
+├── dev/           ← modo contribuidor: cargador_nocturno, semillas_desde_kicad, aprobar_card, eval_runner,
+│                    eval_cards, publicar_packs, slack_bot
+├── MAP.md · check_arch.py · semillas.txt · *.bat (cargador_nocturno, iniciar_bot, verificar) · .env.example
 ├── cargador.db · cards_index.db · logs/   (generados, no se suben)
-├── skills/ (bench_safety, pinout_verify, card_extraction) · datasheets/ · chip_cards/pack-<nombre>/*.json
+├── skills/ · datasheets/ · chip_cards/ · chip_cards_revisar/ · evals/golden/ · tests/ · .github/workflows/
 └── Agent/
     ├── main.py
-    ├── core/  (__init__, config, env, locales, chip_cards, card_schema, card_index, cargador, packs,
-    │          skills_loader, prompt, ollama_client, llm, proveedores/)
-    └── ui/    (__init__, ui_chat, ai_worker, mascot, animations, dialogs, pack_thread)
+    ├── core/  (config, env, locales, chip_cards, card_schema, card_index, cargador, packs, skills_loader,
+    │          prompt, ollama_client, llm, proveedores/, kicad, kicad_pcb, reglas, simbolos, revision, pines,
+    │          modo_juego, formato_slack)
+    └── ui/    (ui_chat, ai_worker, mascot, animations, dialogs, pack_thread)
 ```
 
 ## Mapa de Módulos
@@ -41,6 +44,10 @@ agente-hw/
 | `Agent/core/proveedores/` | Un adaptador por distribuidor (DigiKey, Mouser, Nexar, Farnell, TME, LCSC). Se activan solos si hay key en `.env`. |
 | `Agent/core/cargador.py` | Cola en `cargador.db` → bajar datasheet → extraer texto → generar card `verified:false` → validar → indexar. |
 | `Agent/core/kicad.py` | Revisión de esquemáticos: netlist de KiCad × Chip Cards → hallazgos CONFIRMADO / PROBABLE / INFO. |
+| `Agent/core/reglas.py` | Reglas sin IA ni cards sobre la netlist: flotantes, alimentación cruzada, diodos, I2C, salidas, desacoplo. |
+| `Agent/core/kicad_pcb.py` | Netlist desde el `.kicad_pcb` (KiCad 6–10) sin kicad-cli. |
+| `Agent/core/simbolos.py` | Librerías de símbolos de KiCad (.kicad_sym/.lib): búsqueda por número de parte, comparación pin por pin, pinout exacto para el cargador. |
+| `Agent/core/revision.py` | `revisar_archivo()`: el motor común de CLI, plugin y bot; reporte .md y .html. |
 | `Agent/core/pines.py` | `mismo_nombre()`: equivalencia de nombres de pin (la usan el eval y el lector de KiCad). |
 | `Agent/core/modo_juego.py` | Si hay un juego abierto, el cargador libera la GPU y espera. |
 | `Agent/core/formato_slack.py` | Markdown → mrkdwn de Slack (tablas a bloque de código). |
