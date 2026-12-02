@@ -1,0 +1,267 @@
+{
+  "part_number": "ATmega328P",
+  "manufacturer": "Microchip (Atmel)",
+  "category": "MCU AVR 8-bit",
+  "packages": [
+    "TQFP-32",
+    "PDIP-28"
+  ],
+  "source": {
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/d9e30ea629a043868e6b4013ce2d732a.pdf?productCode=C33901"
+  },
+  "abs_max_ratings": {},
+  "operating_conditions": {},
+  "pinout": [
+    {
+      "pin": 1,
+      "name": "PD3"
+    },
+    {
+      "pin": 2,
+      "name": "PD4"
+    },
+    {
+      "pin": 3,
+      "name": "GND"
+    },
+    {
+      "pin": 4,
+      "name": "VCC"
+    },
+    {
+      "pin": 5,
+      "name": "GND"
+    },
+    {
+      "pin": 6,
+      "name": "VCC"
+    },
+    {
+      "pin": 7,
+      "name": "PB6"
+    },
+    {
+      "pin": 8,
+      "name": "PB7"
+    },
+    {
+      "pin": 9,
+      "name": "PD5"
+    },
+    {
+      "pin": 10,
+      "name": "PD6"
+    },
+    {
+      "pin": 11,
+      "name": "PD7"
+    },
+    {
+      "pin": 12,
+      "name": "PB0"
+    },
+    {
+      "pin": 13,
+      "name": "PB1"
+    },
+    {
+      "pin": 14,
+      "name": "PB2"
+    },
+    {
+      "pin": 15,
+      "name": "PB3"
+    },
+    {
+      "pin": 16,
+      "name": "PB4"
+    },
+    {
+      "pin": 17,
+      "name": "PB5"
+    },
+    {
+      "pin": 18,
+      "name": "AVCC"
+    },
+    {
+      "pin": 19,
+      "name": "ADC6"
+    },
+    {
+      "pin": 20,
+      "name": "AREF"
+    },
+    {
+      "pin": 21,
+      "name": "GND"
+    },
+    {
+      "pin": 22,
+      "name": "ADC7"
+    },
+    {
+      "pin": 23,
+      "name": "PC0"
+    },
+    {
+      "pin": 24,
+      "name": "PC1"
+    },
+    {
+      "pin": 25,
+      "name": "PC2"
+    },
+    {
+      "pin": 26,
+      "name": "PC3"
+    },
+    {
+      "pin": 27,
+      "name": "PC4"
+    },
+    {
+      "pin": 28,
+      "name": "PC5"
+    },
+    {
+      "pin": 29,
+      "name": "PC6/RESET"
+    },
+    {
+      "pin": 30,
+      "name": "PD0"
+    },
+    {
+      "pin": 31,
+      "name": "PD1"
+    },
+    {
+      "pin": 32,
+      "name": "PD2"
+    }
+  ],
+  "pinout_otros_encapsulados": {
+    "PDIP-28": [
+      {
+        "pin": 1,
+        "name": "PC6/RESET"
+      },
+      {
+        "pin": 2,
+        "name": "PD0"
+      },
+      {
+        "pin": 3,
+        "name": "PD1"
+      },
+      {
+        "pin": 4,
+        "name": "PD2"
+      },
+      {
+        "pin": 5,
+        "name": "PD3"
+      },
+      {
+        "pin": 6,
+        "name": "PD4"
+      },
+      {
+        "pin": 7,
+        "name": "VCC"
+      },
+      {
+        "pin": 8,
+        "name": "GND"
+      },
+      {
+        "pin": 9,
+        "name": "PB6"
+      },
+      {
+        "pin": 10,
+        "name": "PB7"
+      },
+      {
+        "pin": 11,
+        "name": "PD5"
+      },
+      {
+        "pin": 12,
+        "name": "PD6"
+      },
+      {
+        "pin": 13,
+        "name": "PD7"
+      },
+      {
+        "pin": 14,
+        "name": "PB0"
+      },
+      {
+        "pin": 15,
+        "name": "PB1"
+      },
+      {
+        "pin": 16,
+        "name": "PB2"
+      },
+      {
+        "pin": 17,
+        "name": "PB3"
+      },
+      {
+        "pin": 18,
+        "name": "PB4"
+      },
+      {
+        "pin": 19,
+        "name": "PB5"
+      },
+      {
+        "pin": 20,
+        "name": "AVCC"
+      },
+      {
+        "pin": 21,
+        "name": "AREF"
+      },
+      {
+        "pin": 22,
+        "name": "GND"
+      },
+      {
+        "pin": 23,
+        "name": "PC0"
+      },
+      {
+        "pin": 24,
+        "name": "PC1"
+      },
+      {
+        "pin": 25,
+        "name": "PC2"
+      },
+      {
+        "pin": 26,
+        "name": "PC3"
+      },
+      {
+        "pin": 27,
+        "name": "PC4"
+      },
+      {
+        "pin": 28,
+        "name": "PC5"
+      }
+    ]
+  },
+  "_golden": {
+    "revisado": true,
+    "urls_alternativas": [
+      "https://fab.cba.mit.edu/classes/863.17/EECS/people/akaspar/project/atmega328p-datasheet.pdf"
+    ],
+    "nota": "Chip grande (32/28 pines, pinout distinto por encapsulado). TQFP-32 y PDIP-28 verificados contra el datasheet Atmel 8271 (Figure 1-1) por Claude vía web, 2026-12-02. Sin voltajes: varían entre revisiones (1.8–5.5 V / 2.7–5.5 V)."
+  }
+}

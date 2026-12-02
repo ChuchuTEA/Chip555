@@ -63,6 +63,9 @@ def _sinonimo(a: str, b: str) -> bool:
 
 def mismo_nombre(ref: str, gen: str) -> bool:
     for r in str(ref).split("/"):
+        rr = _n(r)
+        if len(rr) >= 3 and re.search(rf"(?<![A-Z0-9]){re.escape(rr)}(?![A-Z0-9])", str(gen).upper()):
+            return True
         for g in re.split(r"[/,]", str(gen)):
             a, b = _n(r), _n(g)
             if a and b and _sinonimo(a, b):
@@ -79,15 +82,30 @@ def mismo_nombre(ref: str, gen: str) -> bool:
     return False
 
 
+def _a_mapa(lista) -> dict:
+    salida = {}
+    for p in lista or []:
+        try:
+            salida[int(p.get("pin"))] = p.get("name", "")
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return salida
+
+
 def comparar(ref: dict, gen: dict) -> dict:
     res = {"metricas": {}, "detalle": []}
-    pref = {int(p["pin"]): p.get("name", "") for p in ref.get("pinout", []) if str(p.get("pin", "")).isdigit()}
-    pgen = {}
-    for p in gen.get("pinout", []) or []:
-        try:
-            pgen[int(p.get("pin"))] = p.get("name", "")
-        except (TypeError, ValueError):
-            continue
+    # todas las listas de pines de cada lado (principal + otros encapsulados)
+    refs = [_a_mapa(ref.get("pinout"))] + [_a_mapa(v) for v in (ref.get("pinout_otros_encapsulados") or {}).values()]
+    gens = [_a_mapa(gen.get("pinout"))] + [_a_mapa(v) for v in (gen.get("pinout_otros_encapsulados") or {}).values()]
+    refs, gens = [m for m in refs if m], [m for m in gens if m]
+    pgen = gens[0] if gens else {}
+    pref = next((m for m in refs if len(m) == len(pgen)), refs[0] if refs else {})
+    if len(pref) != len(pgen):  # el principal no coincide: ¿algún otro encapsulado generado sí?
+        for m in gens[1:]:
+            par = next((r for r in refs if len(r) == len(m)), None)
+            if par:
+                pgen, pref = m, par
+                break
     if pref:
         res["metricas"]["cantidad_pines"] = 1.0 if len(pgen) == len(pref) else 0.0
         ok = 0
