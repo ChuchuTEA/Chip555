@@ -1,0 +1,256 @@
+"""Pinouts sin IA: símbolos de librerías de KiCad (las oficiales que trae cualquier instalación, o las tuyas).
+
+Lee .kicad_sym (KiCad 6+) y .lib (KiCad 5). Sirve para dos cosas:
+  1) pinout exacto de un chip sin pasar por el modelo (card_desde_simbolo)
+  2) comparar el símbolo de TU librería contra el oficial, pin por pin (comparar)
+"""
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_TOKEN = re.compile(r'\(|\)|"(?:[^"\\]|\\.)*"|[^\s()"]+')
+
+
+def _sexpr(texto: str):
+    pila, actual = [], []
+    for t in _TOKEN.findall(texto):
+        if t == "(":
+            pila.append(actual)
+            actual = []
+        elif t == ")":
+            hecho, actual = actual, pila.pop()
+            actual.append(hecho)
+        else:
+            actual.append(t[1:-1].replace('\\"', '"') if t.startswith('"') else t)
+    return actual
+
+
+@dataclass
+class Simbolo:
+    nombre: str
+    libreria: str
+    pines: dict = field(default_factory=dict)   # número → (nombre, tipo eléctrico)
+    props: dict = field(default_factory=dict)
+    extends: str = ""
+    alias: list = field(default_factory=list)
+
+
+def _pines_de(nodo, pines):
+    for hijo in nodo:
+        if not isinstance(hijo, list) or not hijo:
+            continue
+        if hijo[0] == "pin":
+            nombre = next((h[1] for h in hijo if isinstance(h, list) and h[:1] == ["name"]), "")
+            numero = next((h[1] for h in hijo if isinstance(h, list) and h[:1] == ["number"]), "")
+            tipo = hijo[1] if len(hijo) > 1 and isinstance(hijo[1], str) else ""
+            if numero:
+                pines.setdefault(numero, (nombre, tipo))
+        elif hijo[0] == "symbol":
+            _pines_de(hijo, pines)
+
+
+def leer_kicad_sym(ruta: Path) -> dict[str, Simbolo]:
+    arbol = _sexpr(Path(ruta).read_text(encoding="utf-8", errors="replace"))
+    raiz = arbol[0] if arbol and isinstance(arbol[0], list) else arbol
+    lib = Path(ruta).stem
+    out = {}
+    for nodo in raiz:
+        if not (isinstance(nodo, list) and nodo[:1] == ["symbol"] and len(nodo) > 1):
+            continue
+        s = Simbolo(nodo[1], lib)
+        for h in nodo[2:]:
+            if isinstance(h, list) and h[:1] == ["property"] and len(h) > 2:
+                s.props[h[1]] = h[2]
+            elif isinstance(h, list) and h[:1] == ["extends"]:
+                s.extends = h[1]
+        _pines_de(nodo, s.pines)
+        out[s.nombre] = s
+    return out
+
+
+def leer_lib(ruta: Path) -> dict[str, Simbolo]:
+    """Formato viejo de KiCad 5: DEF nombre ... / ALIAS ... / X nombre número ... tipo / ENDDEF."""
+    lib, out, s = Path(ruta).stem, {}, None
+    for linea in Path(ruta).read_text(encoding="utf-8", errors="replace").splitlines():
+        p = linea.split()
+        if not p:
+            continue
+        if p[0] == "DEF":
+            s = Simbolo(p[1].lstrip("~"), lib)
+        elif s is None:
+            continue
+        elif p[0] == "ALIAS":
+            s.alias += p[1:]
+        elif p[0] == "F2" and len(p) > 1:
+            s.props["Footprint"] = p[1].strip('"')
+        elif p[0] == "X" and len(p) >= 12:
+            tipos = {"I": "input", "O": "output", "B": "bidirectional", "T": "tri_state", "P": "passive",
+                     "U": "unspecified", "W": "power_in", "w": "power_out", "C": "open_collector",
+                     "E": "open_emitter", "N": "no_connect"}
+            s.pines.setdefault(p[2], (p[1].lstrip("~") if p[1] != "~" else "", tipos.get(p[11], p[11])))
+        elif p[0] == "ENDDEF":
+            out[s.nombre] = s
+            for a in s.alias:
+                out[a] = Simbolo(a, lib, s.pines, dict(s.props), alias=[s.nombre])
+            s = None
+    return out
+
+
+def leer_libreria(ruta: Path) -> dict[str, Simbolo]:
+    ruta = Path(ruta)
+    simbolos = leer_kicad_sym(ruta) if ruta.suffix == ".kicad_sym" else leer_lib(ruta)
+    for s in simbolos.values():  # derivados: heredan los pines del padre
+        if s.extends and not s.pines and s.extends in simbolos:
+            s.pines = simbolos[s.extends].pines
+    return simbolos
+
+
+# ---------------- dónde están las librerías oficiales ----------------
+def carpetas_oficiales() -> list[Path]:
+    """KICAD9_SYMBOL_DIR / KICAD8_SYMBOL_DIR... o share/kicad/symbols junto a kicad-cli."""
+    out = [Path(v) for k, v in os.environ.items() if re.fullmatch(r"KICAD\d*_SYMBOL_DIR", k) and v]
+    try:
+        from core.kicad import buscar_kicad_cli
+        cli = buscar_kicad_cli()
+        if cli:
+            out.append(Path(cli).resolve().parent.parent / "share" / "kicad" / "symbols")
+    except ImportError:
+        pass
+    def es_dir(p):
+        try:
+            return p.is_dir()
+        except OSError:
+            return False
+    return [p for p in out if es_dir(p)]
+
+
+def _patron(nombre: str) -> re.Pattern:
+    """'STM32H743VITx' acepta 'STM32H743VIT6'; 'LM5060' acepta 'LM5060MM/NOPB'."""
+    limpio = nombre.upper().replace("-", "")
+    esc = "".join("[A-Z0-9]" if c == "X" and i >= 4 else re.escape(c) for i, c in enumerate(limpio))
+    return re.compile(esc)
+
+
+def _norm(mpn: str) -> str:
+    return re.split(r"\s*[(\[]", mpn.strip().upper(), maxsplit=1)[0]
+
+
+_NOMBRES_SYM = re.compile(r'^\s{0,4}\(symbol "([^"]+)"', re.M)
+_NOMBRES_LIB = re.compile(r"^(?:DEF ~?(\S+)|ALIAS (.+)$)", re.M)
+
+
+class Indice:
+    """Primero solo los NOMBRES de cada librería (rápido); un archivo se parsea entero recién cuando hace falta."""
+
+    def __init__(self, archivos):
+        self.archivos = [Path(a) for a in archivos]
+        self._candidatos = None  # [(nombre, patrón, archivo)]
+        self._parseados: dict[Path, dict] = {}
+
+    @classmethod
+    def oficial(cls, carpetas=None):
+        archivos = []
+        for c in carpetas if carpetas is not None else carpetas_oficiales():
+            archivos += sorted(Path(c).glob("*.kicad_sym")) + sorted(Path(c).glob("*.lib"))
+        return cls(archivos)
+
+    def __len__(self):
+        self._cargar_nombres()
+        return len(self._candidatos)
+
+    def _cargar_nombres(self):
+        if self._candidatos is not None:
+            return
+        self._candidatos = []
+        for a in self.archivos:
+            try:
+                texto = a.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if a.suffix == ".kicad_sym":
+                nombres = [n for n in _NOMBRES_SYM.findall(texto) if not re.search(r"_\d+_\d+$", n)]
+            else:
+                nombres = []
+                for d, al in _NOMBRES_LIB.findall(texto):
+                    nombres += [d] if d else al.split()
+            for n in nombres:
+                if len(n) >= 4:
+                    self._candidatos.append((n, _patron(n), a))
+
+    def _simbolo(self, archivo: Path, nombre: str) -> Simbolo | None:
+        if archivo not in self._parseados:
+            try:
+                self._parseados[archivo] = leer_libreria(archivo)
+            except Exception:
+                self._parseados[archivo] = {}
+        return self._parseados[archivo].get(nombre)
+
+    def buscar(self, mpn: str) -> Simbolo | None:
+        """El símbolo cuyo nombre (con x como comodín) es el prefijo más largo del número de parte."""
+        m = _norm(mpn).replace("-", "")
+        if len(m) < 4:
+            return None
+        self._cargar_nombres()
+        opciones = sorted(((len(n) + (100 if n.upper().replace("-", "") == m else 0), n, a)
+                           for n, p, a in self._candidatos if n[:2].upper() == m[:2] and p.match(m)), reverse=True)
+        for _, n, a in opciones:
+            s = self._simbolo(a, n)
+            if s and s.pines:
+                return s
+        return None
+
+
+# ---------------- usos ----------------
+_PODER = re.compile(r"(?i)^(v(dd|cc|ss|ee|bat|in|ref|cap|io|dda|ssa|ref\+)\w*|gnd\w*|agnd|pgnd|ep|pad|thermal)")
+
+
+def _alternativas(nombre: str) -> list[str]:
+    n = re.sub(r"[~{}]", "", nombre or "")
+    return [x for x in re.split(r"[/(),\s]+", n) if x]
+
+
+# mismo pin, distinto nombre según el modo (flash SPI quad, SPI vs I2C)
+_DUALES = [{"WP", "IO2"}, {"HOLD", "IO3", "RESET"}, {"DO", "IO1", "MISO", "SO", "SDO"}, {"DI", "IO0", "MOSI", "SI", "SDI"},
+           {"CLK", "SCK", "SCLK", "SCL"}, {"CS", "SS", "NSS", "CSB"}, {"SDA", "SDI", "SDIO"}]
+
+
+def _iguales(a: str, b: str) -> bool:
+    from core.pines import mismo_nombre
+    xa, xb = _alternativas(a), _alternativas(b)
+    if not xa or not xb:  # un símbolo sin nombres de pin (diodos, transistores) no dice nada
+        return True
+    dual = lambda x, y: any(x.upper().lstrip("N") in g and y.upper().lstrip("N") in g for g in _DUALES)
+    return any(x.upper() == y.upper() or dual(x, y) or mismo_nombre(x, y) or mismo_nombre(y, x) for x in xa for y in xb)
+
+
+def comparar(mio: dict, oficial: dict) -> list[str]:
+    """Diferencias pin por pin entre dos dict número → (nombre, tipo). Devuelve frases legibles."""
+    dif = []
+    for num in sorted(set(mio) | set(oficial), key=lambda x: (len(x), x)):
+        a, b = mio.get(num), oficial.get(num)
+        if a and not b:
+            dif.append(f"pin {num} '{a[0]}' no existe en el símbolo oficial")
+        elif b and not a:
+            if b[1] != "no_connect" and _alternativas(b[0]) and not re.match(r"(?i)^(nc|dnc)$", b[0]):
+                dif.append(f"pin {num} falta: el oficial tiene '{b[0]}'")
+        elif not _iguales(a[0], b[0]):
+            dif.append(f"pin {num}: tu símbolo dice '{a[0]}', el oficial '{b[0]}'")
+    return dif
+
+
+def card_desde_simbolo(s: Simbolo, mpn: str, fabricante: str = "") -> dict:
+    """Card con pinout exacto de la librería; voltajes y notas quedan vacíos para el modelo o el datasheet."""
+    from core.card_schema import VACIA
+    import copy
+    card = copy.deepcopy(VACIA)
+    fp = s.props.get("Footprint", "")
+    card.update({
+        "part_number": _norm(mpn), "manufacturer": fabricante, "category": "",
+        "packages": [fp.split(":")[-1]] if fp else [],
+        "source": {"datasheet_rev": "", "url": s.props.get("Datasheet", "") if s.props.get("Datasheet", "~") != "~" else "",
+                   "pinout_de": f"KiCad {s.libreria}:{s.nombre}"},
+        "pinout": [{"pin": int(n) if n.isdigit() else n, "name": nom, "type": tipo, "desc": ""}
+                   for n, (nom, tipo) in sorted(s.pines.items(), key=lambda x: (len(x[0]), x[0]))],
+    })
+    return card

@@ -698,6 +698,44 @@ def chequear_completitud(card: dict, paquete: str = "") -> list[str]:
     return problemas
 
 
+_INDICE_KICAD = None
+
+
+def indice_kicad():
+    """Librerías oficiales de KiCad (las que trae la instalación). None si no hay KiCad."""
+    global _INDICE_KICAD
+    if _INDICE_KICAD is None:
+        from core.simbolos import Indice
+        _INDICE_KICAD = Indice.oficial()
+    return _INDICE_KICAD if len(_INDICE_KICAD) else None
+
+
+def pinout_desde_kicad(card: dict, mpn: str, paquete: str = "", indice=None) -> bool:
+    """Si KiCad tiene el símbolo, el pinout sale de ahí (exacto) y el modelo solo aporta descripciones,
+    voltajes y notas. Devuelve True si reemplazó el pinout."""
+    from core.pines import mismo_nombre
+    from core.simbolos import card_desde_simbolo
+    indice = indice if indice is not None else indice_kicad()
+    sim = indice.buscar(mpn) if indice else None
+    if not sim:
+        return False
+    de_kicad = card_desde_simbolo(sim, mpn)["pinout"]
+    _, n_obj = objetivo(paquete)
+    if n_obj and len(de_kicad) != n_obj:
+        return False  # el símbolo es de otro encapsulado
+    del_modelo = card.get("pinout") or []
+    for p in de_kicad:  # conservar la descripción del modelo cuando el pin coincide
+        igual = next((m for m in del_modelo if str(m.get("pin")) == str(p["pin"])
+                      and mismo_nombre(str(m.get("name", "")), p["name"])), None)
+        if igual:
+            p["desc"] = igual.get("desc", "")
+    if del_modelo and len(del_modelo) != len(de_kicad):
+        card.setdefault("pinout_otros_encapsulados", {})["según el modelo (sin verificar)"] = del_modelo
+    card["pinout"] = de_kicad
+    card["source"]["pinout_de"] = f"KiCad {sim.libreria}:{sim.nombre}"
+    return True
+
+
 def max_pines_auto() -> int:
     """Hasta cuántos pines una card entra sola a la base. Más grandes → chip_cards_revisar/ (el eval mostró que
     los MCU grandes a veces salen con el pinout de otro encapsulado). Subilo cuando eval_cards lo justifique."""
@@ -706,7 +744,8 @@ def max_pines_auto() -> int:
 
 def guardar_card(card: dict) -> Path:
     fab = nombre_seguro(card["manufacturer"] or "sin_fabricante")[:40] or "sin_fabricante"
-    base = AUTO_DIR if len(card.get("pinout") or []) <= max_pines_auto() else REVISAR_DIR
+    pinout_exacto = str((card.get("source") or {}).get("pinout_de", "")).startswith("KiCad")
+    base = AUTO_DIR if pinout_exacto or len(card.get("pinout") or []) <= max_pines_auto() else REVISAR_DIR
     destino = base / fab / f"{nombre_seguro(card['part_number'])}.json"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -784,6 +823,8 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             texto, imagenes, modo = preparar_datasheet(pdf, max_chars, paquete=paquete)
             ctx = int(num_ctx * (1 + 0.5 * (fila["intentos"] or 0)))  # 12k → 18k → 24k
             card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete)
+            if pinout_desde_kicad(card, fila["mpn"], paquete):
+                backend += " (+pinout de KiCad)"
             errores, _ = validar(card, nombre_seguro(card["part_number"]))
             errores += chequear_completitud(card, paquete)
             if errores:

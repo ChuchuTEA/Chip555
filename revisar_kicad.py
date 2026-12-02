@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "Agent"))
 from core.card_index import sincronizar
 from core.env import cargar_env
 from core.kicad import exportar_netlist, leer_netlist, reporte_md, revisar
+from core.simbolos import Indice
 
 
 def main():
@@ -26,7 +27,12 @@ def main():
         xml = exportar_netlist(entrada, Path(tempfile.gettempdir()) / f"{entrada.stem}_netlist.xml")
     else:
         xml = entrada
-    hallazgos, usadas = revisar(leer_netlist(xml))
+    oficial = Indice.oficial()
+    n = len(oficial)
+    print(f"Librerías oficiales de KiCad: {n} símbolos" if n else
+          "No encontré las librerías de símbolos de KiCad (poné KICAD8_SYMBOL_DIR en el .env): "
+          "se revisa solo contra las Chip Cards")
+    hallazgos, usadas = revisar(leer_netlist(xml), oficial if n else None)
     texto = reporte_md(hallazgos, usadas, entrada.name)
     destino = entrada.with_name(f"{entrada.stem}_revision.md")
     destino.write_text(texto, encoding="utf-8")

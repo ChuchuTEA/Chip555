@@ -36,6 +36,7 @@ class Hallazgo:
 class Netlist:
     componentes: dict  # ref → {"value", "mpn", "footprint"}
     redes: dict        # nombre → [(ref, pin, pinfunction)]
+    libparts: dict = field(default_factory=dict)  # (lib, part) → {número: (nombre, tipo)}
 
 
 # ---------------- leer ----------------
@@ -52,7 +53,11 @@ def buscar_kicad_cli() -> str | None:
         bases.append(Path(os.environ["LOCALAPPDATA"]) / "Programs" / "KiCad")
     candidatos = []
     for base in bases:
-        if base.exists():
+        try:
+            existe = base.is_dir()
+        except OSError:
+            existe = False
+        if existe:
             candidatos += list(base.glob("kicad-cli.exe")) + list(base.glob("bin/kicad-cli.exe"))
             candidatos += list(base.glob("*/bin/kicad-cli.exe"))
     if not candidatos:
@@ -80,13 +85,20 @@ def leer_netlist(xml: Path) -> Netlist:
         campos = {f.get("name", "").lower(): (f.text or "").strip() for f in c.iter("field")}
         mpn = next((campos[k] for k in ("mpn", "manufacturer part number", "mfr part", "part number", "lcsc")
                     if campos.get(k)), "")
+        src = c.find("libsource")
         comps[c.get("ref")] = {"value": (c.findtext("value") or "").strip(), "mpn": mpn,
-                               "footprint": (c.findtext("footprint") or "").strip()}
+                               "footprint": (c.findtext("footprint") or "").strip(),
+                               "lib": src.get("lib", "") if src is not None else "",
+                               "part": src.get("part", "") if src is not None else ""}
     redes = {}
     for n in raiz.iter("net"):
         redes[n.get("name", "")] = [(nd.get("ref"), nd.get("pin"), nd.get("pinfunction") or "")
                                     for nd in n.iter("node")]
-    return Netlist(comps, redes)
+    libparts = {}
+    for lp in raiz.iter("libpart"):
+        libparts[(lp.get("lib", ""), lp.get("part", ""))] = {
+            p.get("num"): (p.get("name", ""), p.get("type", "")) for p in lp.iter("pin") if p.get("num")}
+    return Netlist(comps, redes, libparts)
 
 
 # ---------------- reglas ----------------
@@ -113,23 +125,68 @@ def _card_para(comp: dict) -> dict | None:
     return None
 
 
-def revisar(net: Netlist) -> tuple[list[Hallazgo], dict]:
-    hallazgos: list[Hallazgo] = []
+def _es_chip(ref: str, comp: dict) -> bool:
+    """U/IC/Q/D con un número de parte de verdad: 'Verde' (un LED) o 'D' genérico no cuentan."""
+    if not re.match(r"^(U|IC|Q|D)\d", ref):
+        return False
+    if re.search(r"(?i)\bled\b", comp.get("part", "")) or re.search(r"(?i)^led", comp.get("part", "")):
+        return False
+    parte = comp["mpn"] or numero_de_parte(comp["value"])
+    return bool(re.search(r"\d", parte)) and bool(re.search(r"[A-Za-z]", parte))
+
+
+def revisar_simbolos(net: Netlist, oficial) -> list[Hallazgo]:
+    """Tus símbolos contra los oficiales de KiCad, pin por pin. Un símbolo mal hecho = placa mal fabricada."""
+    from core.simbolos import comparar
+    por_simbolo = {}
+    for ref, comp in sorted(net.componentes.items()):
+        if not _es_chip(ref, comp) or not comp.get("part"):
+            continue
+        por_simbolo.setdefault((comp["lib"], comp["part"], comp["mpn"] or numero_de_parte(comp["value"])), []).append(ref)
+    hallazgos = []
+    for (lib, part, parte), refs in por_simbolo.items():
+        o = oficial.buscar(parte) or oficial.buscar(part)
+        mio = net.libparts.get((lib, part))
+        if not o or not mio or (o.libreria == lib and o.nombre == part):
+            continue
+        dif = comparar(mio, o.pines)
+        if dif:
+            hallazgos.append(Hallazgo("PROBABLE", ", ".join(refs),
+                                      f"el símbolo {lib}:{part} no coincide con el oficial {o.libreria}:{o.nombre} "
+                                      f"en {len(dif)} pin(es): revisalo contra el datasheet antes de fabricar",
+                                      evidencia=dif[:10]))
+        else:
+            hallazgos.append(Hallazgo("INFO", ", ".join(refs), f"símbolo verificado: {lib}:{part} = "
+                                      f"{o.libreria}:{o.nombre} ({len(mio)} pines)"))
+    return hallazgos
+
+
+def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
+    """oficial: core.simbolos.Indice con las librerías de KiCad (opcional). Si un chip no tiene card, su pinout
+    sale del símbolo oficial y igual se revisan pines flotantes, alimentación y desacoplo."""
+    from core.simbolos import card_desde_simbolo
+    hallazgos: list[Hallazgo] = revisar_simbolos(net, oficial) if oficial is not None else []
     por_pin = {}  # (ref, pin) → nombre de red
     for nombre, nodos in net.redes.items():
         for ref, pin, _ in nodos:
             por_pin[(ref, str(pin))] = nombre
     usadas = {}
     for ref, comp in sorted(net.componentes.items()):
-        if not re.match(r"^(U|IC|Q|D)\d", ref):
-            continue  # pasivos y conectores no tienen card
+        if not _es_chip(ref, comp):
+            continue  # pasivos, conectores y LEDs no tienen card
         encontrada = _card_para(comp)
-        if not encontrada:
-            parte = comp["mpn"] or numero_de_parte(comp["value"])
-            hallazgos.append(Hallazgo("INFO", ref, f"{parte}: sin Chip Card, no se revisó"))
-            continue
-        card = encontrada["data"]
-        usadas[ref] = f"{card['part_number']}{'' if encontrada['verified'] else ' (sin verificar)'}"
+        parte = comp["mpn"] or numero_de_parte(comp["value"])
+        desde_kicad = False
+        if encontrada:
+            card = encontrada["data"]
+            usadas[ref] = f"{card['part_number']}{'' if encontrada['verified'] else ' (sin verificar)'}"
+        else:
+            o = oficial.buscar(parte) if oficial is not None else None
+            if not o:
+                hallazgos.append(Hallazgo("INFO", ref, f"{parte}: sin Chip Card, no se revisó"))
+                continue
+            card, desde_kicad = card_desde_simbolo(o, parte), True
+            usadas[ref] = f"{o.libreria}:{o.nombre} (pinout de KiCad, sin voltajes)"
         am = (card.get("abs_max_ratings") or {}).get("vcc_max_v")
         op = card.get("operating_conditions") or {}
         for p in card.get("pinout") or []:
@@ -139,7 +196,7 @@ def revisar(net: Netlist) -> tuple[list[Hallazgo], dict]:
             simbolo = next((f for r, pn, f in nodos if r == ref and str(pn) == num), "")
             base = nombre.split("/")[0].split("(")[0].strip()
             # 1) el símbolo de KiCad no coincide con el datasheet (símbolo o footprint equivocado)
-            if simbolo and not mismo_nombre(nombre, simbolo) and not mismo_nombre(simbolo, nombre) and not _NC.match(simbolo):
+            if not desde_kicad and simbolo and not mismo_nombre(nombre, simbolo) and not mismo_nombre(simbolo, nombre) and not _NC.match(simbolo):
                 hallazgos.append(Hallazgo("PROBABLE", ref, f"el símbolo dice '{simbolo}' pero la card dice '{nombre}'",
                                           num, [f"red {red}"]))
             # 2) pines sin conectar
@@ -190,7 +247,12 @@ def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str) -> str:
     for h in hallazgos:
         if h.nivel == "INFO" and "sin Chip Card" in h.mensaje:
             sin_card.setdefault(h.mensaje.split(":")[0], []).append(h.ref)
-    hallazgos = [h for h in hallazgos if not (h.nivel == "INFO" and "sin Chip Card" in h.mensaje)]
+    verificados = [h for h in hallazgos if h.nivel == "INFO" and h.mensaje.startswith("símbolo verificado")]
+    hallazgos = [h for h in hallazgos if not (h.nivel == "INFO" and ("sin Chip Card" in h.mensaje
+                                                                    or h.mensaje.startswith("símbolo verificado")))]
+    if verificados:
+        lineas += [f"## Símbolos que coinciden con la librería oficial de KiCad ({len(verificados)})", ""]
+        lineas += [f"- {h.ref}: {h.mensaje.split(': ', 1)[1]}" for h in verificados] + [""]
     if sin_card:
         lineas += [f"## Sin Chip Card ({len(sin_card)} números de parte, no se revisaron)", ""]
         lineas += [f"- `{p}` ({', '.join(refs)})" for p, refs in sorted(sin_card.items())]

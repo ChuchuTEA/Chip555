@@ -1,5 +1,10 @@
 # Qué buscar primero, en orden. Formato: "prioridad | consulta" (menor número = antes) o solo la consulta.
 # El cargador también agrega primero los números de parte de bom.csv (prioridad 0).
+# Desde tus proyectos de KiCad (semillas_desde_kicad.py)
+0 | AP2112K-3.3
+0 | Ai-Thinker-Ra-02
+0 | ESP32-S3-DEVKITC-1-N8R2
+0 | MPU-9250
 # Computadora de vuelo V2 Horneros (Andes Industrias) — prioridad máxima
 0 | LM74700QDBVRQ1
 0 | INA226AIDGSR

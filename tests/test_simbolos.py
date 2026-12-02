@@ -1,0 +1,121 @@
+"""Pinouts desde librerías de KiCad, sin IA: lectura, búsqueda por número de parte y comparación pin por pin."""
+import pytest
+
+from core import kicad
+from core.simbolos import Indice, card_desde_simbolo, comparar, leer_libreria
+
+SYM = '''(kicad_symbol_lib (version 20231120) (generator "test")
+  (symbol "STM32F103C8Tx" (property "Reference" "U") (property "Footprint" "Package_QFP:LQFP-48_7x7mm_P0.5mm")
+    (symbol "STM32F103C8Tx_1_1"
+      (pin power_in line (at 0 0 0) (length 2) (name "VBAT") (number "1"))
+      (pin input line (at 0 0 0) (length 2) (name "NRST") (number "7"))
+      (pin power_in line (at 0 0 0) (length 2) (name "VSS") (number "8"))))
+  (symbol "AO3400A" (property "Reference" "Q")
+    (symbol "AO3400A_1_1"
+      (pin input line (at 0 0 0) (length 2) (name "G") (number "1"))
+      (pin passive line (at 0 0 0) (length 2) (name "S") (number "2"))
+      (pin passive line (at 0 0 0) (length 2) (name "D") (number "3"))))
+  (symbol "AO3401A" (extends "AO3400A") (property "Reference" "Q"))
+)'''
+
+LIB = '''EESchema-LIBRARY Version 2.4
+DEF W25Q32JVSS U 0 20 Y Y 1 F N
+F2 "Package_SO:SOIC-8_5.23x5.23mm_P1.27mm"
+ALIAS W25Q32JVZP
+DRAW
+X ~CS 1 0 0 100 R 50 50 1 1 I
+X DO(IO1) 2 0 0 100 R 50 50 1 1 B
+X IO2 3 0 0 100 R 50 50 1 1 B
+X GND 4 0 0 100 R 50 50 1 1 W
+ENDDRAW
+ENDDEF
+'''
+
+
+@pytest.fixture
+def libs(tmp_path):
+    (tmp_path / "MCU_Test.kicad_sym").write_text(SYM, encoding="utf-8")
+    (tmp_path / "Memory_Flash.lib").write_text(LIB, encoding="utf-8")
+    return Indice.oficial([tmp_path])
+
+
+def test_lee_kicad_sym_y_hereda_pines(tmp_path):
+    (tmp_path / "x.kicad_sym").write_text(SYM, encoding="utf-8")
+    sims = leer_libreria(tmp_path / "x.kicad_sym")
+    assert sims["STM32F103C8Tx"].pines["7"] == ("NRST", "input")
+    assert "STM32F103C8Tx_1_1" not in sims
+    assert sims["AO3401A"].pines["1"][0] == "G"  # extends
+
+
+def test_lee_lib_viejo_con_alias(tmp_path):
+    (tmp_path / "f.lib").write_text(LIB, encoding="utf-8")
+    sims = leer_libreria(tmp_path / "f.lib")
+    assert sims["W25Q32JVSS"].pines["4"] == ("GND", "power_in")
+    assert sims["W25Q32JVZP"].pines["2"][0] == "DO(IO1)"
+
+
+@pytest.mark.parametrize("mpn,simbolo", [("STM32F103C8T6", "STM32F103C8Tx"), ("AO3400A", "AO3400A"),
+                                         ("W25Q32JVSSIQ", "W25Q32JVSS"), ("AO3401A (Q4)", "AO3401A")])
+def test_busca_por_numero_de_parte(libs, mpn, simbolo):
+    assert libs.buscar(mpn).nombre == simbolo
+
+
+@pytest.mark.parametrize("mpn", ["Verde", "R", "XYZ9999"])
+def test_no_inventa(libs, mpn):
+    assert libs.buscar(mpn) is None
+
+
+def test_comparar_ignora_nombres_alternativos_pero_encuentra_pines_cambiados(libs):
+    flash = libs.buscar("W25Q32JVSSIQ").pines
+    mio = {"1": ("~{CS}", ""), "2": ("DO", ""), "3": ("~WP", ""), "4": ("GND", "")}
+    assert comparar(mio, flash) == []
+    fet = libs.buscar("AO3400A").pines
+    cambiado = {"1": ("S", ""), "2": ("G", ""), "3": ("D", "")}
+    assert len(comparar(cambiado, fet)) == 2
+    assert any("falta" in d for d in comparar({"1": ("G", ""), "2": ("S", "")}, fet))
+
+
+def test_card_desde_simbolo(libs):
+    card = card_desde_simbolo(libs.buscar("STM32F103C8T6"), "STM32F103C8T6")
+    assert card["part_number"] == "STM32F103C8T6"
+    assert [p["pin"] for p in card["pinout"]] == [1, 7, 8]
+    assert card["packages"] == ["LQFP-48_7x7mm_P0.5mm"]
+    assert "KiCad" in card["source"]["pinout_de"]
+
+
+NETLIST = '''<?xml version="1.0"?><export version="E"><components>
+<comp ref="Q1"><value>AO3400A</value><libsource lib="Mio" part="NMOS"/></comp>
+<comp ref="U1"><value>STM32F103C8T6 (MCU)</value><libsource lib="Mio" part="STM32"/></comp>
+<comp ref="D1"><value>Verde</value><libsource lib="Mio" part="LED"/></comp>
+<comp ref="C1"><value>100n</value><libsource lib="Mio" part="C"/></comp></components>
+<libparts>
+<libpart lib="Mio" part="NMOS"><pins><pin num="1" name="S" type="passive"/><pin num="2" name="G" type="input"/>
+  <pin num="3" name="D" type="passive"/></pins></libpart>
+<libpart lib="Mio" part="STM32"><pins><pin num="1" name="VBAT"/><pin num="7" name="NRST"/><pin num="8" name="VSS"/></pins></libpart>
+</libparts><nets>
+<net code="1" name="+3V3"><node ref="U1" pin="1"/><node ref="C1" pin="1"/></net>
+<net code="2" name="GND"><node ref="U1" pin="8"/><node ref="C1" pin="2"/><node ref="Q1" pin="1"/></net>
+<net code="3" name="unconnected-(U1-NRST-Pad7)"><node ref="U1" pin="7"/></net>
+</nets></export>'''
+
+
+def test_revision_con_librerias_oficiales(proyecto, libs, tmp_path):
+    (tmp_path / "n.xml").write_text(NETLIST, encoding="utf-8")
+    hallazgos, usadas = kicad.revisar(kicad.leer_netlist(tmp_path / "n.xml"), libs)
+    textos = [f"{h.nivel}|{h.ref}|{h.mensaje}" for h in hallazgos]
+    assert any(t.startswith("PROBABLE|Q1|el símbolo Mio:NMOS no coincide") for t in textos)  # G y S cambiados
+    assert any(t.startswith("INFO|U1|símbolo verificado") for t in textos)
+    assert any(t.startswith("CONFIRMADO|U1|[ALERTA] NRST sin conectar") for t in textos)  # sin card, pinout de KiCad
+    assert "pinout de KiCad" in usadas["U1"]
+    assert not any("D1" in t for t in textos)  # un LED no es un chip
+
+
+def test_cargador_toma_el_pinout_de_kicad(libs):
+    from core.cargador import pinout_desde_kicad
+    card = {"source": {}, "pinout": [{"pin": 1, "name": "VBAT", "desc": "batería"}, {"pin": 2, "name": "PB5"}]}
+    assert pinout_desde_kicad(card, "STM32F103C8T6", indice=libs)
+    assert [p["pin"] for p in card["pinout"]] == [1, 7, 8]
+    assert card["pinout"][0]["desc"] == "batería"
+    assert "según el modelo (sin verificar)" in card["pinout_otros_encapsulados"]
+    assert not pinout_desde_kicad({"source": {}, "pinout": []}, "STM32F103C8T6", "TQFP-32", indice=libs)
+    assert not pinout_desde_kicad({"source": {}, "pinout": []}, "XYZ9999", indice=libs)
