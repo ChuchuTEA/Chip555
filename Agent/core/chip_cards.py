@@ -12,7 +12,9 @@ Voltages are plain numbers in volts (e.g. 16, not "16 V"). Use these exact keys:
 - abs_max_ratings.vcc_max_v: absolute maximum supply voltage (for regulators: maximum INPUT voltage).
 - operating_conditions.vcc_min_v / vcc_max_v: recommended operating supply range (for regulators: input range).
 Extra keys are allowed (e.g. "input_max_v", "notes"), but those three must always be present (null if absent).
-Pinout: one entry per physical pin of the main package; use the pin names exactly as the datasheet prints them.
+"packages" is a plain list of package names (e.g. ["SOT-223", "TO-252"]), never objects.
+"pinout" is ALWAYS a top-level list for the FIRST package: one entry per physical pin, pin names exactly as printed.
+Keep "desc" short (max ~12 words) so the JSON stays compact.
 
 Use this exact structure:
 {{

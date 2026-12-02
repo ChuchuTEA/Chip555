@@ -1,0 +1,246 @@
+{
+  "fecha": "2026-12-02T18:02:56",
+  "llm_mode": "local",
+  "modos": {
+    "vision": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 0.0,
+          "nombres_pines": 0.0
+        },
+        "detalle": [
+          "pin 1: esperado GND/ADJ, generado —",
+          "pin 2: esperado VOUT, generado —",
+          "pin 3: esperado VIN, generado —"
+        ],
+        "puntaje": 0.0,
+        "segundos": 24.5,
+        "backend": "ollama:qwen3.5:9b (JSON corregido)",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "AMS1117",
+          "manufacturer": "Advanced Monolithic Systems",
+          "category": "Linear Regulator (LDO)",
+          "packages": [
+            {
+              "name": "SOT-223",
+              "pin_count": 3,
+              "pins": [
+                {
+                  "pin": 1,
+                  "name": "Ground",
+                  "type": "GND",
+                  "desc": "Pin 1 is Ground."
+                },
+                {
+                  "pin": 2,
+                  "name": "VOUT",
+                  "type": "OUTPUT",
+                  "desc": "Pin 2 is Output Voltage."
+                },
+                {
+                  "pin": 3,
+                  "name": "VIN",
+                  "type": "INPUT",
+                  "desc": "Pin 3 is Input Voltage."
+                }
+              ]
+            },
+            {
+              "name": "TO-252 (DPAK)",
+              "pin_count": 3,
+              "pins": [
+                {
+                  "pin": 1,
+                  "name": "Ground",
+                  "type": "GND",
+                  "desc": "Pin 1 is Ground."
+                },
+                {
+                  "pin": 2,
+                  "name": "VOUT",
+                  "type": "OUTPUT",
+                  "desc": "Pin 2 is Output Voltage."
+                },
+                {
+                  "pin": 3,
+                  "name": "VIN",
+                  "type": "INPUT",
+                  "desc": "Pin 3 is Input Voltage."
+                }
+              ]
+            }
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "",
+            "url": "https://files.waveshare.com/upload/b/b8/AMS1117-datasheet.pdf",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {},
+          "operating_conditions": {},
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": false,
+            "uart": false
+          },
+          "decoupling_and_layout": [],
+          "pinout": [],
+          "common_pitfalls": []
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"AMS1117\",\n  \"manufacturer\": \"Advanced Monolithic Systems\",\n  \"category\": \"Linear Regulator (LDO)\",\n  \"packages\": [\n    {\n      \"name\": \"SOT-223\",\n      \"pin_count\": 3,\n      \"pins\": [\n        { \"pin\": 1, \"name\": \"Ground\", \"type\": \"GND\", \"desc\": \"Pin 1 is Ground.\" },\n        { \"pin\": 2, \"name\": \"VOUT\", \"type\": \"OUTPUT\", \"desc\": \"Pin 2 is Output Voltage.\" },\n        { \"pin\": 3, \"name\": \"VIN\", \"type\": \"INPUT\", \"desc\": \"Pin 3 is Input Voltage.\" }\n      ]\n    },\n    {\n      \"name\": \"TO-252 (DPAK)\",\n      \"pin_count\": 3,\n      \"pins\": [\n        { \"pin\": 1, \"name\": \"Ground\", \"type\": \"GND\", \"desc\": \"Pin 1 is Ground.\" },\n        { \"pin\": 2, \"name\": \"VOUT\", \"type\": \"OUTPUT\", \"desc\": \"Pin 2 is Output Voltage.\" },\n        { \"pin\": 3, \"name\": \"VIN\", \"type\": \"INPUT\", \"desc\": \"Pin 3 is Input Voltage.\" }\n      ]\n    }\n  ],\n  \"verified\": false,\n  \"source\n\n--- corrección ---\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"AMS1117\",\n  \"manufacturer\": \"Advanced Monolithic Systems\",\n  \"category\": \"Linear Regulator (LDO)\",\n  \"packages\": [\n    {\n      \"name\": \"SOT-223\",\n      \"pin_count\": 3,\n      \"pins\": [\n        { \"pin\": 1, \"name\": \"Ground\", \"type\": \"GND\", \"desc\": \"Pin 1 is Ground.\" },\n        { \"pin\": 2, \"name\": \"VOUT\", \"type\": \"OUTPUT\", \"desc\": \"Pin 2 is Output Voltage.\" },\n        { \"pin\": 3, \"name\": \"VIN\", \"type\": \"INPUT\", \"desc\": \"Pin 3 is Input Voltage.\" }\n      ]\n    },\n    {\n      \"name\": \"TO-252 (DPAK)\",\n      \"pin_count\": 3,\n      \"pins\": [\n        { \"pin\": 1, \"name\": \"Ground\", \"type\": \"GND\", \"desc\": \"Pin 1 is Ground.\" },\n        { \"pin\": 2, \"name\": \"VOUT\", \"type\": \"OUTPUT\", \"desc\": \"Pin 2 is Output Voltage.\" },\n        { \"pin\": 3, \"name\": \"VIN\", \"type\": \"INPUT\", \"desc\": \"Pin 3 is Input Voltage.\" }\n      ]\n    }\n  ],\n  \"verified\": false,\n  \"source_document\": null\n}"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 41.5,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 0.6666666666666666
+        },
+        "detalle": [
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado None"
+        ],
+        "puntaje": 88.9,
+        "segundos": 32.8,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "LM555",
+          "manufacturer": "Texas Instruments",
+          "category": "Timer IC",
+          "packages": [
+            {
+              "name": "SOIC (D)",
+              "pins": 8,
+              "body_size_mm": "4.90x3.91"
+            },
+            {
+              "name": "PDIP (P)",
+              "pins": 8,
+              "body_size_mm": "9.81x6.35"
+            },
+            {
+              "name": "VSSOP (DGK)",
+              "pins": 8,
+              "body_size_mm": "3.00x3.00"
+            }
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "SNAS548D – FEBRUARY 2000–REVISED JANUARY 2015",
+            "url": "https://www.ti.com/lit/ds/symlink/lm555.pdf",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {
+            "vcc_max_v": null
+          },
+          "operating_conditions": {
+            "vcc_min_v": 4.5,
+            "vcc_max_v": 16
+          },
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": false,
+            "uart": false
+          },
+          "decoupling_and_layout": [
+            "Place a 0.1-µF bypass capacitor in parallel with a 1-µF electrolytic capacitor as close as possible to the LM555.",
+            "The capacitor used for time delay should be placed as close to the discharge pin."
+          ],
+          "pinout": [
+            {
+              "pin": 1,
+              "name": "GND",
+              "type": "I/O",
+              "desc": "Ground reference voltage"
+            },
+            {
+              "pin": 2,
+              "name": "TRIGGER",
+              "type": "I",
+              "desc": "Responsible for transition of the flip-flop from set to reset. The output of the timer depends on the amplitude of the external trigger pulse applied to this pin"
+            },
+            {
+              "pin": 3,
+              "name": "OUTPUT",
+              "type": "O",
+              "desc": "Output driven waveform"
+            },
+            {
+              "pin": 4,
+              "name": "RESET",
+              "type": "I",
+              "desc": "Negative pulse applied to this pin to disable or reset the timer. When not used for reset purposes, it should be connected to VCC to avoid false triggering"
+            },
+            {
+              "pin": 5,
+              "name": "CONTROL VOLTAGE",
+              "type": "I",
+              "desc": "Controls the threshold and trigger levels. It determines the pulse width of the output waveform. An external voltage applied to this pin can also be used to modulate the output waveform"
+            },
+            {
+              "pin": 6,
+              "name": "THRESHOLD",
+              "type": "I",
+              "desc": "Compares the voltage applied to the terminal with a reference voltage of 2/3 Vcc. The amplitude of voltage applied to this terminal is responsible for the set state of the flip-flop"
+            },
+            {
+              "pin": 7,
+              "name": "DISCHARGE",
+              "type": "I",
+              "desc": "Open collector output which discharges a capacitor between intervals (in phase with output). It toggles the output from high to low when voltage reaches 2/3 of the supply voltage"
+            },
+            {
+              "pin": 8,
+              "name": "+VCC",
+              "type": "I",
+              "desc": "Supply voltage with respect to GND"
+            }
+          ],
+          "common_pitfalls": [
+            "Pin 4 (RESET) must be connected to VCC if not used for reset to avoid false triggering.",
+            "Pin 7 is an open collector output and requires a pull-up resistor."
+          ]
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"LM555\",\n  \"manufacturer\": \"Texas Instruments\",\n  \"category\": \"Timer IC\",\n  \"packages\": [\n    {\n      \"name\": \"SOIC (D)\",\n      \"pins\": 8,\n      \"body_size_mm\": \"4.90x3.91\"\n    },\n    {\n      \"name\": \"PDIP (P)\",\n      \"pins\": 8,\n      \"body_size_mm\": \"9.81x6.35\"\n    },\n    {\n      \"name\": \"VSSOP (DGK)\",\n      \"pins\": 8,\n      \"body_size_mm\": \"3.00x3.00\"\n    }\n  ],\n  \"verified\": false,\n  \"source\": {\n    \"datasheet_rev\": \"SNAS548D – FEBRUARY 2000–REVISED JANUARY 2015\",\n    \"url\": \"https://www.ti.com/lit/ds/symlink/lm555.pdf\"\n  },\n  \"abs_max_ratings\": {\n    \"vcc_max_v\": null\n  },\n  \"operating_conditions\": {\n    \"vcc_min_v\": 4.5,\n    \"vcc_max_v\": 16\n  },\n  \"interfaces\": {\n    \"i2c_addresses\": [],\n    \"spi\": false,\n    \"uart\": false\n  },\n  \"decoupling_and_layout\": [\n    \"Place a 0.1-µF bypass capacitor in parallel with a 1-µF electrolytic capacitor as close as possible to the LM555.\",\n    \"The capacitor used for time delay should be placed as close to the discharge pin.\"\n  ],\n  \"pinout\": [\n    {\n      \"pin\": 1,\n      \"name\": \"GND\",\n      \"type\": \"I/O\",\n      \"desc\": \"Ground reference voltage\"\n    },\n    {\n      \"pin\": 2,\n      \"name\": \"TRIGGER\",\n      \"type\": \"I\",\n      \"desc\": \"Responsible for transition of the flip-flop from set to reset. The output of the timer depends on the amplitude of the external trigger pulse applied to this pin\"\n    },\n    {\n      \"pin\": 3,\n      \"name\": \"OUTPUT\",\n      \"type\": \"O\",\n      \"desc\": \"Output driven waveform\"\n    },\n    {\n      \"pin\": 4,\n      \"name\": \"RESET\",\n      \"type\": \"I\",\n      \"desc\": \"Negative pulse applied to this pin to disable or reset the timer. When not used for reset purposes, it should be connected to VCC to avoid false triggering\"\n    },\n    {\n      \"pin\": 5,\n      \"name\": \"CONTROL VOLTAGE\",\n      \"type\": \"I\",\n      \"desc\": \"Controls the threshold and trigger levels. It determines the pulse width of the output waveform. An external voltage applied to this pin can also be used to modulate the output waveform\"\n    },\n    {\n      \"pin\": 6,\n      \"name\": \"THRESHOLD\",\n      \"type\": \"I\",\n      \"desc\": \"Compares the voltage applied to the terminal with a reference voltage of 2/3 Vcc. The amplitude of voltage applied to this terminal is responsible for the set state of the flip-flop\"\n    },\n    {\n      \"pin\": 7,\n      \"name\": \"DISCHARGE\",\n      \"type\": \"I\",\n      \"desc\": \"Open collector output which discharges a capacitor between intervals (in phase with output). It toggles the output from high to low when voltage reaches 2/3 of the supply voltage\"\n    },\n    {\n      \"pin\": 8,\n      \"name\": \"+VCC\",\n      \"type\": \"I\",\n      \"desc\": \"Supply voltage with respect to GND\"\n    }\n  ],\n  \"common_pitfalls\": [\n    \"Pin 4 (RESET) must be connected to VCC if not used for reset to avoid false triggering.\",\n    \"Pin 7 is an open collector output and requires a pull-up resistor.\"\n  ]\n}\n```"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 36.5,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 28.5,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 77.8
+    }
+  }
+}

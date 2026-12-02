@@ -207,8 +207,10 @@ def _paginas_plumber(pdf: bytes) -> list[str]:
     with pdfplumber.open(io.BytesIO(pdf)) as doc:
         for pag in doc.pages[:80]:
             try:
-                txt = pag.extract_text() or ""
-                tablas = [_tabla_md(t) for t in (pag.extract_tables() or [])]
+                # x_tolerance 1.5: con el valor por defecto (3) los PDF de TI salen "SupplyVoltage18V"
+                txt = pag.extract_text(x_tolerance=1.5) or ""
+                tablas = [_tabla_md(t) for t in (pag.extract_tables(
+                    {"text_x_tolerance": 1.5}) or [])]
                 tablas = [t for t in tablas if t]
                 if tablas:
                     txt += "\n\n[TABLAS]\n" + "\n\n".join(tablas)
@@ -252,6 +254,8 @@ def _render_pagina(pdf: bytes, indice: int, dpi: int = 150) -> str:
 def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> tuple[str, list[str], str]:
     """Devuelve (texto con las páginas más útiles, imágenes_base64, modo usado)."""
     modo = modo or modo_extraccion()
+    if modo == "vision":  # la imagen ocupa contexto: menos texto para que al modelo le quede lugar de responder
+        max_chars = int(max_chars * 0.6)
     if modo in ("plumber", "vision"):
         try:
             paginas = _paginas_plumber(pdf)
@@ -399,8 +403,17 @@ def normalizar_card(data: dict, fila: dict) -> dict:
     for k, v in (data or {}).items():
         if k in card and v is not None:
             card[k] = v
-    paquetes = card["packages"] if isinstance(card["packages"], list) else []
-    card["pinout"], otros = _elegir_pinout(data or {}, paquetes)
+    paquetes_crudos = card["packages"] if isinstance(card["packages"], list) else []
+    # Algunos modelos meten los pines dentro de cada encapsulado: [{"name": "SOT-223", "pins": [...]}]
+    data = dict(data or {})
+    if not data.get("pinout") and any(isinstance(p, dict) for p in paquetes_crudos):
+        data["pinout"] = {str(p.get("name") or p.get("package") or f"pkg{i}"): p.get("pins") or p.get("pinout")
+                          for i, p in enumerate(paquetes_crudos)
+                          if isinstance(p, dict) and isinstance(p.get("pins") or p.get("pinout"), (list, dict))}
+    card["packages"] = [str(p.get("name") or p.get("package") or "") if isinstance(p, dict) else str(p)
+                        for p in paquetes_crudos]
+    card["packages"] = [p for p in card["packages"] if p]
+    card["pinout"], otros = _elegir_pinout(data, card["packages"])
     if otros:  # se conservan los otros encapsulados (campo extra: check_arch lo avisa, no falla)
         card["pinout_otros_encapsulados"] = otros
     card["schema_version"] = "1.0"
