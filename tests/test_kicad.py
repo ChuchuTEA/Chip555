@@ -1,0 +1,60 @@
+"""El lector de KiCad sobre una placa de prueba con errores sembrados a propósito."""
+import json
+
+import pytest
+
+from core import card_index, kicad
+
+from conftest import FIXTURES, RAIZ
+
+
+@pytest.fixture
+def placa(proyecto):
+    cards = proyecto / "chip_cards" / "pack-basics"
+    cards.mkdir(parents=True)
+    (cards / "LM555.json").write_text((RAIZ / "chip_cards" / "pack-basics" / "LM555.json").read_text(encoding="utf-8"),
+                                      encoding="utf-8")
+    bmp = json.loads((RAIZ / "evals" / "golden" / "BMP280.json").read_text(encoding="utf-8"))
+    bmp.pop("_golden")
+    bmp.update(schema_version="1.0", verified=False, interfaces={}, decoupling_and_layout=[], common_pitfalls=[],
+               abs_max_ratings={"vcc_max_v": 4.25}, operating_conditions={"vcc_min_v": 1.71, "vcc_max_v": 3.6})
+    (cards / "BMP280.json").write_text(json.dumps(bmp), encoding="utf-8")
+    card_index.sincronizar()
+    return kicad.revisar(kicad.leer_netlist(FIXTURES / "placa_prueba.xml"))
+
+
+def textos(hallazgos, nivel):
+    return [f"{h.ref}:{h.pin}:{h.mensaje}" for h in hallazgos if h.nivel == nivel]
+
+
+def test_reset_flotante_es_alerta_confirmada(placa):
+    assert any("U1:4" in t and "RESET" in t for t in textos(placa[0], "CONFIRMADO"))
+
+
+def test_sensor_de_3v3_en_5v_supera_el_maximo(placa):
+    assert any("U2:8" in t and "5.0 V" in t and "máximo absoluto" in t for t in textos(placa[0], "CONFIRMADO"))
+
+
+def test_simbolo_que_no_coincide_con_el_datasheet(placa):
+    probables = textos(placa[0], "PROBABLE")
+    assert any("U1:5" in t and "DISCH" in t and "CONT" in t for t in probables)   # pines 5 y 7 cruzados
+
+
+def test_i2c_sin_pull_up(placa):
+    assert any("U2:" in t and "pull-up" in t for t in textos(placa[0], "PROBABLE"))
+
+
+def test_componente_sin_card_es_info(placa):
+    assert any("U3" in t for t in textos(placa[0], "INFO"))
+
+
+def test_lo_que_esta_bien_no_se_reporta(placa):
+    todo = " ".join(f"{h.ref}:{h.pin}" for h in placa[0])
+    assert "U1:8" not in todo   # VCC del 555 a 5 V con capacitor: correcto
+    assert "U1:2" not in todo
+
+
+@pytest.mark.parametrize("red,v", [("+3V3", 3.3), ("/+5V", 5.0), ("VCC_3.3V", 3.3), ("12V_IN", 12.0),
+                                   ("GND", None), ("/SDA", None), ("+1V8", 1.8)])
+def test_voltaje_de_red(red, v):
+    assert kicad.voltaje_de_red(red) == v

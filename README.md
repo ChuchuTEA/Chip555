@@ -16,6 +16,7 @@ Corre **100 % local** (Ollama, sin internet ni costo) o en la nube (Gemini), y v
 - **Revisa capturas.** Pegás un esquemático, un DRC o una foto de la placa y lo analiza con las cards de los componentes que aparecen.
 - **Escala.** Las cards viven en un índice SQLite FTS5: a cada pregunta solo se adjuntan las 5 relevantes. Medido: ~140 ms por búsqueda con más de 1 millón de cards.
 - **Crece solo.** Un cargador nocturno busca componentes en 6 distribuidores (DigiKey, Mouser, Nexar/Octopart, Farnell, TME, LCSC), baja el datasheet, genera la card, la valida y la indexa.
+- **Revisa tu esquemático de KiCad.** `python revisar_kicad.py placa.kicad_sch` cruza cada conexión real con las Chip Cards: pines de control flotantes, chips alimentados por encima de su máximo, símbolos con pines cruzados, I2C sin pull-ups, redes sin desacoplo. Cada hallazgo dice si está CONFIRMADO o es PROBABLE.
 - **Híbrido.** `LLM_MODE=local | cloud | auto`: Ollama para lo rutinario y privado, Gemini cuando hace falta potencia o paralelismo.
 
 ## Arquitectura
@@ -60,7 +61,7 @@ python slack_bot.py               # Benny-HW en Slack (ver slack_manifest.json)
 | Eval | Qué mide | Resultado |
 |---|---|---|
 | `eval_runner.py` | 5 casos: conteo de pines, `[ALERTA]` de seguridad, voltaje operativo vs absoluto, chip no cargado → `NO_DATOS`, no inventar fuentes | 5/5 con `qwen3.5:9b` local |
-| `eval_cards.py` | Extracción de 5 datasheets reales (LM555, LM358, LM7805, AMS1117, TP4056) vs. referencias revisadas, pin por pin y voltajes | vision **97.2** · plumber 92.8 · pypdf 90.3 (`qwen3.5:9b` local) |
+| `eval_cards.py` | Extracción de datasheets reales (14 referencias; los números de la derecha son de las primeras 5) (LM555, LM358, LM7805, AMS1117, TP4056) vs. referencias revisadas, pin por pin y voltajes | vision **97.2** · plumber 92.8 · pypdf 90.3 (`qwen3.5:9b` local) |
 
 ## Chip Card
 
@@ -76,8 +77,11 @@ python slack_bot.py               # Benny-HW en Slack (ver slack_manifest.json)
 
 ## Roadmap
 
-- [ ] Lector de esquemáticos KiCad (netlist → cruce con Chip Cards: pull-ups, desacoplo, niveles lógicos)
-- [ ] Ampliar el golden set de `eval_cards.py`
+- [x] Lector de esquemáticos KiCad (netlist → cruce con Chip Cards)
+- [x] Golden set de `eval_cards.py`: 14 componentes de 10 categorías
+- [ ] Revisión de esquemáticos desde Benny-HW (subís el `.kicad_sch` a Slack)
+- [ ] Chips de más de 20 pines con precisión suficiente para entrar sin revisión
+- [ ] Niveles lógicos entre chips (salida de 5 V a entrada de 3,3 V)
 - [ ] Bot de revisión de PR para proyectos KiCad
 
 ## Datasheets y licencia

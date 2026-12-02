@@ -18,7 +18,8 @@ Mapa del proyecto para humanos y agentes de IA (locales o en la nube). **Leer an
 ```
 agente-hw/
 ├── MAP.md · check_arch.py · eval_runner.py · slack_bot.py · .env.example
-├── cargador_nocturno.py · cargador_nocturno.bat · semillas.txt
+├── cargador_nocturno.py · cargador_nocturno.bat · semillas.txt · aprobar_card.py
+├── revisar_kicad.py · publicar_packs.py · eval_cards.py · tests/ · .github/workflows/
 ├── cargador.db · cards_index.db · logs/   (generados, no se suben)
 ├── skills/ (bench_safety, pinout_verify, card_extraction) · datasheets/ · chip_cards/pack-<nombre>/*.json
 └── Agent/
@@ -39,6 +40,10 @@ agente-hw/
 | `Agent/core/card_schema.py` | Reglas del schema 1.0 (`validar`, `VACIA`). Lo usan `check_arch.py`, el cargador y `/card`. |
 | `Agent/core/proveedores/` | Un adaptador por distribuidor (DigiKey, Mouser, Nexar, Farnell, TME, LCSC). Se activan solos si hay key en `.env`. |
 | `Agent/core/cargador.py` | Cola en `cargador.db` → bajar datasheet → extraer texto → generar card `verified:false` → validar → indexar. |
+| `Agent/core/kicad.py` | Revisión de esquemáticos: netlist de KiCad × Chip Cards → hallazgos CONFIRMADO / PROBABLE / INFO. |
+| `Agent/core/pines.py` | `mismo_nombre()`: equivalencia de nombres de pin (la usan el eval y el lector de KiCad). |
+| `Agent/core/modo_juego.py` | Si hay un juego abierto, el cargador libera la GPU y espera. |
+| `Agent/core/formato_slack.py` | Markdown → mrkdwn de Slack (tablas a bloque de código). |
 | `Agent/core/env.py` | `cargar_env()`: lee `.env` (tokens, `LLM_MODE`, modelos). |
 | `Agent/core/ollama_client.py` | `chat()` sin Qt, `debe_pensar()`, `OLLAMA_URL`, `DEFAULT_MODEL`. |
 | `Agent/core/chip_cards.py` | Carga y guardado de Chip Cards JSON (`CARDS_DIR`, `CARD_EXTRACT_PROMPT`). |
@@ -55,6 +60,10 @@ agente-hw/
 | `slack_bot.py` | Benny-HW: bot de Slack (Socket Mode) que usa `core/` + Ollama. Tokens en `.env`. |
 | `cargador_nocturno.py` | CLI del cargador: `--estado`, `--dry-run`, `--max N`, `--horas H`. El `.bat` lo lanza el Programador de tareas. |
 | `semillas.txt` | Qué buscar primero (`prioridad \| consulta`). Los MPN de `bom.csv` van antes que todo. |
+| `revisar_kicad.py` | `python revisar_kicad.py placa.kicad_sch` → `placa_revision.md`. Sale con código 1 si hay alertas confirmadas. |
+| `publicar_packs.py` | Arma `packs_out/` para el repo de datos `ChuchuTEA/chip555-packs`. |
+| `aprobar_card.py` | Pasa cards de `chip_cards_revisar/` (chips de más de 20 pines) a la base. |
+| `tests/` | 89 tests sin red ni GPU; corren en GitHub Actions (Windows + Linux) en cada push. |
 | `eval_runner.py` | Eval Playbook: corre casos contra Ollama local y da un puntaje (`python eval_runner.py [modelo]`). |
 
 ## Comandos Slash Disponibles
@@ -95,6 +104,8 @@ Campos obligatorios: `schema_version`, `part_number`, `manufacturer`, `category`
 | Agregar un comando `/algo` | `ui/ui_chat.py` |
 | Cambiar el backend de IA | `core/llm.py` + `LLM_MODE` en `.env` (bot/eval); `ui/ai_worker.py` (app) |
 | Cambiar cómo se buscan las cards | `core/card_index.py` |
+| Agregar una regla de revisión de esquemáticos | `core/kicad.py` (`revisar`) + test en `tests/test_kicad.py` |
+| Agregar una referencia al eval | `evals/golden/<MPN>.json` verificada contra el datasheet, `revisado: true` |
 | Agregar una regla de comportamiento | nuevo `skills/<nombre>.md` |
 | Agregar un caso de prueba | `eval_runner.py` (`CASOS`) |
 | Cambiar cómo responde Benny-HW en Slack | `slack_bot.py` (el contenido sale de `core/` y `skills/`) |

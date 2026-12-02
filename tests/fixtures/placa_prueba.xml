@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<export version="E">
+  <components>
+    <comp ref="U1"><value>LM555</value><footprint>Package_DIP:DIP-8</footprint></comp>
+    <comp ref="U2"><value>BMP280</value><footprint>Package_LGA:LGA-8</footprint>
+      <fields><field name="MPN">BMP280</field></fields></comp>
+    <comp ref="U3"><value>XYZ9999</value></comp>
+    <comp ref="C1"><value>100n</value></comp>
+    <comp ref="R1"><value>10k</value></comp>
+  </components>
+  <nets>
+    <net code="1" name="GND"><node ref="U1" pin="1" pinfunction="GND"/><node ref="U2" pin="1" pinfunction="GND"/>
+      <node ref="U2" pin="7" pinfunction="GND"/><node ref="C1" pin="2"/></net>
+    <net code="2" name="+5V"><node ref="U1" pin="8" pinfunction="VCC"/><node ref="C1" pin="1"/>
+      <node ref="U2" pin="8" pinfunction="VDD"/><node ref="U2" pin="6" pinfunction="VDDIO"/><node ref="R1" pin="1"/></net>
+    <net code="3" name="/TRIG"><node ref="U1" pin="2" pinfunction="TRIG"/><node ref="U1" pin="6" pinfunction="THRES"/></net>
+    <net code="4" name="/OUT"><node ref="U1" pin="3" pinfunction="OUT"/><node ref="R1" pin="2"/></net>
+    <net code="5" name="unconnected-(U1-RESET-Pad4)"><node ref="U1" pin="4" pinfunction="RESET"/></net>
+    <net code="6" name="/CTRL"><node ref="U1" pin="5" pinfunction="DISCH"/><node ref="U1" pin="7" pinfunction="CONT"/></net>
+    <net code="7" name="/SCL"><node ref="U2" pin="4" pinfunction="SCK"/></net>
+    <net code="8" name="/SDA"><node ref="U2" pin="3" pinfunction="SDI"/></net>
+  </nets>
+</export>
