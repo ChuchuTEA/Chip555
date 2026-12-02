@@ -26,7 +26,7 @@ from core.proveedores.base import USER_AGENT
 ROOT = CARDS_DIR.parent
 ESTADO_DB = ROOT / "cargador.db"
 AUTO_DIR = CARDS_DIR / "auto"
-MAX_PDF_BYTES = 30 * 1024 * 1024
+MAX_PDF_BYTES = int(float(os.environ.get("CARGADOR_MAX_PDF_MB", 60)) * 1024 * 1024)  # se leen máx 80 páginas igual
 MAX_INTENTOS = 3
 
 
@@ -161,7 +161,7 @@ def descargar_pdf(url: str) -> bytes:
     with urllib.request.urlopen(req, timeout=60) as r:
         datos = r.read(MAX_PDF_BYTES + 1)
     if len(datos) > MAX_PDF_BYTES:
-        raise Descartar("PDF demasiado grande (>30 MB)")
+        raise Descartar(f"PDF demasiado grande (>{MAX_PDF_BYTES // 1048576} MB; subí CARGADOR_MAX_PDF_MB)")
     if not datos.lstrip()[:5].startswith(b"%PDF"):
         raise Descartar("el link no devuelve un PDF (probablemente una página web)")
     return datos
