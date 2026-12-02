@@ -74,16 +74,22 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
     pines = _Pines(net, oficial)
     h: list[Hallazgo] = []
     chips = {r for r, c in net.componentes.items() if _es_chip(r, c)}
-    por_pin = {}
+    por_pin, funciones = {}, {}
     for red, nodos in net.redes.items():
-        for ref, num, _ in nodos:
+        for ref, num, funcion in nodos:
             por_pin[(ref, str(num))] = red
+            funciones.setdefault(ref, {})[str(num)] = (funcion or "", "")
+
+    def pines_de(ref):
+        """Nombre y tipo de cada pin: del símbolo (libparts) o, si la netlist no lo trae, de los nodos."""
+        c = net.componentes[ref]
+        return net.libparts.get((c.get("lib", ""), c.get("part", ""))) or funciones.get(ref, {})
 
     # ---- por pin, chips sin card ----
     redes_sin_cap = {}
     for ref in sorted(chips - cubiertos):
         c = net.componentes[ref]
-        mios = net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}
+        mios = pines_de(ref)
         o = pines.simbolo_oficial(ref)
         nombres = dict(mios) or ({k: v for k, v in o.pines.items()} if o else {})
         for num, (nombre, _) in sorted(nombres.items(), key=lambda x: (len(x[0]), x[0])):
@@ -122,7 +128,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
     # ---- por pin, todos los chips ----
     for ref in sorted(chips):
         c = net.componentes[ref]
-        for num, (nombre, _) in (net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}).items():
+        for num, (nombre, _) in pines_de(ref).items():
             red = por_pin.get((ref, num), "")
             if not red or red.lower().startswith("unconnected"):
                 continue
@@ -166,7 +172,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
         parte = c["mpn"] or numero_de_parte(c["value"])
         if _BIDIRECCIONAL.search(parte):
             continue
-        mios = net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}
+        mios = pines_de(ref)
         katodos = [n for n, (nom, _) in mios.items() if base(nom) in ("K", "C", "CATHODE", "KATHODE")]
         anodos = [n for n, (nom, _) in mios.items() if base(nom).startswith("A") and len(base(nom)) <= 6]
         for k in katodos:

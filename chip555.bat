@@ -1,0 +1,3 @@
+@echo off
+rem Chip555 desde cualquier terminal: chip555 revisar, chip555 estado, chip555 --dev dev cargador ...
+python "%~dp0chip555.py" %*

@@ -20,7 +20,10 @@ ESTRUCTURA = [
     "Agent/core/llm.py", "Agent/core/card_index.py", "Agent/core/env.py",
     "Agent/core/card_schema.py", "Agent/core/cargador.py", "Agent/core/modo_juego.py", "Agent/core/formato_slack.py", "Agent/core/kicad.py", "Agent/core/pines.py", "Agent/core/proveedores/__init__.py",
     "Agent/ui/dialogs.py", "Agent/ui/pack_thread.py",
-    "eval_runner.py", "slack_bot.py", "cargador_nocturno.py", "eval_cards.py", "iniciar_bot.bat", "verificar.bat", "README.md", "LICENSE", "requirements.txt",
+    "dev/eval_runner.py", "dev/slack_bot.py", "dev/cargador_nocturno.py", "dev/eval_cards.py", "dev/aprobar_card.py",
+    "iniciar_bot.bat", "verificar.bat", "README.md", "LICENSE", "requirements.txt",
+    "chip555.py", "revisar_kicad.py", "revisar.bat", "instalar_plugin_kicad.py", "kicad_plugin/chip555/plugin.json",
+    "Agent/core/reglas.py", "Agent/core/revision.py", "Agent/core/kicad_pcb.py", "Agent/core/simbolos.py",
     "Agent/ui/__init__.py", "Agent/ui/ui_chat.py", "Agent/ui/ai_worker.py",
     "Agent/ui/mascot.py", "Agent/ui/animations.py",
 ]
@@ -45,7 +48,11 @@ def chequear_py_sueltos():
         rel = p.relative_to(ROOT)
         if ignorado(rel):
             continue
-        ok = (rel in (Path("check_arch.py"), Path("eval_runner.py"), Path("slack_bot.py"), Path("cargador_nocturno.py"), Path("eval_cards.py"), Path("aprobar_card.py"), Path("publicar_packs.py"), Path("revisar_kicad.py"), Path("semillas_desde_kicad.py")) or rel == Path("Agent/main.py")
+        ok = (rel in (Path("check_arch.py"), Path("chip555.py"), Path("revisar_kicad.py"), Path("instalar_plugin_kicad.py"))
+              or rel == Path("Agent/main.py")
+              or (rel.parts[0] == "dev" and len(rel.parts) == 2)          # herramientas de contribuidor
+              or rel.parts[0] == "kicad_plugin"                           # plugin de KiCad
+              or rel.parts[0] == "instalador"
               or rel.parts[:2] in (("Agent", "core"), ("Agent", "ui"))
               or rel.parts[0] == "tests")
         if not ok:

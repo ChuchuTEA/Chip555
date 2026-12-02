@@ -94,7 +94,7 @@ def test_numero_de_parte(valor, parte):
 
 def test_aprobar_card_suma_revisores(proyecto, monkeypatch):
     import importlib.util
-    spec = importlib.util.spec_from_file_location("aprobar_card", RAIZ / "aprobar_card.py")
+    spec = importlib.util.spec_from_file_location("aprobar_card", RAIZ / "dev" / "aprobar_card.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     from core import cargador

@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # dev/ → raíz del proyecto
 sys.path.insert(0, str(ROOT / "Agent"))
 
 from core.kicad import _es_chip, numero_de_parte  # noqa: E402

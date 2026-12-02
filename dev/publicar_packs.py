@@ -15,7 +15,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # dev/ → raíz del proyecto
 sys.path.insert(0, str(ROOT / "Agent"))
 
 from core.card_schema import nombre_seguro, validar

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://go.kicad.org/api/schemas/v1",
+  "identifier": "ar.andesindustrias.chip555",
+  "name": "Chip555",
+  "description": "Revisa tu placa contra datasheets y los símbolos oficiales de KiCad: pines flotantes, alimentación, I2C, diodos, símbolos.",
+  "runtime": {"type": "python", "min_version": "3.9"},
+  "actions": [
+    {
+      "identifier": "chip555.revisar",
+      "name": "Revisar con Chip555",
+      "description": "Revisa el proyecto abierto y muestra los hallazgos; clic en uno para seleccionar el componente",
+      "show-button": true,
+      "scopes": ["pcb", "schematic"],
+      "entrypoint": "chip555_revisar.py",
+      "icons-light": ["icono.png"],
+      "icons-dark": ["icono.png"]
+    }
+  ]
+}

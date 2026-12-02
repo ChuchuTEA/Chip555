@@ -6,7 +6,7 @@ cd /d "%~dp0"
 if not exist logs mkdir logs
 :loop
 echo [%date% %time%] Iniciando Benny-HW... >> logs\bot.log
-python slack_bot.py >> logs\bot.log 2>&1
+python dev\slack_bot.py >> logs\bot.log 2>&1
 echo [%date% %time%] Benny-HW se detuvo, reinicio en 15 s >> logs\bot.log
 timeout /t 15 /nobreak >nul
 goto loop

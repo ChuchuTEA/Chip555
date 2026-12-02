@@ -14,7 +14,7 @@ echo. >> %LOG% & echo --- pytest --- >> %LOG%
 python -m pytest -q tests >> %LOG% 2>&1
 echo [4/4] Eval de comportamiento (necesita Ollama abierto)...
 echo. >> %LOG% & echo --- eval_runner --- >> %LOG%
-python eval_runner.py >> %LOG% 2>&1
+python dev\eval_runner.py >> %LOG% 2>&1
 echo.
 echo Listo. Resultado en %LOG%
 type %LOG% | findstr /R "passed failed ERROR OK Resultado"

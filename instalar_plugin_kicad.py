@@ -1,0 +1,73 @@
+"""Instala el botón "Revisar con Chip555" en KiCad.
+
+Uso:  python instalar_plugin_kicad.py            (busca KiCad 9/10/11 en tus Documentos y copia el plugin)
+      python instalar_plugin_kicad.py --donde C:\\Users\\vos\\Documents\\KiCad
+Después, en KiCad: Preferencias → Plugins → activar "Habilitar servidor de API" y reiniciar KiCad.
+Para KiCad 7/8 (o desde el esquemático) está chip555_bom.py: ver las instrucciones al final.
+"""
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+ORIGEN = ROOT / "kicad_plugin" / "chip555"
+
+
+def carpeta_documentos() -> Path:
+    try:  # la de verdad (puede estar en OneDrive)
+        import ctypes
+        from ctypes import wintypes
+        guid = ctypes.c_char_p(bytes.fromhex("D0 9A D3 FD 8F 23 AF 46 AD B4 6C 85 48 03 69 C7".replace(" ", "")))
+        ruta = ctypes.c_wchar_p()
+        if ctypes.windll.shell32.SHGetKnownFolderPath(guid, 0, None, ctypes.byref(ruta)) == 0:
+            return Path(ruta.value)
+    except Exception:
+        pass
+    return Path.home() / "Documents"
+
+
+def carpetas_kicad(base: Path | None = None) -> list[Path]:
+    """Documentos/KiCad/<versión> de las versiones con IPC API (9.0 en adelante)."""
+    bases = [base] if base else [Path(os.environ["KICAD_DOCUMENTS_HOME"])] if os.environ.get("KICAD_DOCUMENTS_HOME") \
+        else [carpeta_documentos() / "KiCad", Path.home() / "Documents" / "KiCad", Path.home() / "OneDrive" / "Documents" / "KiCad"]
+    out = []
+    for b in bases:
+        if b and b.is_dir():
+            for v in b.iterdir():
+                m = re.fullmatch(r"(\d+)\.(\d+)", v.name)
+                if v.is_dir() and m and int(m.group(1)) >= 9 and v not in out:
+                    out.append(v)
+    return sorted(out)
+
+
+def instalar(destino_version: Path) -> Path:
+    destino = destino_version / "plugins" / "chip555"
+    if destino.exists():
+        shutil.rmtree(destino)
+    shutil.copytree(ORIGEN, destino, ignore=shutil.ignore_patterns("__pycache__", "ultimo_error.txt"))
+    (destino / "chip555_home.txt").write_text(str(ROOT), encoding="utf-8")
+    return destino
+
+
+def main(argv) -> int:
+    base = Path(argv[argv.index("--donde") + 1]) if "--donde" in argv else None
+    versiones = carpetas_kicad(base)
+    if not versiones:
+        print("No encontré KiCad 9 o posterior en tus Documentos (Documentos\\KiCad\\9.0, 10.0...).")
+        print("Abrí KiCad una vez para que la cree, o indicá la carpeta con --donde.")
+    for v in versiones:
+        print(f"✓ instalado en {instalar(v)}")
+    if versiones:
+        print("\nEn KiCad: Preferencias → Plugins → activá \"Habilitar servidor de API\" y reiniciá KiCad.")
+        print("El botón aparece en la barra del PCB (y del esquemático en las versiones que lo soportan).")
+        print("La primera vez KiCad instala kicad-python en el entorno del plugin (necesita internet).")
+    print("\nDesde el esquemático, en cualquier versión (7 en adelante):")
+    print("  Herramientas → Generar lista de materiales (legado) → + → este comando:")
+    print(f'  python "{ROOT / "kicad_plugin" / "chip555_bom.py"}" "%I" "%O"')
+    return 0 if versiones else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

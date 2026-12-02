@@ -16,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # dev/ → raíz del proyecto
 sys.path.insert(0, str(ROOT / "Agent"))
 from core.card_index import indexar_archivo  # noqa: E402
 from core.card_schema import nivel_confianza, sumar_revisor  # noqa: E402

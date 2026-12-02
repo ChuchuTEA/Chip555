@@ -1,0 +1,99 @@
+"""Plugin de KiCad con un KiCad falso (sin KiCad instalado): ubica el proyecto, revisa y selecciona."""
+import importlib.util
+import json
+import sys
+import types
+
+import pytest
+
+from conftest import RAIZ
+from test_reglas import PLACA
+
+
+def cargar(nombre, ruta):
+    spec = importlib.util.spec_from_file_location(nombre, ruta)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class Texto:
+    def __init__(self, v):
+        self.value = v
+
+
+class Huella:
+    def __init__(self, ref):
+        self.reference_field = types.SimpleNamespace(text=Texto(ref))
+
+
+class Placa:
+    def __init__(self, carpeta, nombre):
+        self.carpeta, self.name, self.seleccion = carpeta, nombre, []
+
+    def get_project(self):
+        return types.SimpleNamespace(path=str(self.carpeta))
+
+    def get_footprints(self):
+        return [Huella(r) for r in ("U1", "U2", "U4", "D1", "C1")]
+
+    def clear_selection(self):
+        self.seleccion = []
+
+    def add_to_selection(self, items):
+        self.seleccion += [i.reference_field.text.value for i in items]
+
+
+@pytest.fixture
+def kicad_falso(proyecto, tmp_path, monkeypatch):
+    carpeta = tmp_path / "mi_placa"
+    carpeta.mkdir()
+    (carpeta / "mi_placa.kicad_pcb").write_text(PLACA, encoding="utf-8")
+    (carpeta / "mi_placa.kicad_pro").write_text("{}", encoding="utf-8")
+    placa = Placa(carpeta, "mi_placa.kicad_pcb")
+    kipy = types.ModuleType("kipy")
+    kipy.KiCad = lambda: types.SimpleNamespace(get_board=lambda: placa,
+                                               get_kicad_binary_path=lambda n: "/no/existe/kicad-cli")
+    monkeypatch.setitem(sys.modules, "kipy", kipy)
+    monkeypatch.setenv("CHIP555_HOME", str(RAIZ))
+    monkeypatch.delenv("KICAD_CLI", raising=False)
+    return placa
+
+
+def test_plugin_revisa_el_proyecto_abierto_y_selecciona(kicad_falso, monkeypatch):
+    plugin = cargar("chip555_revisar", RAIZ / "kicad_plugin" / "chip555" / "chip555_revisar.py")
+    monkeypatch.chdir(RAIZ)
+    resultado, board = plugin.main(ui=False)
+    assert resultado.entrada.name == "mi_placa.kicad_pro" and "PCB" in resultado.origen
+    assert any(h.ref == "D1" and h.nivel == "CONFIRMADO" for h in resultado.hallazgos)  # el diodo al revés
+    assert (kicad_falso.carpeta / "mi_placa_revision.html").exists()
+    assert plugin.seleccionar(board, plugin.referencias("U2, U4")) == 2
+    assert board.seleccion == ["U2", "U4"]
+
+
+def test_plugin_json_es_valido():
+    datos = json.loads((RAIZ / "kicad_plugin" / "chip555" / "plugin.json").read_text(encoding="utf-8"))
+    accion = datos["actions"][0]
+    assert (RAIZ / "kicad_plugin" / "chip555" / accion["entrypoint"]).exists()
+    assert all((RAIZ / "kicad_plugin" / "chip555" / i).exists() for i in accion["icons-light"])
+    assert set(accion["scopes"]) <= {"pcb", "schematic"}
+
+
+def test_generador_bom_desde_el_esquematico(proyecto, tmp_path):
+    bom = cargar("chip555_bom", RAIZ / "kicad_plugin" / "chip555_bom.py")
+    from conftest import FIXTURES
+    salida = tmp_path / "placa"
+    assert bom.main(["x", str(FIXTURES / "placa_prueba.xml"), str(salida), "--no-abrir"]) == 0
+    assert "RESET" in (tmp_path / "placa_revision.md").read_text(encoding="utf-8")
+
+
+def test_instalador_copia_el_plugin(tmp_path):
+    inst = cargar("instalar_plugin_kicad", RAIZ / "instalar_plugin_kicad.py")
+    for v in ("8.0", "9.0", "10.0"):
+        (tmp_path / "KiCad" / v).mkdir(parents=True)
+    assert inst.main(["--donde", str(tmp_path / "KiCad")]) == 0
+    assert not (tmp_path / "KiCad" / "8.0" / "plugins").exists()  # KiCad 8 no tiene IPC API
+    for v in ("9.0", "10.0"):
+        destino = tmp_path / "KiCad" / v / "plugins" / "chip555"
+        assert (destino / "plugin.json").exists()
+        assert (destino / "chip555_home.txt").read_text(encoding="utf-8") == str(RAIZ)

@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # dev/ → raíz del proyecto
 sys.path.insert(0, str(ROOT / "Agent"))
 
 from core.env import cargar_env
