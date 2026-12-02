@@ -170,7 +170,14 @@ def descargar_pdf(url: str) -> bytes:
 CLAVES_PINOUT = ("pin configuration", "pin functions", "pin description", "pinout", "pin assignment")
 
 
+def es_indice(txt: str) -> bool:
+    """El índice menciona 'Pin Configuration ..... 3' pero no tiene el dato: no sirve como fuente."""
+    return "table of contents" in txt.lower() or len(re.findall(r"\.{5,}", txt)) > 8
+
+
 def _puntuar(i: int, txt: str) -> int:
+    if es_indice(txt):
+        return 0
     bajo = txt.lower()
     return sum(bajo.count(k) for k in CLAVES_PAGINA) + 2 * sum(bajo.count(k) for k in CLAVES_PINOUT) + (3 if i < 2 else 0)
 
@@ -268,7 +275,8 @@ def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> t
     # 1) Páginas obligatorias: la mejor para cada sección crítica (sin estas la card sale mal)
     obligatorias = []
     for claves in (CLAVES_PINOUT, ("absolute maximum",), ("recommended operating", "operating conditions")):
-        candidatas = [(sum(paginas[i].lower().count(k) for k in claves), -i, i) for i in range(len(paginas))]
+        candidatas = [(0 if es_indice(paginas[i]) else sum(paginas[i].lower().count(k) for k in claves), -i, i)
+                      for i in range(len(paginas))]
         mejor = max(candidatas)
         if mejor[0] > 0 and mejor[2] not in obligatorias:
             obligatorias.append(mejor[2])
@@ -285,7 +293,8 @@ def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> t
     texto = "\n\n".join(f"--- página {i + 1} ---\n{t}" for i, t in sorted(elegidas))
     imagenes = []
     if modo == "vision":
-        pin = max(range(len(paginas)), key=lambda i: sum(paginas[i].lower().count(k) for k in CLAVES_PINOUT))
+        pin = max(range(len(paginas)), key=lambda i: (0 if es_indice(paginas[i]) else
+                                                       sum(paginas[i].lower().count(k) for k in CLAVES_PINOUT), -i))
         imagenes.append(_render_pagina(pdf, pin))
     return texto, imagenes, modo
 
@@ -438,6 +447,64 @@ def normalizar_card(data: dict, fila: dict) -> dict:
     return card
 
 
+# Línea que EMPIEZA con la etiqueta de alimentación (viñetas permitidas). Ej: "Supply Voltage 18 V",
+# "DC input voltage 35 V", "·Input Supply Voltage(V)：-0.3V～8V", "Supply voltage, VCC ±16 or 32 V"
+_ETIQUETA_VCC = re.compile(
+    r"(?im)^[\s·•\-–]*(?:(?:dc\s+)?input\s+(?:supply\s+)?voltage|supply\s+voltage|v\s?cc|v\s?dd)\b(?P<resto>[^\n]*)$")
+
+
+def _secciones(texto_pdf: str) -> list[str]:
+    return re.split(r"--- página \d+ ---", texto_pdf)
+
+
+def _valores_v(resto: str) -> list[float]:
+    """Números en volts DESPUÉS de la etiqueta. Ignora notas (1)(2), nombres (LM358) y la palabra 'V' sola."""
+    if "=" in resto:  # "VCC = 5 V, RL = 1 kΩ" es una condición de prueba, no un límite
+        return []
+    resto = re.sub(r"\([^)]*\)", " ", resto)
+    if not re.search(r"\d\s*V\b|\bV\s*$|\d\s*V[～~]", resto + " "):
+        return []
+    nums = re.findall(r"(?<![A-Za-z\d.])[–−-]?\d+(?:\.\d+)?(?![\d.]*[A-Za-z]{2})", resto)
+    vals = [float(n.replace("–", "-").replace("−", "-")) for n in nums]
+    return [v for v in vals if 0 < v <= 100]
+
+
+def rellenar_voltajes_desde_texto(card: dict, texto_pdf: str) -> list[str]:
+    """Si el modelo dejó null un voltaje que está en la tabla, lo toma de la tabla con una regla fija (sin IA).
+    Estricta a propósito: ante la duda deja null. Devuelve lo que completó (queda registrado en la card)."""
+    hechos = []
+    am, op = card["abs_max_ratings"], card["operating_conditions"]
+    for sec in _secciones(texto_pdf):
+        bajo = sec.lower()
+        if "absolute maximum" in bajo and am.get("vcc_max_v") is None:
+            parte = sec[bajo.find("absolute maximum"):][:2500]
+            for m in _ETIQUETA_VCC.finditer(parte):
+                vals = _valores_v(m.group("resto"))
+                if vals:
+                    am["vcc_max_v"] = max(vals)
+                    hechos.append(f"abs_max_ratings.vcc_max_v={max(vals)} ← '{m.group(0).strip()[:60]}'")
+                    break
+        clave = next((c for c in ("recommended operating", "operating conditions") if c in bajo), None)
+        if clave and (op.get("vcc_min_v") is None or op.get("vcc_max_v") is None):
+            parte = sec[bajo.find(clave):][:2500]
+            for m in _ETIQUETA_VCC.finditer(parte):
+                vals = _valores_v(m.group("resto"))
+                if len(vals) >= 2 and min(vals[:2]) < max(vals[:2]):
+                    lo, hi = min(vals[:2]), max(vals[:2])
+                    if op.get("vcc_min_v") is None:
+                        op["vcc_min_v"] = lo
+                    if op.get("vcc_max_v") is None:
+                        op["vcc_max_v"] = hi
+                    hechos.append(f"operating_conditions.vcc {lo}–{hi} V ← '{m.group(0).strip()[:60]}'")
+                    break
+    # coherencia: si la regla dejó operación por encima del máximo absoluto, se descarta lo de la regla
+    if (isinstance(am.get("vcc_max_v"), (int, float)) and isinstance(op.get("vcc_max_v"), (int, float))
+            and op["vcc_max_v"] > am["vcc_max_v"] and any(h.startswith("operating") for h in hechos)):
+        op["vcc_min_v"] = op["vcc_max_v"] = None
+        hechos = [h for h in hechos if not h.startswith("operating")]
+    return hechos
+
+
 def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
                  imagenes: list[str] | None = None) -> tuple[dict, str]:
     mensajes = [
@@ -462,7 +529,12 @@ def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
         ULTIMA_RESPUESTA += "\n\n--- corrección ---\n" + respuesta
         datos = _json_de_respuesta(respuesta)
         backend += " (JSON corregido)"
-    return normalizar_card(datos, fila), backend
+    card = normalizar_card(datos, fila)
+    completado = rellenar_voltajes_desde_texto(card, texto_pdf)
+    if completado:  # trazabilidad: qué puso la regla y no el modelo
+        card["source"]["completado_por_regla"] = completado
+        backend += " (+voltajes de tabla)"
+    return card, backend
 
 
 def guardar_card(card: dict) -> Path:

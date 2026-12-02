@@ -1,0 +1,158 @@
+{
+  "fecha": "2026-12-02T18:15:13",
+  "llm_mode": "local",
+  "modos": {
+    "vision": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 21.4,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 35.4,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 0.75,
+          "voltajes": 0.6666666666666666
+        },
+        "detalle": [
+          "pin 1: esperado GND, generado DISCHARGE",
+          "pin 7: esperado DISCH, generado THRESHOLD",
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado None"
+        ],
+        "puntaje": 80.6,
+        "segundos": 30.6,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "LM555",
+          "manufacturer": "Texas Instruments",
+          "category": "Timer/Counter ICs",
+          "packages": [
+            "PDIP",
+            "SOIC-8",
+            "VSSOP"
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "D (Rev. January 2015)",
+            "url": "https://www.ti.com/lit/ds/symlink/lm555.pdf",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {
+            "vcc_max_v": null
+          },
+          "operating_conditions": {
+            "vcc_min_v": 4.5,
+            "vcc_max_v": 16
+          },
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": false,
+            "uart": false
+          },
+          "decoupling_and_layout": [
+            "Place 0.1 µF ceramic capacitor (C3) in parallel with a 1-µF electrolytic capacitor (C4) as close as possible to the VCC and GND pins.",
+            "The bypass capacitors should be placed as close as possible to the LM555 to minimize trace length."
+          ],
+          "pinout": [
+            {
+              "pin": 1,
+              "name": "DISCHARGE",
+              "type": "Open-Collector",
+              "desc": "Discharge pin (internal transistor switch)"
+            },
+            {
+              "pin": 2,
+              "name": "TRIGGER",
+              "type": "Input",
+              "desc": "Trigger input (low pulse starts timing)"
+            },
+            {
+              "pin": 3,
+              "name": "OUTPUT",
+              "type": "Open-Collector",
+              "desc": "Output pin"
+            },
+            {
+              "pin": 4,
+              "name": "RESET",
+              "type": "Input",
+              "desc": "Reset input (active low)"
+            },
+            {
+              "pin": 5,
+              "name": "CONTROL VOLTAGE",
+              "type": "Analog Input",
+              "desc": "Control voltage input (noise filter recommended)"
+            },
+            {
+              "pin": 6,
+              "name": "THRESHOLD",
+              "type": "Input",
+              "desc": "Threshold input (high pulse ends timing)"
+            },
+            {
+              "pin": 7,
+              "name": "THRESHOLD",
+              "type": "Open-Collector",
+              "desc": "Discharge pin (internal transistor switch)"
+            },
+            {
+              "pin": 8,
+              "name": "VCC",
+              "type": "Power",
+              "desc": "Positive supply voltage"
+            }
+          ],
+          "common_pitfalls": [
+            "Pin 7 is often mislabeled as 'Threshold' in some datasheets; it functions as the Discharge pin.",
+            "Pin 5 (Control Voltage) requires a bypass capacitor to prevent noise from affecting timing accuracy."
+          ]
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"LM555\",\n  \"manufacturer\": \"Texas Instruments\",\n  \"category\": \"Timer/Counter ICs\",\n  \"packages\": [\n    \"PDIP\",\n    \"SOIC-8\",\n    \"VSSOP\"\n  ],\n  \"verified\": false,\n  \"source\": {\n    \"datasheet_rev\": \"D (Rev. January 2015)\",\n    \"url\": \"https://www.ti.com/lit/ds/symlink/lm555.pdf\"\n  },\n  \"abs_max_ratings\": {\n    \"vcc_max_v\": null\n  },\n  \"operating_conditions\": {\n    \"vcc_min_v\": 4.5,\n    \"vcc_max_v\": 16\n  },\n  \"interfaces\": {\n    \"i2c_addresses\": [],\n    \"spi\": false,\n    \"uart\": false\n  },\n  \"decoupling_and_layout\": [\n    \"Place 0.1 µF ceramic capacitor (C3) in parallel with a 1-µF electrolytic capacitor (C4) as close as possible to the VCC and GND pins.\",\n    \"The bypass capacitors should be placed as close as possible to the LM555 to minimize trace length.\"\n  ],\n  \"pinout\": [\n    {\n      \"pin\": 1,\n      \"name\": \"DISCHARGE\",\n      \"type\": \"Open-Collector\",\n      \"desc\": \"Discharge pin (internal transistor switch)\"\n    },\n    {\n      \"pin\": 2,\n      \"name\": \"TRIGGER\",\n      \"type\": \"Input\",\n      \"desc\": \"Trigger input (low pulse starts timing)\"\n    },\n    {\n      \"pin\": 3,\n      \"name\": \"OUTPUT\",\n      \"type\": \"Open-Collector\",\n      \"desc\": \"Output pin\"\n    },\n    {\n      \"pin\": 4,\n      \"name\": \"RESET\",\n      \"type\": \"Input\",\n      \"desc\": \"Reset input (active low)\"\n    },\n    {\n      \"pin\": 5,\n      \"name\": \"CONTROL VOLTAGE\",\n      \"type\": \"Analog Input\",\n      \"desc\": \"Control voltage input (noise filter recommended)\"\n    },\n    {\n      \"pin\": 6,\n      \"name\": \"THRESHOLD\",\n      \"type\": \"Input\",\n      \"desc\": \"Threshold input (high pulse ends timing)\"\n    },\n    {\n      \"pin\": 7,\n      \"name\": \"THRESHOLD\",\n      \"type\": \"Open-Collector\",\n      \"desc\": \"Discharge pin (internal transistor switch)\"\n    },\n    {\n      \"pin\": 8,\n      \"name\": \"VCC\",\n      \"type\": \"Power\",\n      \"desc\": \"Positive supply voltage\"\n    }\n  ],\n  \"common_pitfalls\": [\n    \"Pin 7 is often mislabeled as 'Threshold' in some datasheets; it functions as the Discharge pin.\",\n    \"Pin 5 (Control Voltage) requires a bypass capacitor to prevent noise from affecting timing accuracy.\"\n  ]\n}\n```"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 21.6,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 25.2,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 96.1
+    }
+  }
+}
