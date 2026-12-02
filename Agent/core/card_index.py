@@ -51,6 +51,8 @@ def _conectar() -> sqlite3.Connection:
             verified INTEGER, mtime REAL, json TEXT
         );
         CREATE INDEX IF NOT EXISTS ix_part_norm ON cards(part_norm);
+        CREATE TABLE IF NOT EXISTS alias(part_norm TEXT, card_id INTEGER);
+        CREATE INDEX IF NOT EXISTS ix_alias ON alias(part_norm);
         CREATE VIRTUAL TABLE IF NOT EXISTS cards_fts USING fts5(
             part, manufacturer, category, body, tokenize='unicode61 remove_diacritics 2'
         );
@@ -83,6 +85,11 @@ def _upsert(con: sqlite3.Connection, ruta: Path, mtime: float):
     else:
         rid = con.execute("""INSERT INTO cards(path, part, part_norm, manufacturer, category, verified, mtime, json)
                              VALUES (?,?,?,?,?,?,?,?)""", fila).lastrowid
+    con.execute("DELETE FROM alias WHERE card_id=?", (rid,))
+    for v in data.get("variantes") or []:
+        n = _norm(v.get("mpn", "") if isinstance(v, dict) else str(v))
+        if n and n != fila[2]:
+            con.execute("INSERT INTO alias(part_norm, card_id) VALUES (?,?)", (n, rid))
     cuerpo = _texto_plano({k: v for k, v in data.items() if k not in ("source", "schema_version")})
     con.execute("INSERT INTO cards_fts(rowid, part, manufacturer, category, body) VALUES (?,?,?,?,?)",
                 (rid, part, fila[3], fila[4], cuerpo))
@@ -111,6 +118,7 @@ def sincronizar() -> dict:
             rid = con.execute("SELECT id FROM cards WHERE path=?", (clave,)).fetchone()[0]
             con.execute("DELETE FROM cards_fts WHERE rowid=?", (rid,))
             con.execute("DELETE FROM cards WHERE id=?", (rid,))
+            con.execute("DELETE FROM alias WHERE card_id=?", (rid,))
             borradas += 1
         con.commit()
         total = con.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
@@ -131,7 +139,9 @@ def indexar_archivo(ruta: Path) -> bool:
 
 def existe_parte(part_number: str) -> bool:
     con = _conectar()
-    fila = con.execute("SELECT 1 FROM cards WHERE part_norm=? LIMIT 1", (_norm(part_number),)).fetchone()
+    n = _norm(part_number)
+    fila = (con.execute("SELECT 1 FROM cards WHERE part_norm=? LIMIT 1", (n,)).fetchone()
+            or con.execute("SELECT 1 FROM alias WHERE part_norm=? LIMIT 1", (n,)).fetchone())
     con.close()
     return fila is not None
 
@@ -178,6 +188,9 @@ def buscar(texto: str, k: int = 5) -> list[dict]:
             SELECT id, part_norm FROM cards
             WHERE part_norm = :t OR part_norm LIKE :t || '%' OR part_norm LIKE '%' || :t || '%'
                OR (length(part_norm) >= 4 AND :t LIKE part_norm || '%')
+            UNION ALL
+            SELECT card_id, part_norm FROM alias
+            WHERE part_norm = :t OR part_norm LIKE :t || '%' OR (length(part_norm) >= 4 AND :t LIKE part_norm || '%')
             LIMIT 200""", {"t": tok}).fetchall()
         for rid, pn in filas:
             if pn == tok:

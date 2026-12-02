@@ -124,7 +124,7 @@ def main():
                                max_chars=int(os.environ.get("CARGADOR_MAX_CHARS", 20000)),
                                num_ctx=int(os.environ.get("CARGADOR_CTX", 12288)))
     res = cargador.resumen()
-    log(f"=== Fin: {r['hechas']} cards nuevas, {r['fallos']} fallos, {r['descartadas']} descartadas · índice {total_cards()} · cola {res['cola']} ===")
+    log(f"=== Fin: {r['hechas']} cards nuevas, {r['variantes']} variantes sumadas, {r['fallos']} fallos, {r['descartadas']} descartadas · índice {total_cards()} · cola {res['cola']} ===")
 
 
 if __name__ == "__main__":

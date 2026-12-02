@@ -6,7 +6,7 @@ CAMPOS_CARD = [
     "interfaces", "decoupling_and_layout", "pinout", "common_pitfalls",
 ]
 
-OPCIONALES = ["pinout_otros_encapsulados"]  # permitidos, no obligatorios
+OPCIONALES = ["pinout_otros_encapsulados", "variantes"]  # permitidos, no obligatorios
 
 VACIA = {
     "schema_version": "1.0", "part_number": "", "manufacturer": "", "category": "", "packages": [],

@@ -4,6 +4,7 @@ Estado en cargador.db (raíz): qué se buscó, qué está en cola, qué falló y
 usaron por día y proveedor. Se puede cortar en cualquier momento: retoma donde quedó.
 """
 import base64
+import hashlib
 import io
 import json
 import os
@@ -26,7 +27,7 @@ from core.proveedores.base import USER_AGENT
 ROOT = CARDS_DIR.parent
 ESTADO_DB = ROOT / "cargador.db"
 AUTO_DIR = CARDS_DIR / "auto"
-MAX_PDF_BYTES = int(float(os.environ.get("CARGADOR_MAX_PDF_MB", 60)) * 1024 * 1024)  # se leen máx 80 páginas igual
+MAX_PDF_BYTES = int(float(os.environ.get("CARGADOR_MAX_PDF_MB", 100)) * 1024 * 1024)  # se leen máx 80 páginas igual
 MAX_INTENTOS = 3
 
 
@@ -54,8 +55,53 @@ def _con() -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS consultas(texto TEXT, proveedor TEXT, fecha TEXT, resultados INTEGER,
                                              PRIMARY KEY(texto, proveedor));
         CREATE TABLE IF NOT EXISTS uso(proveedor TEXT, fecha TEXT, llamadas INTEGER, PRIMARY KEY(proveedor, fecha));
+        CREATE TABLE IF NOT EXISTS datasheets(clave_url TEXT PRIMARY KEY, sha1 TEXT, ruta TEXT);
+        CREATE INDEX IF NOT EXISTS ix_ds_sha1 ON datasheets(sha1);
     """)
+    columnas = {c[1] for c in con.execute("PRAGMA table_info(cola)")}
+    if "paquete" not in columnas:
+        con.execute("ALTER TABLE cola ADD COLUMN paquete TEXT DEFAULT ''")
     return con
+
+
+# ---------- variantes: una card por datasheet ----------
+def clave_url(url: str) -> str:
+    """Mismo PDF aunque cambie ?productCode=... al final."""
+    return re.sub(r"[?#].*$", "", (url or "").strip()).lower()
+
+
+def card_existente(con, url: str = "", sha1: str = "") -> Path | None:
+    fila = None
+    if url:
+        fila = con.execute("SELECT ruta FROM datasheets WHERE clave_url=?", (clave_url(url),)).fetchone()
+    if not fila and sha1:
+        fila = con.execute("SELECT ruta FROM datasheets WHERE sha1=? LIMIT 1", (sha1,)).fetchone()
+    if fila and fila[0]:
+        ruta = ROOT / fila[0].replace("\\", "/")
+        if ruta.exists():
+            return ruta
+    return None
+
+
+def _rel(ruta: Path) -> str:
+    return Path(ruta).resolve().relative_to(ROOT.resolve()).as_posix()  # siempre con "/" (Windows y Linux)
+
+
+def registrar_datasheet(con, url: str, sha1: str, ruta: Path):
+    con.execute("INSERT OR REPLACE INTO datasheets VALUES (?,?,?)", (clave_url(url), sha1, _rel(ruta)))
+
+
+def sumar_variante(ruta: Path, mpn: str, paquete: str = "") -> bool:
+    """Agrega la variante a la card que ya existe (y la reindexa). False si ya estaba."""
+    card = json.loads(ruta.read_text(encoding="utf-8"))
+    variantes = card.get("variantes") or []
+    if mpn.upper() == str(card.get("part_number", "")).upper() or any(v.get("mpn", "").upper() == mpn.upper() for v in variantes):
+        return False
+    variantes.append({"mpn": mpn, "package": paquete})
+    card["variantes"] = variantes
+    ruta.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
+    indexar_archivo(ruta)
+    return True
 
 
 def _norm(mpn: str) -> str:
@@ -101,9 +147,9 @@ def encolar(con, c: Candidato, prioridad: int) -> str:
             return "actualizada"
         return "repetida"
     con.execute("""INSERT INTO cola(mpn_norm, mpn, fabricante, datasheet_url, categoria, descripcion,
-                   proveedor, prioridad, estado, actualizado) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   proveedor, prioridad, estado, actualizado, paquete) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (clave, c.mpn, c.fabricante, c.datasheet_url, c.categoria, c.descripcion[:500],
-                 c.proveedor, prioridad, estado, time.time()))
+                 c.proveedor, prioridad, estado, time.time(), (c.extra or {}).get("package", "")))
     return "nueva"
 
 
@@ -622,7 +668,7 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                   max_chars: int = 20000, num_ctx: int = 12288, timeout: int = 600) -> dict:
     con = _con()
     con.row_factory = sqlite3.Row
-    hechas = fallos = descartadas = 0
+    hechas = fallos = descartadas = variantes = 0
     falladas_en_esta_corrida: set[str] = set()
     while True:
         if max_cards and hechas >= max_cards:
@@ -648,17 +694,36 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                 continue
             if fila["datasheet_url"].startswith("lcsc:"):
                 fila = _resolver_lcsc(con, fila)
-            texto, imagenes, modo = preparar_datasheet(descargar_pdf(fila["datasheet_url"]), max_chars)
+            existente = card_existente(con, url=fila["datasheet_url"])
+            pdf = None
+            if not existente:
+                pdf = descargar_pdf(fila["datasheet_url"])
+                sha1 = hashlib.sha1(pdf).hexdigest()
+                existente = card_existente(con, sha1=sha1)
+                if existente:
+                    registrar_datasheet(con, fila["datasheet_url"], sha1, existente)
+            if existente:  # mismo datasheet → misma card: se suma como variante, sin GPU
+                sumar_variante(existente, fila["mpn"], fila.get("paquete") or "")
+                con.execute("UPDATE cola SET estado='hecha', ruta=?, error=?, actualizado=? WHERE mpn_norm=?",
+                            (_rel(existente), f"variante de {existente.stem}", time.time(),
+                             fila["mpn_norm"]))
+                con.commit()
+                variantes += 1
+                log(f"   ≈ {fila['mpn']:22} variante de {existente.stem} (sin GPU)")
+                continue
+            texto, imagenes, modo = preparar_datasheet(pdf, max_chars)
             ctx = int(num_ctx * (1 + 0.5 * (fila["intentos"] or 0)))  # 12k → 18k → 24k
             card, backend = generar_card(fila, texto, ctx, timeout, imagenes)
             errores, _ = validar(card, nombre_seguro(card["part_number"]))
             errores += chequear_completitud(card)
             if errores:
                 raise ValueError("card inválida: " + "; ".join(errores))
+            card["variantes"] = [{"mpn": fila["mpn"], "package": fila.get("paquete") or ""}]
             ruta = guardar_card(card)
             indexar_archivo(ruta)
+            registrar_datasheet(con, fila["datasheet_url"], sha1, ruta)
             con.execute("UPDATE cola SET estado='hecha', ruta=?, error=NULL, actualizado=? WHERE mpn_norm=?",
-                        (str(ruta.relative_to(ROOT)), time.time(), fila["mpn_norm"]))
+                        (_rel(ruta), time.time(), fila["mpn_norm"]))
             hechas += 1
             log(f"   ✓ {fila['mpn']:22} {time.time() - t0:5.1f}s · {backend} · {modo} · {len(card['pinout'])} pines")
         except Descartar as e:
@@ -680,4 +745,4 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                 break
         con.commit()
     con.close()
-    return {"hechas": hechas, "fallos": fallos, "descartadas": descartadas}
+    return {"hechas": hechas, "fallos": fallos, "descartadas": descartadas, "variantes": variantes}
