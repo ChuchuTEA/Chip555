@@ -1,9 +1,9 @@
 """Arma chip555-packs: las Chip Cards generadas, agrupadas por categoría, listas para publicar.
 
 Uso:  python publicar_packs.py            → genera packs_out/ (no toca nada más)
-Después (una vez): crear el repo vacío ChuchuTEA/chip555-packs en GitHub y
+Después (una vez): crear el repo vacío ChuchuTEA/Chip555-packs en GitHub y
       cd packs_out && git init -b main && git add -A && git commit -m "packs" &&
-      git remote add origin https://github.com/ChuchuTEA/chip555-packs.git && git push -u origin main
+      git remote add origin https://github.com/ChuchuTEA/Chip555-packs.git && git push -u origin main
 Las siguientes veces: python publicar_packs.py && cd packs_out && git add -A && git commit -m "packs" && git push
 
 Solo entran cards que pasan el schema y el control de completitud (nunca las de chip_cards_revisar/).

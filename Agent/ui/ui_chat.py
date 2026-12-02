@@ -1,3 +1,4 @@
+import os
 import random
 import base64
 from pathlib import Path
@@ -96,7 +97,8 @@ class ConsoleApp(QWidget):
         self.nombres_cargados = []
         self.always_on_top = False
         self._generando_card = None
-        self.backend = "gemini"
+        # arranca en el backend del .env (LLM_MODE=local → Ollama); /model lo cambia en vivo
+        self.backend = "gemini" if os.environ.get("LLM_MODE", "local").lower() == "cloud" else "ollama"
         self.ollama_model = "qwen3.5:9b"
         self.ollama_history = []
         self._cards_enviadas = set()  # cards ya adjuntadas en esta conversación
@@ -229,6 +231,13 @@ class ConsoleApp(QWidget):
         )
 
     def iniciar_carga(self):
+        if self.backend == "ollama":  # local: no hace falta subir nada a la nube
+            self._preparar_contexto_ollama()
+            self.listo = True
+            self.lbl_title.setText(f"CHIP-555 v1.0  ·  ollama:{self.ollama_model} [OFFLINE]")
+            self.lbl_estado.setText(t("ready", self.lang))
+            self.lbl_estado.setStyleSheet("color: #4ade80; font-size: 12px;")
+            return
         self.listo = False
         self.mascota.set_estado("THINKING", "DATASHEET")
         self.lbl_estado.setText(t("uploading", self.lang))

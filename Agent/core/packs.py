@@ -7,7 +7,7 @@ from core.chip_cards import CARDS_DIR
 from core.card_index import marcar_sucio
 
 # Repo de datos (las cards ya generadas). Se arma con: python publicar_packs.py
-REPO_BASE_URL = "https://raw.githubusercontent.com/ChuchuTEA/chip555-packs/main"
+REPO_BASE_URL = "https://raw.githubusercontent.com/ChuchuTEA/Chip555-packs/main"
 
 # Catálogo base (sirve también para mostrar los packs disponibles offline)
 CATALOGO_LOCAL = {
