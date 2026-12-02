@@ -18,7 +18,7 @@ ESTRUCTURA = [
     "Agent/core/chip_cards.py", "Agent/core/packs.py", "Agent/core/skills_loader.py",
     "Agent/core/prompt.py", "Agent/core/ollama_client.py",
     "Agent/core/llm.py", "Agent/core/card_index.py", "Agent/core/env.py",
-    "Agent/core/card_schema.py", "Agent/core/cargador.py", "Agent/core/proveedores/__init__.py",
+    "Agent/core/card_schema.py", "Agent/core/cargador.py", "Agent/core/modo_juego.py", "Agent/core/proveedores/__init__.py",
     "Agent/ui/dialogs.py", "Agent/ui/pack_thread.py",
     "eval_runner.py", "slack_bot.py", "cargador_nocturno.py", "eval_cards.py", "iniciar_bot.bat", "README.md", "LICENSE", "requirements.txt",
     "Agent/ui/__init__.py", "Agent/ui/ui_chat.py", "Agent/ui/ai_worker.py",

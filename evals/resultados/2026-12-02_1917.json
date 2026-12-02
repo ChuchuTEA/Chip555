@@ -1,0 +1,311 @@
+{
+  "fecha": "2026-12-02T19:13:48",
+  "llm_mode": "local",
+  "modos": {
+    "vision": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 27.6,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "ATmega328P": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 0.21428571428571427
+        },
+        "detalle": [
+          "pin 1: esperado PC6/RESET, generado PD2",
+          "pin 2: esperado PD0, generado PD1",
+          "pin 3: esperado PD1, generado GND",
+          "pin 4: esperado PD2, generado VCC",
+          "pin 5: esperado PD3, generado GND",
+          "pin 6: esperado PD4, generado VCC",
+          "pin 7: esperado VCC, generado PB6",
+          "pin 8: esperado GND, generado PB7",
+          "pin 9: esperado PB6, generado PD5",
+          "pin 10: esperado PB7, generado PD6",
+          "pin 11: esperado PD5, generado PD7",
+          "pin 12: esperado PD6, generado PB0",
+          "pin 13: esperado PD7, generado PB1",
+          "pin 14: esperado PB0, generado PB2",
+          "pin 15: esperado PB1, generado PB3",
+          "pin 16: esperado PB2, generado PB4",
+          "pin 17: esperado PB3, generado PB5",
+          "pin 18: esperado PB4, generado AVCC",
+          "pin 19: esperado PB5, generado ADC6",
+          "pin 20: esperado AVCC, generado AREF",
+          "pin 21: esperado AREF, generado GND",
+          "pin 22: esperado GND, generado ADC7"
+        ],
+        "puntaje": 60.7,
+        "segundos": 45.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "ATmega328P",
+          "manufacturer": "Atmel (Microchip)",
+          "category": "Microcontroller",
+          "packages": [
+            "32A",
+            "32CC1",
+            "28M1",
+            "32M1-A",
+            "28P3"
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "Atmel-8271IS-AVR- ATmega-Datasheet_10/2014",
+            "url": "https://datasheet.lcsc.com/datasheet/pdf/d9e30ea629a043868e6b4013ce2d732a.pdf?productCode=C33901",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {
+            "vcc_max_v": null
+          },
+          "operating_conditions": {
+            "vcc_min_v": 1.8,
+            "vcc_max_v": 5.5
+          },
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": true,
+            "uart": true
+          },
+          "decoupling_and_layout": [
+            "Decouple VCC and GND pins close to the chip.",
+            "For QFN/MLF packages (28M1, 32M1-A), solder the bottom pad to ground."
+          ],
+          "pinout": [
+            {
+              "pin": 1,
+              "name": "PD2",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 2,
+              "name": "PD1",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 3,
+              "name": "GND",
+              "type": "Ground",
+              "desc": ""
+            },
+            {
+              "pin": 4,
+              "name": "VCC",
+              "type": "Power",
+              "desc": ""
+            },
+            {
+              "pin": 5,
+              "name": "GND",
+              "type": "Ground",
+              "desc": ""
+            },
+            {
+              "pin": 6,
+              "name": "VCC",
+              "type": "Power",
+              "desc": ""
+            },
+            {
+              "pin": 7,
+              "name": "PB6",
+              "type": "Digital I/O / XTAL1",
+              "desc": ""
+            },
+            {
+              "pin": 8,
+              "name": "PB7",
+              "type": "Digital I/O / XTAL2",
+              "desc": ""
+            },
+            {
+              "pin": 9,
+              "name": "PD5",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 10,
+              "name": "PD6",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 11,
+              "name": "PD7",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 12,
+              "name": "PB0",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 13,
+              "name": "PB1",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 14,
+              "name": "PB2",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 15,
+              "name": "PB3",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 16,
+              "name": "PB4",
+              "type": "Digital I/O",
+              "desc": ""
+            },
+            {
+              "pin": 17,
+              "name": "PB5",
+              "type": "Digital I/O / SCK",
+              "desc": ""
+            },
+            {
+              "pin": 18,
+              "name": "AVCC",
+              "type": "Analog Power",
+              "desc": ""
+            },
+            {
+              "pin": 19,
+              "name": "ADC6",
+              "type": "Analog Input",
+              "desc": ""
+            },
+            {
+              "pin": 20,
+              "name": "AREF",
+              "type": "Analog Reference",
+              "desc": ""
+            },
+            {
+              "pin": 21,
+              "name": "GND",
+              "type": "Ground",
+              "desc": ""
+            },
+            {
+              "pin": 22,
+              "name": "ADC7",
+              "type": "Analog Input",
+              "desc": ""
+            },
+            {
+              "pin": 23,
+              "name": "PC0",
+              "type": "Digital I/O / ADC",
+              "desc": ""
+            },
+            {
+              "pin": 24,
+              "name": "PC1",
+              "type": "Digital I/O / ADC",
+              "desc": ""
+            },
+            {
+              "pin": 25,
+              "name": "PC2",
+              "type": "Digital I/O / ADC",
+              "desc": ""
+            },
+            {
+              "pin": 26,
+              "name": "PC3",
+              "type": "Digital I/O / ADC",
+              "desc": ""
+            },
+            {
+              "pin": 27,
+              "name": "PC4",
+              "type": "Digital I/O / ADC",
+              "desc": ""
+            },
+            {
+              "pin": 28,
+              "name": "PC5",
+              "type": "Digital I/O / ADC",
+              "desc": ""
+            }
+          ],
+          "common_pitfalls": [
+            "Ensure VCC and AVCC are connected to the correct voltage rails.",
+            "Do not connect GND pins to VCC or AVCC by mistake.",
+            "For QFN/MLF packages, ensure the bottom pad is soldered to ground."
+          ]
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"ATmega328P\",\n  \"manufacturer\": \"Atmel (Microchip)\",\n  \"category\": \"Microcontroller\",\n  \"packages\": [\n    \"32A\",\n    \"32CC1\",\n    \"28M1\",\n    \"32M1-A\",\n    \"28P3\"\n  ],\n  \"verified\": false,\n  \"source\": {\n    \"datasheet_rev\": \"Atmel-8271IS-AVR- ATmega-Datasheet_10/2014\",\n    \"url\": \"https://datasheet.lcsc.com/datasheet/pdf/d9e30ea629a043868e6b4013ce2d732a.pdf?productCode=C33901\"\n  },\n  \"abs_max_ratings\": {\n    \"vcc_max_v\": null\n  },\n  \"operating_conditions\": {\n    \"vcc_min_v\": 1.8,\n    \"vcc_max_v\": 5.5\n  },\n  \"interfaces\": {\n    \"i2c_addresses\": [],\n    \"spi\": true,\n    \"uart\": true\n  },\n  \"decoupling_and_layout\": [\n    \"Decouple VCC and GND pins close to the chip.\",\n    \"For QFN/MLF packages (28M1, 32M1-A), solder the bottom pad to ground.\"\n  ],\n  \"pinout\": [\n    { \"pin\": 1, \"name\": \"PD2\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 2, \"name\": \"PD1\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 3, \"name\": \"GND\", \"type\": \"Ground\", \"desc\": \"\" },\n    { \"pin\": 4, \"name\": \"VCC\", \"type\": \"Power\", \"desc\": \"\" },\n    { \"pin\": 5, \"name\": \"GND\", \"type\": \"Ground\", \"desc\": \"\" },\n    { \"pin\": 6, \"name\": \"VCC\", \"type\": \"Power\", \"desc\": \"\" },\n    { \"pin\": 7, \"name\": \"PB6\", \"type\": \"Digital I/O / XTAL1\", \"desc\": \"\" },\n    { \"pin\": 8, \"name\": \"PB7\", \"type\": \"Digital I/O / XTAL2\", \"desc\": \"\" },\n    { \"pin\": 9, \"name\": \"PD5\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 10, \"name\": \"PD6\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 11, \"name\": \"PD7\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 12, \"name\": \"PB0\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 13, \"name\": \"PB1\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 14, \"name\": \"PB2\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 15, \"name\": \"PB3\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 16, \"name\": \"PB4\", \"type\": \"Digital I/O\", \"desc\": \"\" },\n    { \"pin\": 17, \"name\": \"PB5\", \"type\": \"Digital I/O / SCK\", \"desc\": \"\" },\n    { \"pin\": 18, \"name\": \"AVCC\", \"type\": \"Analog Power\", \"desc\": \"\" },\n    { \"pin\": 19, \"name\": \"ADC6\", \"type\": \"Analog Input\", \"desc\": \"\" },\n    { \"pin\": 20, \"name\": \"AREF\", \"type\": \"Analog Reference\", \"desc\": \"\" },\n    { \"pin\": 21, \"name\": \"GND\", \"type\": \"Ground\", \"desc\": \"\" },\n    { \"pin\": 22, \"name\": \"ADC7\", \"type\": \"Analog Input\", \"desc\": \"\" },\n    { \"pin\": 23, \"name\": \"PC0\", \"type\": \"Digital I/O / ADC\", \"desc\": \"\" },\n    { \"pin\": 24, \"name\": \"PC1\", \"type\": \"Digital I/O / ADC\", \"desc\": \"\" },\n    { \"pin\": 25, \"name\": \"PC2\", \"type\": \"Digital I/O / ADC\", \"desc\": \"\" },\n    { \"pin\": 26, \"name\": \"PC3\", \"type\": \"Digital I/O / ADC\", \"desc\": \"\" },\n    { \"pin\": 27, \"name\": \"PC4\", \"type\": \"Digital I/O / ADC\", \"desc\": \"\" },\n    { \"pin\": 28, \"name\": \"PC5\", \"type\": \"Digital I/O / ADC\", \"desc\": \"\" }\n  ],\n  \"common_pitfalls\": [\n    \"Ensure VCC and AVCC are connected to the correct voltage rails.\",\n    \"Do not connect GND pins to VCC or AVCC by mistake.\",\n    \"For QFN/MLF packages, ensure the bottom pad is soldered to ground.\"\n  ]\n}\n```"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 42.4,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 33.4,
+        "backend": "ollama:qwen3.5:9b (+voltajes de tabla)",
+        "extractor_usado": "vision"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 26.8,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 27.9,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 93.5
+    }
+  }
+}

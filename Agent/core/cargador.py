@@ -20,7 +20,8 @@ from core.card_index import existe_parte, indexar_archivo
 from core.card_schema import VACIA, nombre_seguro, validar
 from core.chip_cards import CARD_EXTRACT_PROMPT, CARDS_DIR
 from core.config import SYSTEM_PROMPT
-from core.llm import LLMError, chat
+from core.llm import LLMError, chat, modo_actual
+from core.modo_juego import esperar_si_hay_juego
 from core.proveedores import Candidato, Proveedor, ProveedorError
 from core.proveedores.base import USER_AGENT
 
@@ -684,6 +685,8 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             break
         if hasta and time.time() > hasta:
             log("⏱  tiempo agotado, retoma en la próxima corrida")
+            break
+        if modo_actual() != "cloud" and not esperar_si_hay_juego(log, hasta):
             break
         excluir = ",".join("?" * len(falladas_en_esta_corrida))
         fila = con.execute(f"""SELECT * FROM cola WHERE (estado='pendiente' OR (estado='fallo' AND intentos<?))
