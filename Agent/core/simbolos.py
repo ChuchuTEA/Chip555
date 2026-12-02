@@ -53,7 +53,8 @@ def _pines_de(nodo, pines):
 def leer_kicad_sym(ruta: Path) -> dict[str, Simbolo]:
     arbol = _sexpr(Path(ruta).read_text(encoding="utf-8", errors="replace"))
     raiz = arbol[0] if arbol and isinstance(arbol[0], list) else arbol
-    lib = Path(ruta).stem
+    ruta = Path(ruta)
+    lib = ruta.parent.stem if ruta.parent.suffix == ".kicad_symdir" else ruta.stem  # KiCad 10: 1 archivo por símbolo
     out = {}
     for nodo in raiz:
         if not (isinstance(nodo, list) and nodo[:1] == ["symbol"] and len(nodo) > 1):
@@ -142,7 +143,7 @@ def carpetas_oficiales() -> list[Path]:
 
     def con_simbolos(p):
         try:
-            return p.is_dir() and any(p.glob("*.kicad_sym"))
+            return p.is_dir() and (any(p.glob("*.kicad_sym")) or any(p.glob("*.kicad_symdir")))
         except OSError:
             return False
     vistas, ok = set(), []
@@ -181,6 +182,7 @@ class Indice:
         archivos = []
         for c in carpetas if carpetas is not None else carpetas_oficiales():
             archivos += sorted(Path(c).glob("*.kicad_sym")) + sorted(Path(c).glob("*.lib"))
+            archivos += sorted(Path(c).glob("*.kicad_symdir"))  # KiCad 10: la librería es una carpeta
         return cls(archivos)
 
     def __len__(self):
@@ -192,6 +194,11 @@ class Indice:
             return
         self._candidatos = []
         for a in self.archivos:
+            if a.suffix == ".kicad_symdir":  # el nombre del archivo es el del símbolo: no hace falta abrirlo
+                for f in a.glob("*.kicad_sym"):
+                    if len(f.stem) >= 4:
+                        self._candidatos.append((f.stem, _patron(f.stem), f))
+                continue
             try:
                 texto = a.read_text(encoding="utf-8", errors="replace")
             except OSError:
@@ -212,7 +219,12 @@ class Indice:
                 self._parseados[archivo] = leer_libreria(archivo)
             except Exception:
                 self._parseados[archivo] = {}
-        return self._parseados[archivo].get(nombre)
+        s = self._parseados[archivo].get(nombre)
+        if s and s.extends and not s.pines and archivo.parent.suffix == ".kicad_symdir":
+            padre = self._simbolo(archivo.parent / f"{s.extends}.kicad_sym", s.extends)  # el padre es otro archivo
+            if padre:
+                s.pines = padre.pines
+        return s
 
     def buscar(self, mpn: str) -> Simbolo | None:
         """El símbolo cuyo nombre (con x como comodín) es el prefijo más largo del número de parte."""

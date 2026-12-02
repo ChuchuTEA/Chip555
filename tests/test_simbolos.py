@@ -139,3 +139,21 @@ def test_packs_no_redistribuyen_pinouts_de_kicad_y_la_revision_los_completa(proy
     hallazgos, usadas = kicad.revisar(kicad.leer_netlist(tmp_path / "n.xml"), libs)
     assert usadas["U1"] == "STM32F103C8T6 (revisada)"
     assert any(h.ref == "U1" and "máximo absoluto" in h.mensaje and h.nivel == "CONFIRMADO" for h in hallazgos)
+
+
+def test_kicad_10_librerias_como_carpetas(tmp_path):
+    """KiCad 10 guarda cada librería como carpeta .kicad_symdir, un archivo por símbolo (y extends entre archivos)."""
+    d = tmp_path / "Transistor_FET.kicad_symdir"
+    d.mkdir()
+    (d / "AO3400A.kicad_sym").write_text('''(kicad_symbol_lib (version 20250114)
+  (symbol "AO3400A" (property "Reference" "Q") (symbol "AO3400A_1_1"
+    (pin input line (at 0 0 0) (length 2) (name "G") (number "1"))
+    (pin passive line (at 0 0 0) (length 2) (name "S") (number "2"))
+    (pin passive line (at 0 0 0) (length 2) (name "D") (number "3")))))''', encoding="utf-8")
+    (d / "AO3402.kicad_sym").write_text('''(kicad_symbol_lib (version 20250114)
+  (symbol "AO3402" (extends "AO3400A") (property "Reference" "Q")))''', encoding="utf-8")
+    ind = Indice.oficial([tmp_path])
+    assert len(ind) == 2
+    s = ind.buscar("AO3400A")
+    assert s.libreria == "Transistor_FET" and s.pines["1"] == ("G", "input")
+    assert ind.buscar("AO3402").pines["3"][0] == "D"
