@@ -265,10 +265,20 @@ def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None) -> t
         paginas = _paginas_pypdf(pdf)
     if not any(t.strip() for t in paginas):
         raise Descartar("PDF sin texto extraíble (escaneado)")
-    ranking = sorted(((_puntuar(i, t), i, t) for i, t in enumerate(paginas)), key=lambda x: (-x[0], x[1]))
+    # 1) Páginas obligatorias: la mejor para cada sección crítica (sin estas la card sale mal)
+    obligatorias = []
+    for claves in (CLAVES_PINOUT, ("absolute maximum",), ("recommended operating", "operating conditions")):
+        candidatas = [(sum(paginas[i].lower().count(k) for k in claves), -i, i) for i in range(len(paginas))]
+        mejor = max(candidatas)
+        if mejor[0] > 0 and mejor[2] not in obligatorias:
+            obligatorias.append(mejor[2])
+    # 2) El resto por puntaje, hasta llenar el presupuesto
+    ranking = [i for _, i, _ in sorted(((_puntuar(i, t), i, t) for i, t in enumerate(paginas)),
+                                        key=lambda x: (-x[0], x[1]))]
     elegidas, total = [], 0
-    for _, i, txt in ranking:
-        if total + len(txt) > max_chars:
+    for i in obligatorias + [i for i in ranking if i not in obligatorias]:
+        txt = paginas[i]
+        if total + len(txt) > max_chars and i not in obligatorias:
             continue
         elegidas.append((i, txt))
         total += len(txt)

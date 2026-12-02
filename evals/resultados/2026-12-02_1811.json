@@ -1,0 +1,158 @@
+{
+  "fecha": "2026-12-02T18:08:52",
+  "llm_mode": "local",
+  "modos": {
+    "vision": {
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 23.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 38.9,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 0.0
+        },
+        "detalle": [
+          "operating_conditions.vcc_min_v: esperado 4.5, generado None",
+          "operating_conditions.vcc_max_v: esperado 16.0, generado 18",
+          "abs_max_ratings.vcc_max_v: esperado 18.0, generado None"
+        ],
+        "puntaje": 66.7,
+        "segundos": 30.2,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "LM555",
+          "manufacturer": "Texas Instruments",
+          "category": "Timer IC",
+          "packages": [
+            "SOIC (8)",
+            "PDIP (8)",
+            "VSSOP (8)"
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "SNAS548D – FEBRUARY 2000–REVISED JANUARY 2015",
+            "url": "https://www.ti.com/lit/ds/symlink/lm555.pdf",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {
+            "vcc_max_v": null
+          },
+          "operating_conditions": {
+            "vcc_min_v": null,
+            "vcc_max_v": 18
+          },
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": false,
+            "uart": false
+          },
+          "decoupling_and_layout": [
+            "Pin 4 (Reset) should be connected to VCC if not used for reset purposes to avoid false triggering.",
+            "Pin 7 is an open-collector output; external pull-up resistor required."
+          ],
+          "pinout": [
+            {
+              "pin": 1,
+              "name": "GND",
+              "type": "I/O",
+              "desc": "Ground reference voltage"
+            },
+            {
+              "pin": 2,
+              "name": "Trigger",
+              "type": "I",
+              "desc": "Responsible for transition of the flip-flop from set to reset."
+            },
+            {
+              "pin": 3,
+              "name": "Output",
+              "type": "O",
+              "desc": "Output driven waveform"
+            },
+            {
+              "pin": 4,
+              "name": "Reset",
+              "type": "I",
+              "desc": "Negative pulse applied to this pin to disable or reset the timer."
+            },
+            {
+              "pin": 5,
+              "name": "Control Voltage",
+              "type": "I",
+              "desc": "Controls the threshold and trigger levels. It determines the pulse width of the output waveform."
+            },
+            {
+              "pin": 6,
+              "name": "Threshold",
+              "type": "I",
+              "desc": "Compares the voltage applied to the terminal with a reference voltage of 2/3 Vcc."
+            },
+            {
+              "pin": 7,
+              "name": "Discharge",
+              "type": "I",
+              "desc": "Open collector output which discharges a capacitor between intervals (in phase with output)."
+            },
+            {
+              "pin": 8,
+              "name": "V+",
+              "type": "I",
+              "desc": "Supply voltage with respect to GND"
+            }
+          ],
+          "common_pitfalls": [
+            "Pin 7 is open collector; requires external pull-up resistor.",
+            "Pin 4 must be tied to VCC if unused to prevent false triggering."
+          ]
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"LM555\",\n  \"manufacturer\": \"Texas Instruments\",\n  \"category\": \"Timer IC\",\n  \"packages\": [\n    \"SOIC (8)\",\n    \"PDIP (8)\",\n    \"VSSOP (8)\"\n  ],\n  \"verified\": false,\n  \"source\": {\n    \"datasheet_rev\": \"SNAS548D – FEBRUARY 2000–REVISED JANUARY 2015\",\n    \"url\": \"https://www.ti.com/lit/ds/symlink/lm555.pdf\"\n  },\n  \"abs_max_ratings\": {\n    \"vcc_max_v\": null\n  },\n  \"operating_conditions\": {\n    \"vcc_min_v\": null,\n    \"vcc_max_v\": 18\n  },\n  \"interfaces\": {\n    \"i2c_addresses\": [],\n    \"spi\": false,\n    \"uart\": false\n  },\n  \"decoupling_and_layout\": [\n    \"Pin 4 (Reset) should be connected to VCC if not used for reset purposes to avoid false triggering.\",\n    \"Pin 7 is an open-collector output; external pull-up resistor required.\"\n  ],\n  \"pinout\": [\n    {\n      \"pin\": 1,\n      \"name\": \"GND\",\n      \"type\": \"I/O\",\n      \"desc\": \"Ground reference voltage\"\n    },\n    {\n      \"pin\": 2,\n      \"name\": \"Trigger\",\n      \"type\": \"I\",\n      \"desc\": \"Responsible for transition of the flip-flop from set to reset.\"\n    },\n    {\n      \"pin\": 3,\n      \"name\": \"Output\",\n      \"type\": \"O\",\n      \"desc\": \"Output driven waveform\"\n    },\n    {\n      \"pin\": 4,\n      \"name\": \"Reset\",\n      \"type\": \"I\",\n      \"desc\": \"Negative pulse applied to this pin to disable or reset the timer.\"\n    },\n    {\n      \"pin\": 5,\n      \"name\": \"Control Voltage\",\n      \"type\": \"I\",\n      \"desc\": \"Controls the threshold and trigger levels. It determines the pulse width of the output waveform.\"\n    },\n    {\n      \"pin\": 6,\n      \"name\": \"Threshold\",\n      \"type\": \"I\",\n      \"desc\": \"Compares the voltage applied to the terminal with a reference voltage of 2/3 Vcc.\"\n    },\n    {\n      \"pin\": 7,\n      \"name\": \"Discharge\",\n      \"type\": \"I\",\n      \"desc\": \"Open collector output which discharges a capacitor between intervals (in phase with output).\"\n    },\n    {\n      \"pin\": 8,\n      \"name\": \"V+\",\n      \"type\": \"I\",\n      \"desc\": \"Supply voltage with respect to GND\"\n    }\n  ],\n  \"common_pitfalls\": [\n    \"Pin 7 is open collector; requires external pull-up resistor.\",\n    \"Pin 4 must be tied to VCC if unused to prevent false triggering.\"\n  ]\n}\n```"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 26.0,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 28.0,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 93.3
+    }
+  }
+}
