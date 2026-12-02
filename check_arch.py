@@ -20,7 +20,7 @@ ESTRUCTURA = [
     "Agent/core/llm.py", "Agent/core/card_index.py", "Agent/core/env.py",
     "Agent/core/card_schema.py", "Agent/core/cargador.py", "Agent/core/modo_juego.py", "Agent/core/formato_slack.py", "Agent/core/kicad.py", "Agent/core/pines.py", "Agent/core/proveedores/__init__.py",
     "Agent/ui/dialogs.py", "Agent/ui/pack_thread.py",
-    "eval_runner.py", "slack_bot.py", "cargador_nocturno.py", "eval_cards.py", "iniciar_bot.bat", "README.md", "LICENSE", "requirements.txt",
+    "eval_runner.py", "slack_bot.py", "cargador_nocturno.py", "eval_cards.py", "iniciar_bot.bat", "verificar.bat", "README.md", "LICENSE", "requirements.txt",
     "Agent/ui/__init__.py", "Agent/ui/ui_chat.py", "Agent/ui/ai_worker.py",
     "Agent/ui/mascot.py", "Agent/ui/animations.py",
 ]
