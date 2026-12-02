@@ -1,0 +1,53 @@
+import subprocess
+import sys
+
+import pytest
+
+from conftest import RAIZ
+
+
+def test_check_arch_en_verde():
+    r = subprocess.run([sys.executable, str(RAIZ / "check_arch.py")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_core_no_importa_qt():
+    for mod in ("core.config", "core.prompt", "core.cargador", "core.card_index", "core.llm", "core.packs"):
+        __import__(mod)
+    assert "PyQt6" not in sys.modules
+
+
+@pytest.mark.parametrize("ref,gen,igual", [
+    ("IN1-", "1IN-", True), ("OUT1", "1OUT", True), ("TRIG", "TRIGGER", True), ("GND/ADJ", "Ground", True),
+    ("VCC", "+VCC", True), ("V+", "VCC", True), ("INPUT", "VIN", True), ("PD3", "(PCINT19/OC2B/INT1) PD3", True),
+    ("PC6/RESET", "PC6 (RESET/PCINT14)", True),
+    ("VCC", "GND", False), ("IN1+", "IN1-", False), ("OUT1", "OUT2", False), ("VCC", "AVCC", False), ("PB5", "PB4", False),
+])
+def test_eval_pines_equivalentes(ref, gen, igual):
+    import eval_cards
+    assert eval_cards.mismo_nombre(ref, gen) is igual
+
+
+def test_eval_compara_contra_el_encapsulado_correcto():
+    import eval_cards
+    ref = {"pinout": [{"pin": i, "name": f"Q{i}"} for i in range(1, 33)],
+           "pinout_otros_encapsulados": {"DIP-28": [{"pin": i, "name": f"D{i}"} for i in range(1, 29)]}}
+    gen_dip = {"pinout": [{"pin": i, "name": f"D{i}"} for i in range(1, 29)]}
+    assert eval_cards.comparar(ref, gen_dip)["puntaje"] == 100.0
+
+
+def test_modo_juego(monkeypatch):
+    from core import modo_juego
+    abiertos = [{"cs2.exe"}, {"cs2.exe"}, set()]
+    monkeypatch.setattr(modo_juego, "procesos_abiertos", lambda: abiertos.pop(0) if abiertos else set())
+    monkeypatch.setattr(modo_juego, "liberar_gpu", lambda *a: None)
+    monkeypatch.setattr(modo_juego.time, "sleep", lambda s: None)
+    mensajes = []
+    assert modo_juego.esperar_si_hay_juego(mensajes.append) is True
+    assert "cs2.exe" in mensajes[0]
+
+
+def test_formato_slack():
+    from core.formato_slack import md_a_slack
+    salida = md_a_slack("### **Título**\n**negrita**\n---\n| A | B |\n|---|---|\n| 1 | 2 |")
+    assert "*Título*" in salida and "*negrita*" in salida and "```" in salida and "|" not in salida

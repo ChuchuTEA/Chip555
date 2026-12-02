@@ -1,5 +1,7 @@
 # CHIP-555
 
+![tests](https://github.com/ChuchuTEA/Chip555/actions/workflows/tests.yml/badge.svg)
+
 **Agente de IA para hardware que no inventa datos.** Responde preguntas de electrónica, revisa esquemáticos y capturas de PCB citando *Chip Cards*: fichas JSON verificables extraídas de datasheets reales. Si no tiene el dato, lo dice (`NO_DATOS`) en vez de adivinar un pin.
 
 Corre **100 % local** (Ollama, sin internet ni costo) o en la nube (Gemini), y vive en tu escritorio y en Slack como **Benny-HW**.
@@ -47,6 +49,7 @@ python slack_bot.py               # Benny-HW en Slack (ver slack_manifest.json)
 | Comando | Para qué |
 |---|---|
 | `python check_arch.py` | Valida arquitectura y todas las Chip Cards |
+| `python -m pytest tests` | 64 tests sin red ni GPU (también corren solos en GitHub en cada push, Windows y Linux) |
 | `python eval_runner.py` | Eval de comportamiento: pinout, alertas, trampas de alucinación |
 | `python eval_cards.py --extractor todos` | Eval de extracción: regenera cards de referencia y compara pin por pin |
 | `python cargador_nocturno.py --estado` | Distribuidores activos y estado de la cola |

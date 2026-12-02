@@ -11,7 +11,8 @@ Mapa del proyecto para humanos y agentes de IA (locales o en la nube). **Leer an
 - Los datos (`datasheets/`, `chip_cards/`, `skills/`, `config.json`, `bom.csv`) viven en la **raíz**, nunca dentro de `Agent/`.
   Las rutas salen de `core/config.py` (`BASE_DIR`) y `core/chip_cards.py` (`CARDS_DIR`), las dos con `parents[2]`.
 - Ningún `.py` suelto fuera de `Agent/main.py`, `Agent/core/` y `Agent/ui/` (salvo `check_arch.py` y `eval_runner.py`).
-- Antes de cerrar cualquier cambio, correr `python check_arch.py`.
+- Antes de cerrar cualquier cambio, correr `python check_arch.py` y `python -m pytest tests`.
+- Todo arreglo de un bug viene con su test en `tests/` (así no vuelve).
 
 ## Árbol
 ```
