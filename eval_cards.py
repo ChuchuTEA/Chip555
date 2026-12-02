@@ -107,6 +107,18 @@ def comparar(ref: dict, gen: dict) -> dict:
     return res
 
 
+def _con_respaldo(urls: list[str], mpn: str, log):
+    """Primero los links de la referencia; si fallan todos, lo que traigan los distribuidores activos."""
+    yield from urls
+    for p in activos():
+        try:
+            for c in p.buscar(mpn, 10):
+                if c.datasheet_url and _n(c.mpn).startswith(_n(mpn)):
+                    yield c.datasheet_url
+        except Exception as e:
+            log(f"   ({p.nombre}: {e})")
+
+
 def conseguir_pdf(ref: dict, log) -> tuple[bytes, str]:
     mpn = ref["part_number"]
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -126,7 +138,11 @@ def conseguir_pdf(ref: dict, log) -> tuple[bytes, str]:
             if urls:
                 break
     ultimo = "sin URL de datasheet (poné source.url en el golden o activá un proveedor)"
-    for url in urls[:4]:
+    intentados = set()
+    for url in _con_respaldo(urls, mpn, log):
+        if url in intentados or len(intentados) >= 6:
+            continue
+        intentados.add(url)
         try:
             if url.startswith("lcsc:"):
                 from core.proveedores.lcsc import resolver
@@ -174,7 +190,9 @@ def main():
                 r = comparar(ref, gen)
             except (LLMError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as e:
                 print(f"  ✗ {mpn:10} ERROR {str(e)[:120]}")
-                salida["modos"][modo][mpn] = {"error": str(e)[:300]}
+                salida["modos"][modo][mpn] = {"error": str(e)[:300],
+                                              "respuesta_cruda": cargador.ULTIMA_RESPUESTA[-8000:]}
+                cargador.ULTIMA_RESPUESTA = ""
                 if isinstance(e, LLMError):
                     print("  ✗ el modelo no responde: corto acá")
                     break

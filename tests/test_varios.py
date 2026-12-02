@@ -20,8 +20,8 @@ def test_core_no_importa_qt():
 @pytest.mark.parametrize("ref,gen,igual", [
     ("IN1-", "1IN-", True), ("OUT1", "1OUT", True), ("TRIG", "TRIGGER", True), ("GND/ADJ", "Ground", True),
     ("VCC", "+VCC", True), ("V+", "VCC", True), ("INPUT", "VIN", True), ("PD3", "(PCINT19/OC2B/INT1) PD3", True),
-    ("PC6/RESET", "PC6 (RESET/PCINT14)", True),
-    ("VCC", "GND", False), ("IN1+", "IN1-", False), ("OUT1", "OUT2", False), ("VCC", "AVCC", False), ("PB5", "PB4", False),
+    ("PC6/RESET", "PC6 (RESET/PCINT14)", True), ("G", "Gate", True), ("D", "Drain", True), ("K", "Cathode", True),
+    ("VCC", "GND", False), ("IN1+", "IN1-", False), ("OUT1", "OUT2", False), ("VCC", "AVCC", False), ("PB5", "PB4", False), ("G", "Drain", False),
 ])
 def test_eval_pines_equivalentes(ref, gen, igual):
     import eval_cards

@@ -1,0 +1,294 @@
+{
+  "fecha": "2026-12-02T19:43:25",
+  "llm_mode": "local",
+  "modos": {
+    "vision": {
+      "2N7002": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 0.0
+        },
+        "detalle": [
+          "pin 1: esperado G, generado Gate",
+          "pin 2: esperado S, generado Source",
+          "pin 3: esperado D, generado Drain"
+        ],
+        "puntaje": 50.0,
+        "segundos": 32.0,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "2N7002",
+          "manufacturer": "onsemi",
+          "category": "Small Signal MOSFET, N-Channel",
+          "packages": [
+            "SOT-23"
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "Rev. 8",
+            "url": "https://www.onsemi.com/pdf/datasheet/2n7002e-d.pdf",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {
+            "vcc_max_v": null
+          },
+          "operating_conditions": {
+            "vcc_min_v": null,
+            "vcc_max_v": null
+          },
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": false,
+            "uart": false
+          },
+          "decoupling_and_layout": [
+            "Place a decoupling capacitor (e.g., 100nF) close to the Drain and Source pins for high-frequency stability.",
+            "Ensure the Gate pin has a pull-down resistor (typically 10k-100k Ohms) to prevent floating state during power-up."
+          ],
+          "pinout": [
+            {
+              "pin": 1,
+              "name": "Gate",
+              "type": "Input",
+              "desc": "Control terminal for MOSFET switching"
+            },
+            {
+              "pin": 2,
+              "name": "Source",
+              "type": "Output/Return",
+              "desc": "Common terminal and body diode cathode"
+            },
+            {
+              "pin": 3,
+              "name": "Drain",
+              "type": "Input/Output",
+              "desc": "Main current path terminal"
+            }
+          ],
+          "common_pitfalls": [
+            "Do not exceed VGS of ±20V to prevent gate oxide breakdown.",
+            "Ensure the Drain-Source voltage does not exceed 60V (VDSS).",
+            "The device is a low-side switch; do not use as a high-side switch without a bootstrap circuit or charge pump."
+          ]
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"2N7002\",\n  \"manufacturer\": \"onsemi\",\n  \"category\": \"Small Signal MOSFET, N-Channel\",\n  \"packages\": [\n    \"SOT-23\"\n  ],\n  \"verified\": false,\n  \"source\": {\n    \"datasheet_rev\": \"Rev. 8\",\n    \"url\": \"https://www.onsemi.com/pdf/datasheet/2n7002e-d.pdf\"\n  },\n  \"abs_max_ratings\": {\n    \"vcc_max_v\": null\n  },\n  \"operating_conditions\": {\n    \"vcc_min_v\": null,\n    \"vcc_max_v\": null\n  },\n  \"interfaces\": {\n    \"i2c_addresses\": [],\n    \"spi\": false,\n    \"uart\": false\n  },\n  \"decoupling_and_layout\": [\n    \"Place a decoupling capacitor (e.g., 100nF) close to the Drain and Source pins for high-frequency stability.\",\n    \"Ensure the Gate pin has a pull-down resistor (typically 10k-100k Ohms) to prevent floating state during power-up.\"\n  ],\n  \"pinout\": [\n    {\n      \"pin\": 1,\n      \"name\": \"Gate\",\n      \"type\": \"Input\",\n      \"desc\": \"Control terminal for MOSFET switching\"\n    },\n    {\n      \"pin\": 2,\n      \"name\": \"Source\",\n      \"type\": \"Output/Return\",\n      \"desc\": \"Common terminal and body diode cathode\"\n    },\n    {\n      \"pin\": 3,\n      \"name\": \"Drain\",\n      \"type\": \"Input/Output\",\n      \"desc\": \"Main current path terminal\"\n    }\n  ],\n  \"common_pitfalls\": [\n    \"Do not exceed VGS of ±20V to prevent gate oxide breakdown.\",\n    \"Ensure the Drain-Source voltage does not exceed 60V (VDSS).\",\n    \"The device is a low-side switch; do not use as a high-side switch without a bootstrap circuit or charge pump.\"\n  ]\n}\n```"
+      },
+      "AMS1117": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 21.4,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "ATmega328P": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 78.7,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "BMP280": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "i2c": 0.0
+        },
+        "detalle": [
+          "i2c: esperado ['0x76', '0x77'], generado []"
+        ],
+        "puntaje": 66.7,
+        "segundos": 34.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision",
+        "card_generada": {
+          "schema_version": "1.0",
+          "part_number": "BMP280",
+          "manufacturer": "Bosch Sensortec",
+          "category": "Barometric Pressure Sensor",
+          "packages": [
+            "LGA-8"
+          ],
+          "verified": false,
+          "source": {
+            "datasheet_rev": "Version_1.0_092012",
+            "url": "https://bluerobotics.com/wp-content/uploads/2022/05/BMP280-DATASHEET.pdf",
+            "proveedor": "eval",
+            "generado": "2026-12-02"
+          },
+          "abs_max_ratings": {
+            "vcc_max_v": null
+          },
+          "operating_conditions": {
+            "vcc_min_v": 1.71,
+            "vcc_max_v": 3.6
+          },
+          "interfaces": {
+            "i2c_addresses": [],
+            "spi": true,
+            "uart": false
+          },
+          "decoupling_and_layout": [
+            "Pin 1 and Pin 7 are GND",
+            "Pin 8 is VDD (Analog supply)",
+            "Pin 6 is VDDIO (Digital/Interface supply)"
+          ],
+          "pinout": [
+            {
+              "pin": 1,
+              "name": "GND",
+              "type": "Ground",
+              "desc": ""
+            },
+            {
+              "pin": 2,
+              "name": "CSB",
+              "type": "Chip Select",
+              "desc": ""
+            },
+            {
+              "pin": 3,
+              "name": "SDI",
+              "type": "Serial Data Input",
+              "desc": ""
+            },
+            {
+              "pin": 4,
+              "name": "SCK",
+              "type": "Serial Clock Input",
+              "desc": ""
+            },
+            {
+              "pin": 5,
+              "name": "SDO",
+              "type": "Serial Data Output",
+              "desc": ""
+            },
+            {
+              "pin": 6,
+              "name": "VDDIO",
+              "type": "Digital/Interface Supply",
+              "desc": ""
+            },
+            {
+              "pin": 7,
+              "name": "GND",
+              "type": "Ground",
+              "desc": ""
+            },
+            {
+              "pin": 8,
+              "name": "VDD",
+              "type": "Analog Supply",
+              "desc": ""
+            }
+          ],
+          "common_pitfalls": [
+            "Ensure VDDIO (Pin 6) is within 1.2V to 3.6V range.",
+            "Ensure VDD (Pin 8) is within 1.71V to 3.6V range.",
+            "Decoupling capacitors are required for stable operation on VDD and VDDIO pins."
+          ]
+        },
+        "respuesta_cruda": "```json\n{\n  \"schema_version\": \"1.0\",\n  \"part_number\": \"BMP280\",\n  \"manufacturer\": \"Bosch Sensortec\",\n  \"category\": \"Barometric Pressure Sensor\",\n  \"packages\": [\n    \"LGA-8\"\n  ],\n  \"verified\": false,\n  \"source\": {\n    \"datasheet_rev\": \"Version_1.0_092012\",\n    \"url\": \"https://bluerobotics.com/wp-content/uploads/2022/05/BMP280-DATASHEET.pdf\"\n  },\n  \"abs_max_ratings\": {\n    \"vcc_max_v\": null\n  },\n  \"operating_conditions\": {\n    \"vcc_min_v\": 1.71,\n    \"vcc_max_v\": 3.6\n  },\n  \"interfaces\": {\n    \"i2c_addresses\": [],\n    \"spi\": true,\n    \"uart\": false\n  },\n  \"decoupling_and_layout\": [\n    \"Pin 1 and Pin 7 are GND\",\n    \"Pin 8 is VDD (Analog supply)\",\n    \"Pin 6 is VDDIO (Digital/Interface supply)\"\n  ],\n  \"pinout\": [\n    {\n      \"pin\": 1,\n      \"name\": \"GND\",\n      \"type\": \"Ground\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 2,\n      \"name\": \"CSB\",\n      \"type\": \"Chip Select\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 3,\n      \"name\": \"SDI\",\n      \"type\": \"Serial Data Input\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 4,\n      \"name\": \"SCK\",\n      \"type\": \"Serial Clock Input\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 5,\n      \"name\": \"SDO\",\n      \"type\": \"Serial Data Output\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 6,\n      \"name\": \"VDDIO\",\n      \"type\": \"Digital/Interface Supply\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 7,\n      \"name\": \"GND\",\n      \"type\": \"Ground\",\n      \"desc\": \"\"\n    },\n    {\n      \"pin\": 8,\n      \"name\": \"VDD\",\n      \"type\": \"Analog Supply\",\n      \"desc\": \"\"\n    }\n  ],\n  \"common_pitfalls\": [\n    \"Ensure VDDIO (Pin 6) is within 1.2V to 3.6V range.\",\n    \"Ensure VDD (Pin 8) is within 1.71V to 3.6V range.\",\n    \"Decoupling capacitors are required for stable operation on VDD and VDDIO pins.\"\n  ]\n}\n```"
+      },
+      "DS18B20": {
+        "error": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf: The read operation timed out"
+      },
+      "INA219": {
+        "error": "Expecting ',' delimiter: line 23 column 8 (char 508)"
+      },
+      "LM317": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 29.3,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM358": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 40.0,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "LM555": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0,
+          "voltajes": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 30.7,
+        "backend": "ollama:qwen3.5:9b (+voltajes de tabla)",
+        "extractor_usado": "vision"
+      },
+      "LM7805": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 27.2,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "MAX485": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 90.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "MP1584": {
+        "error": "https://www.monolithicpower.com/pub/media/document/MP1584_r1.1.pdf: el link no devuelve un PDF (probablemente una página web)"
+      },
+      "SN74HC595": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 43.2,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "TP4056": {
+        "metricas": {
+          "cantidad_pines": 1.0,
+          "nombres_pines": 1.0
+        },
+        "detalle": [],
+        "puntaje": 100.0,
+        "segundos": 29.1,
+        "backend": "ollama:qwen3.5:9b",
+        "extractor_usado": "vision"
+      },
+      "_promedio": 92.4
+    }
+  }
+}

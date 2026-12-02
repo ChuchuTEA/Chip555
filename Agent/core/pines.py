@@ -18,6 +18,10 @@ SINONIMOS = [
     {"GND", "VSS", "GROUND", "COMMON", "COM", "AGND", "PGND", "V-"},
     {"VCC", "VDD", "V+", "VS", "SUPPLY", "VSUPPLY"},
     {"ADJ", "ADJUST"},
+    # discretos: el datasheet usa la letra y el modelo a veces escribe la palabra
+    {"G", "GATE"}, {"S", "SOURCE"}, {"D", "DRAIN"},
+    {"B", "BASE"}, {"C", "COLLECTOR"}, {"E", "EMITTER"},
+    {"A", "ANODE"}, {"K", "CATHODE"},
 ]
 
 
