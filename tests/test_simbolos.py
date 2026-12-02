@@ -105,7 +105,8 @@ def test_revision_con_librerias_oficiales(proyecto, libs, tmp_path):
     textos = [f"{h.nivel}|{h.ref}|{h.mensaje}" for h in hallazgos]
     assert any(t.startswith("PROBABLE|Q1|el símbolo Mio:NMOS no coincide") for t in textos)  # G y S cambiados
     assert any(t.startswith("INFO|U1|símbolo verificado") for t in textos)
-    assert any(t.startswith("CONFIRMADO|U1|[ALERTA] NRST sin conectar") for t in textos)  # sin card, pinout de KiCad
+    # sin card no se sabe si trae pull-up interno (el STM32 sí): se avisa, pero no como alerta confirmada
+    assert any(t.startswith("PROBABLE|U1|NRST sin conectar") for t in textos)
     assert "pinout de KiCad" in usadas["U1"]
     assert not any("D1" in t for t in textos)  # un LED no es un chip
 

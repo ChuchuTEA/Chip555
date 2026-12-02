@@ -1,0 +1,200 @@
+"""Reglas sin IA y sin Chip Cards: solo la netlist (y los tipos de pin del símbolo oficial de KiCad, si hay).
+
+Cada regla mira algo que en una placa real cuesta caro: un RESET flotante, un diodo al revés, un I2C sin
+pull-up, dos salidas peleándose, un pin de alimentación sin conectar. Si el chip tiene card, `kicad.revisar`
+hace además las reglas que necesitan datos del datasheet (máximos absolutos, pinout contra datasheet).
+"""
+import re
+
+from core.kicad import Hallazgo, Netlist, _es_chip, numero_de_parte, voltaje_de_red
+
+_CONTROL_DURO = re.compile(r"^(N?RESET|N?RST|RST_?N|MCLR|NMCLR|BOOT0?|NRESET)$")
+_CONTROL_BLANDO = re.compile(r"^(EN|ENABLE|CE|N?SHDN|SHUTDOWN|N?CS|CSB|NSS|PWDN|N?OE)$")  # muchos traen pull interno
+_ALIM = re.compile(r"^(\+?VCC\w*|VDD\w*|VIN|AVCC|AVDD|PVIN|VBAT|VIO|VS|V\+|VBUS)$")
+_NO_ES_ENTRADA = re.compile(r"(RF|OUT|_O$|ANT)")  # VCC_RF del GPS, VDD_OUT: alimentan a otro, no al chip
+_PROTECCION = re.compile(r"(?i)^(USBLC|TPD\d|PESD|ESD|SP0\d|TVS|SMAJ|SMBJ|PRTR)")
+_MASA = re.compile(r"^(GND\w*|AGND|PGND|DGND|VSS\w*|V-|EP|EPAD|PAD|THERMAL)$")
+_RED_MASA = re.compile(r"(?i)^(gnd|agnd|pgnd|dgnd|vss|0v|gnd_\w+)$")
+_I2C = re.compile(r"(?i)(^|[_\-])(i2c\d?_)?(sda|scl)\d?$")
+_SALIDA_REG = re.compile(r"^(VOUT|VO|OUT)$")
+_BIDIRECCIONAL = re.compile(r"(?i)(CA$|C-|PESD|ESD|USBLC|TPD\d|BIDIR|SMAJ.*CA|P6KE.*CA)")
+_TIPOS_SALIDA = {"output", "power_out"}
+
+
+def base(nombre: str) -> str:
+    """'~{RESET}' → 'RESET', 'SCLK/SCL' → 'SCLK', 'PA13 (SWDIO)' → 'PA13'."""
+    n = re.sub(r"[~{}]", "", nombre or "").strip()
+    n = re.split(r"[/(\s]", n, maxsplit=1)[0]
+    return n.upper()
+
+
+def _red_base(red: str) -> str:
+    return (red or "").split("/")[-1]
+
+
+def _flotante(red: str, nodos: list) -> bool:
+    return not red or red.lower().startswith("unconnected") or len(nodos) <= 1
+
+
+def _es_masa(red: str) -> bool:
+    return bool(_RED_MASA.match(_red_base(red)))
+
+
+def _positiva(red: str) -> bool:
+    v = voltaje_de_red(red)
+    return (v is not None and v > 0) or bool(re.search(r"(?i)(^|[_/+])(vbat|vin|vbus|vcc|vdd)", _red_base(red)))
+
+
+class _Pines:
+    """Nombre y tipo de cada pin: el tipo sale del símbolo oficial si se conoce (los símbolos caseros suelen
+    tener todo 'passive', y así el ERC de KiCad no ve nada)."""
+
+    def __init__(self, net: Netlist, oficial):
+        self.net, self.oficial = net, oficial
+        self._ofi = {}
+
+    def simbolo_oficial(self, ref):
+        if ref not in self._ofi:
+            c = self.net.componentes[ref]
+            parte = c["mpn"] or numero_de_parte(c["value"])
+            self._ofi[ref] = self.oficial.buscar(parte) if (self.oficial is not None and _es_chip(ref, c)) else None
+        return self._ofi[ref]
+
+    def tipo(self, ref, num) -> str:
+        o = self.simbolo_oficial(ref)
+        if o and num in o.pines and o.pines[num][1]:
+            return o.pines[num][1]
+        c = self.net.componentes.get(ref, {})
+        return (self.net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}).get(num, ("", ""))[1]
+
+
+def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> list[Hallazgo]:
+    """cubiertos: refs que ya revisó `kicad.revisar` con su card (no se repiten pines flotantes ni desacoplo)."""
+    cubiertos = cubiertos or set()
+    pines = _Pines(net, oficial)
+    h: list[Hallazgo] = []
+    chips = {r for r, c in net.componentes.items() if _es_chip(r, c)}
+    por_pin = {}
+    for red, nodos in net.redes.items():
+        for ref, num, _ in nodos:
+            por_pin[(ref, str(num))] = red
+
+    # ---- por pin, chips sin card ----
+    redes_sin_cap = {}
+    for ref in sorted(chips - cubiertos):
+        c = net.componentes[ref]
+        mios = net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}
+        o = pines.simbolo_oficial(ref)
+        nombres = dict(mios) or ({k: v for k, v in o.pines.items()} if o else {})
+        for num, (nombre, _) in sorted(nombres.items(), key=lambda x: (len(x[0]), x[0])):
+            b = base(nombre)
+            red = por_pin.get((ref, num), "")
+            nodos = net.redes.get(red, [])
+            tipo = pines.tipo(ref, num)
+            if tipo == "no_connect" or re.match(r"^(NC|DNC|N\.C\.)$", b):
+                continue
+            if _flotante(red, nodos):
+                if _CONTROL_DURO.match(b):  # muchos (STM32, u-blox) traen pull-up interno: sin card no se sabe
+                    h.append(Hallazgo("PROBABLE", ref, f"{nombre} sin conectar: si el chip no trae pull-up/pull-down "
+                                                       "interno, causa reinicios o que no arranque", num))
+                elif _CONTROL_BLANDO.match(b):
+                    h.append(Hallazgo("PROBABLE", ref, f"{nombre} sin conectar: revisá si el chip trae pull interno; "
+                                                       "si no, queda indefinido", num))
+                elif tipo == "power_in" or _ALIM.match(b) or (_MASA.match(b) and b not in ("EP", "EPAD", "PAD", "THERMAL")):
+                    h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] pin de alimentación {nombre} sin conectar", num))
+                elif b in ("EP", "EPAD", "PAD", "THERMAL"):
+                    h.append(Hallazgo("PROBABLE", ref, f"pad térmico {nombre} sin conectar (suele ir a masa)", num))
+                continue
+            es_entrada = tipo == "power_in" if (o and tipo) else (_ALIM.match(b) and not _NO_ES_ENTRADA.search(b))
+            proteccion = bool(_PROTECCION.match(c["mpn"] or numero_de_parte(c["value"])))
+            if es_entrada and not proteccion and not _MASA.match(b) and not any(r.startswith("C") for r, _, _ in nodos):
+                if not _es_masa(red):
+                    redes_sin_cap.setdefault(red, []).append(f"{ref}.{nombre}")
+            if ref.startswith("U") and _SALIDA_REG.match(b) and not any(r.startswith("C") for r, _, _ in nodos):
+                h.append(Hallazgo("PROBABLE", ref, f"salida {nombre} ({red}) sin capacitor: la mayoría de los "
+                                                   "reguladores necesita uno para ser estable", num))
+
+    for red, quienes in sorted(redes_sin_cap.items()):
+        ref, pin = quienes[0].split(".", 1)
+        h.append(Hallazgo("PROBABLE", ref, f"la red {red} alimenta {', '.join(quienes)} y no tiene ningún capacitor: "
+                                           "falta desacoplo", "", []))
+
+    # ---- por pin, todos los chips ----
+    for ref in sorted(chips):
+        c = net.componentes[ref]
+        for num, (nombre, _) in (net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}).items():
+            red = por_pin.get((ref, num), "")
+            if not red or red.lower().startswith("unconnected"):
+                continue
+            b = base(nombre)
+            if _MASA.match(b) and b not in ("EP", "EPAD", "PAD", "THERMAL") and _positiva(red) and not _es_masa(red):
+                h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de masa {nombre} está en {red}: cortocircuito "
+                                                     "de esa alimentación", num))
+            elif (_ALIM.match(b) or pines.tipo(ref, num) == "power_in") and not _MASA.match(b) and _es_masa(red):
+                h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de alimentación {nombre} está en {red}: el chip "
+                                                     "no se alimenta", num))
+            if re.match(r"^DNC$", b) and len(net.redes.get(red, [])) > 1:
+                h.append(Hallazgo("PROBABLE", ref, f"{nombre} es 'no conectar' según el símbolo y está en {red}", num))
+
+    # ---- por red ----
+    for red, nodos in sorted(net.redes.items()):
+        if red.lower().startswith("unconnected"):
+            continue
+        refs_chip = [(r, p, f) for r, p, f in nodos if r in chips]
+        # etiqueta que no llega a ningún lado
+        if len(nodos) == 1 and not nodos[0][0].startswith(("H", "MH", "TP")):
+            r, p, f = nodos[0]
+            h.append(Hallazgo("PROBABLE", r, f"{f or 'el pin'} solo está en la etiqueta {red}: no llega a ningún otro "
+                                             "componente (¿falta un cable o la otra etiqueta?)", p))
+        # I2C sin pull-up
+        if _I2C.search(_red_base(red)) and refs_chip and not any(r.startswith("R") for r, _, _ in nodos):
+            r, p, f = refs_chip[0]
+            via = [x for x, _, _ in nodos if x.startswith("J")]
+            h.append(Hallazgo("PROBABLE", r, f"{f or red} ({red}) sin resistencia de pull-up en este esquema"
+                                             + (f" (¿está del otro lado de {via[0]}?)" if via else ""), p))
+        # dos salidas en la misma red
+        salidas = sorted({r for r, p, _ in nodos if r in chips and pines.tipo(r, str(p)) in _TIPOS_SALIDA})
+        if len(salidas) >= 2:
+            h.append(Hallazgo("PROBABLE", salidas[0], f"la red {red} tiene dos salidas ({', '.join(salidas)}): "
+                                                      "se pelean (usá diodos, un OR-ing o un mux)", ""))
+
+    # ---- diodos al revés ----
+    for ref, c in sorted(net.componentes.items()):
+        if not re.match(r"^D\d", ref) or re.search(r"(?i)led", " ".join((c.get("part", ""), c.get("value", ""),
+                                                                           c.get("footprint", "")))):
+            continue
+        parte = c["mpn"] or numero_de_parte(c["value"])
+        if _BIDIRECCIONAL.search(parte):
+            continue
+        mios = net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}
+        katodos = [n for n, (nom, _) in mios.items() if base(nom) in ("K", "C", "CATHODE", "KATHODE")]
+        anodos = [n for n, (nom, _) in mios.items() if base(nom).startswith("A") and len(base(nom)) <= 6]
+        for k in katodos:
+            rk = por_pin.get((ref, k), "")
+            if not _es_masa(rk):
+                continue
+            for a in anodos:
+                ra = por_pin.get((ref, a), "")
+                if not ra or ra.lower().startswith("unconnected") or _es_masa(ra) or re.search(r"(?i)(neg|-\d|v-)", _red_base(ra)):
+                    continue
+                if _positiva(ra):  # alimentación conocida: es un corto seguro
+                    h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] diodo al revés: ánodo en {ra} y cátodo a masa = "
+                                                         "cortocircuito de esa alimentación (un TVS/rueda libre va con el "
+                                                         "cátodo al positivo)", a))
+                else:  # cualquier otra red positiva queda clampeada a ~0,7 V
+                    h.append(Hallazgo("PROBABLE", ref, f"diodo con el cátodo a masa y el ánodo en {ra}: conduce apenas "
+                                                       "esa red pase 0,7 V (¿está al revés?)", a))
+
+    # ---- símbolos que el ERC de KiCad no puede chequear ----
+    ciegos = []
+    for ref in sorted(chips):
+        c = net.componentes[ref]
+        tipos = [t for _, t in (net.libparts.get((c.get("lib", ""), c.get("part", ""))) or {}).values()]
+        if len(tipos) >= 5 and all(t in ("passive", "") for t in tipos):
+            ciegos.append(ref)
+    if ciegos:
+        h.append(Hallazgo("INFO", ", ".join(ciegos), "estos símbolos tienen todos los pines como 'passive': el ERC "
+                                                     "de KiCad no puede detectar alimentaciones sin fuente ni salidas "
+                                                     "en corto. Chip555 usa los tipos del símbolo oficial cuando lo "
+                                                     "encuentra, pero conviene corregirlos en la librería."))
+    return h

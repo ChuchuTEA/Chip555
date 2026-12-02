@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.card_index import buscar
+from core.card_schema import nivel_confianza
 from core.pines import mismo_nombre
 
 NIVELES = ("CONFIRMADO", "PROBABLE", "INFO")
@@ -129,7 +130,7 @@ def _es_chip(ref: str, comp: dict) -> bool:
     """U/IC/Q/D con un número de parte de verdad: 'Verde' (un LED) o 'D' genérico no cuentan."""
     if not re.match(r"^(U|IC|Q|D)\d", ref):
         return False
-    if re.search(r"(?i)\bled\b", comp.get("part", "")) or re.search(r"(?i)^led", comp.get("part", "")):
+    if re.search(r"(?i)(\bled\b|^led|[:_]led)", comp.get("part", "") + " " + comp.get("footprint", "")):
         return False
     parte = comp["mpn"] or numero_de_parte(comp["value"])
     return bool(re.search(r"\d", parte)) and bool(re.search(r"[A-Za-z]", parte))
@@ -179,14 +180,16 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
         desde_kicad = False
         if encontrada:
             card = encontrada["data"]
-            usadas[ref] = f"{card['part_number']}{'' if encontrada['verified'] else ' (sin verificar)'}"
+            confianza = nivel_confianza(card)
+            usadas[ref] = f"{card['part_number']} ({confianza})"
         else:
             o = oficial.buscar(parte) if oficial is not None else None
             if not o:
-                hallazgos.append(Hallazgo("INFO", ref, f"{parte}: sin Chip Card, no se revisó"))
+                hallazgos.append(Hallazgo("INFO", ref, f"{parte}: sin Chip Card"))
                 continue
-            card, desde_kicad = card_desde_simbolo(o, parte), True
             usadas[ref] = f"{o.libreria}:{o.nombre} (pinout de KiCad, sin voltajes)"
+            continue  # sin datos del datasheet: lo revisan las reglas generales con los tipos del símbolo oficial
+        desde = len(hallazgos)
         am = (card.get("abs_max_ratings") or {}).get("vcc_max_v")
         op = card.get("operating_conditions") or {}
         for p in card.get("pinout") or []:
@@ -202,14 +205,7 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
             # 2) pines sin conectar
             if _NC.match(base):
                 continue
-            es_i2c = bool(_I2C.match(base) or (red and re.search(r"(?i)(^|[/_])(i2c_?)?(sda|scl)\d?$", red)))
             flotante = not red or len(nodos) <= 1 or red.lower().startswith("unconnected")
-            if flotante and red and not red.lower().startswith("unconnected") and len(nodos) == 1:
-                hallazgos.append(Hallazgo("PROBABLE", ref, f"{nombre} solo está en la etiqueta {red}: no llega a ningún "
-                                                           "otro componente (¿falta un cable o la otra etiqueta?)", num))
-            if es_i2c and red and not any(r.startswith("R") for r, _, _ in nodos):
-                hallazgos.append(Hallazgo("PROBABLE", ref, f"{nombre} ({red}) sin resistencia de pull-up en este "
-                                                           "esquema (¿está en otra placa?)", num))
             if flotante:
                 if _CONTROL.match(base):
                     hallazgos.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] {nombre} sin conectar: un pin de control "
@@ -233,35 +229,54 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
             if _ALIMENTACION.match(base) and not any(r.startswith("C") for r, _, _ in nodos):
                 hallazgos.append(Hallazgo("PROBABLE", ref, f"la red de {nombre} ({red}) no tiene ningún capacitor: "
                                                            "falta desacoplo", num))
+        if confianza == "generada":  # lo que dice una card que nadie revisó no puede ser una alerta confirmada
+            for h in hallazgos[desde:]:
+                if h.nivel == "CONFIRMADO":
+                    h.nivel = "PROBABLE"
+                    h.mensaje = h.mensaje.replace("[ALERTA] ", "")
+                h.mensaje += " [según una card generada por IA sin revisar: confirmalo en el datasheet]"
+    from core.reglas import revisar_reglas
+    cubiertos = {r for r, u in usadas.items() if "pinout de KiCad" not in u}
+    vistos = {(h.ref, h.pin, h.mensaje) for h in hallazgos}
+    hallazgos += [h for h in revisar_reglas(net, oficial, cubiertos) if (h.ref, h.pin, h.mensaje) not in vistos]
     orden = {n: i for i, n in enumerate(NIVELES)}
     hallazgos.sort(key=lambda h: (orden[h.nivel], h.ref, h.pin))
     return hallazgos, usadas
 
 
 def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str) -> str:
-    lineas = [f"# Revisión de {nombre}", "",
-              f"Cards usadas: {', '.join(f'{r} → {c}' for r, c in usadas.items()) or 'ninguna'}", ""]
-    if not hallazgos:
-        lineas.append("Sin hallazgos. (Solo se revisa lo que cubren las Chip Cards.)")
-    sin_card = {}
+    sin_card, verificados, resto = {}, [], []
     for h in hallazgos:
         if h.nivel == "INFO" and "sin Chip Card" in h.mensaje:
             sin_card.setdefault(h.mensaje.split(":")[0], []).append(h.ref)
-    verificados = [h for h in hallazgos if h.nivel == "INFO" and h.mensaje.startswith("símbolo verificado")]
-    hallazgos = [h for h in hallazgos if not (h.nivel == "INFO" and ("sin Chip Card" in h.mensaje
-                                                                    or h.mensaje.startswith("símbolo verificado")))]
-    if verificados:
-        lineas += [f"## Símbolos que coinciden con la librería oficial de KiCad ({len(verificados)})", ""]
-        lineas += [f"- {h.ref}: {h.mensaje.split(': ', 1)[1]}" for h in verificados] + [""]
-    if sin_card:
-        lineas += [f"## Sin Chip Card ({len(sin_card)} números de parte, no se revisaron)", ""]
-        lineas += [f"- `{p}` ({', '.join(refs)})" for p, refs in sorted(sin_card.items())]
-        lineas += ["", "Agregalos a `semillas.txt` con prioridad 0 para que el cargador los genere primero.", ""]
+        elif h.nivel == "INFO" and h.mensaje.startswith("símbolo verificado"):
+            verificados.append(h)
+        else:
+            resto.append(h)
+    cuenta = {n: sum(h.nivel == n for h in resto) for n in NIVELES}
+    lineas = [f"# Revisión de {nombre}", "",
+              f"**{cuenta['CONFIRMADO']} alertas confirmadas · {cuenta['PROBABLE']} para revisar · "
+              f"{cuenta['INFO']} informativas**", "",
+              "CONFIRMADO = lo dicen las conexiones (y una card revisada). PROBABLE = muy posible, pero puede estar "
+              "resuelto de otra forma (pull-up interno, otra placa). Chip555 no reemplaza tu revisión ni el ERC.", ""]
     for nivel in NIVELES:
-        grupo = [h for h in hallazgos if h.nivel == nivel]
+        grupo = [h for h in resto if h.nivel == nivel]
         if grupo:
             lineas += [f"## {nivel} ({len(grupo)})", ""]
             lineas += [f"- **{h.ref}**{f' pin {h.pin}' if h.pin else ''}: {h.mensaje}"
                        + (f" _({'; '.join(h.evidencia)})_" if h.evidencia else "") for h in grupo]
             lineas.append("")
+    if not resto:
+        lineas += ["Sin hallazgos.", ""]
+    if usadas:
+        lineas += ["## Datos usados por chip", ""] + [f"- {r}: {c}" for r, c in sorted(usadas.items())] + [""]
+    if verificados:
+        lineas += [f"## Símbolos que coinciden con la librería oficial de KiCad ({len(verificados)})", ""]
+        lineas += [f"- {h.ref}: {h.mensaje.split(': ', 1)[1]}" for h in verificados] + [""]
+    if sin_card:
+        lineas += [f"## Sin Chip Card ni símbolo oficial ({len(sin_card)} números de parte)", "",
+                   "Se revisaron con las reglas generales (pines flotantes, alimentación, I2C, diodos), pero sin los "
+                   "máximos del datasheet:", ""]
+        lineas += [f"- `{p}` ({', '.join(refs)})" for p, refs in sorted(sin_card.items())]
+        lineas += ["", "Para generarles card: `python semillas_desde_kicad.py <carpeta del proyecto>` y el cargador.", ""]
     return "\n".join(lineas)

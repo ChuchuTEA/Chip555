@@ -1,0 +1,75 @@
+"""Netlist desde el .kicad_pcb (o desde pcbnew en vivo): no hace falta kicad-cli ni exportar nada.
+
+El PCB guarda, por cada pad, la red, el nombre del pin (pinfunction) y su tipo eléctrico (pintype): alcanza
+para todas las reglas. Sirve con cualquier versión de KiCad 6+ (red como (net 5 "x") o como (net "x")).
+"""
+import re
+from pathlib import Path
+
+from core.kicad import Netlist
+from core.simbolos import _sexpr
+
+_CAMPOS_MPN = ("mpn", "manufacturer part number", "mfr part", "part number", "lcsc")
+
+
+def _hijos(nodo, nombre):
+    return [h for h in nodo if isinstance(h, list) and h[:1] == [nombre]]
+
+
+def _uno(nodo, nombre, i=1, defecto=""):
+    for h in _hijos(nodo, nombre):
+        return h[i] if len(h) > i else defecto
+    return defecto
+
+
+def nombre_de_pin(pinfunction: str, pad: str) -> str:
+    """Algunos generadores guardan 'PE2_1' (nombre_número): se saca el sufijo si es el número del pad."""
+    if pad and pinfunction.endswith(f"_{pad}"):
+        return pinfunction[: -len(pad) - 1]
+    return pinfunction
+
+
+def armar_netlist(huellas) -> Netlist:
+    """huellas: [{"ref", "value", "campos": {..}, "footprint", "pads": [(número, red, pinfunction, pintype)]}]"""
+    comps, redes, libparts = {}, {}, {}
+    for h in huellas:
+        ref = h["ref"]
+        if not ref or ref.startswith("#"):
+            continue
+        campos = {k.lower(): v for k, v in (h.get("campos") or {}).items()}
+        mpn = next((campos[k] for k in _CAMPOS_MPN if campos.get(k)), "")
+        comps[ref] = {"value": h.get("value", ""), "mpn": mpn, "footprint": h.get("footprint", ""),
+                      "lib": "pcb", "part": ref}
+        pines = {}
+        vistos = set()
+        for num, red, funcion, tipo in h.get("pads") or []:
+            if not num:
+                continue  # pads mecánicos / térmicos sin número
+            nombre = nombre_de_pin(funcion or "", num)
+            pines.setdefault(num, (nombre, (tipo or "").replace("+no_connect", "")))
+            if red and (num, red) not in vistos:  # un pin con varios pads (EP) cuenta una vez
+                vistos.add((num, red))
+                redes.setdefault(red, []).append((ref, num, nombre))
+        libparts[("pcb", ref)] = pines
+    return Netlist(comps, redes, libparts)
+
+
+def leer_pcb(ruta: Path) -> Netlist:
+    arbol = _sexpr(Path(ruta).read_text(encoding="utf-8", errors="replace"))
+    raiz = arbol[0] if arbol and isinstance(arbol[0], list) else arbol
+    nombres_red = {h[1]: h[2] for h in _hijos(raiz, "net") if len(h) > 2}  # formato viejo: (net 5 "nombre")
+    huellas = []
+    for fp in _hijos(raiz, "footprint") + _hijos(raiz, "module"):
+        props = {p[1]: p[2] for p in _hijos(fp, "property") if len(p) > 2}
+        for t in _hijos(fp, "fp_text"):  # KiCad 6: reference/value como fp_text
+            if len(t) > 2 and t[1] in ("reference", "value"):
+                props.setdefault(t[1].capitalize(), t[2])
+        pads = []
+        for pad in _hijos(fp, "pad"):
+            red = ""
+            for n in _hijos(pad, "net"):
+                red = n[2] if len(n) > 2 else (nombres_red.get(n[1], n[1]) if len(n) > 1 else "")
+            pads.append((pad[1] if len(pad) > 1 else "", red, _uno(pad, "pinfunction"), _uno(pad, "pintype")))
+        huellas.append({"ref": props.get("Reference", ""), "value": props.get("Value", ""),
+                        "campos": props, "footprint": fp[1] if len(fp) > 1 else "", "pads": pads})
+    return armar_netlist(huellas)

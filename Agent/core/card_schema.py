@@ -6,7 +6,7 @@ CAMPOS_CARD = [
     "interfaces", "decoupling_and_layout", "pinout", "common_pitfalls",
 ]
 
-OPCIONALES = ["pinout_otros_encapsulados", "variantes"]  # permitidos, no obligatorios
+OPCIONALES = ["pinout_otros_encapsulados", "variantes", "confianza"]  # permitidos, no obligatorios
 
 VACIA = {
     "schema_version": "1.0", "part_number": "", "manufacturer": "", "category": "", "packages": [],
@@ -49,7 +49,37 @@ def validar(data: dict, nombre_archivo: str | None = None) -> tuple[list[str], l
             errores.append(f"[física] vcc_min ({vmin}V) >= vcc_max ({vmax}V)")
         if _num(vmax) and _num(vabs) and vmax > vabs:
             errores.append(f"[física] vcc_max operativo ({vmax}V) > máximo absoluto ({vabs}V)")
+    conf = data.get("confianza")
+    if conf is not None and (not isinstance(conf, dict) or conf.get("nivel", "generada") not in CONFIANZA):
+        errores.append(f"confianza.nivel debe ser uno de {CONFIANZA}")
     return errores, avisos
+
+
+CONFIANZA = ("generada", "revisada", "verificada")
+
+
+def nivel_confianza(card: dict) -> str:
+    """generada (IA, nadie la miró) → revisada (1 persona contra el datasheet) → verificada (2 personas, o el
+    campo verified con su revisión de datasheet, o el eval contra una referencia)."""
+    if card.get("verified"):
+        return "verificada"
+    conf = card.get("confianza") or {}
+    revisores = {str(r).strip().lower() for r in conf.get("revisores") or [] if str(r).strip()}
+    if len(revisores) >= 2 or conf.get("nivel") == "verificada" and conf.get("eval"):
+        return "verificada"
+    if revisores or conf.get("nivel") in ("revisada", "verificada"):
+        return "revisada"
+    return "generada"
+
+
+def sumar_revisor(card: dict, revisor: str, fecha: str) -> str:
+    conf = card.setdefault("confianza", {})
+    revisores = conf.setdefault("revisores", [])
+    if revisor.lower() not in {r.lower() for r in revisores}:
+        revisores.append(revisor)
+    conf.setdefault("historial", []).append({"revisor": revisor, "fecha": fecha})
+    conf["nivel"] = nivel_confianza(card)
+    return conf["nivel"]
 
 
 def nombre_seguro(part_number: str) -> str:
