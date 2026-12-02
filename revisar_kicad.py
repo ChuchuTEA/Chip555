@@ -30,8 +30,9 @@ def main():
     oficial = Indice.oficial()
     n = len(oficial)
     print(f"Librerías oficiales de KiCad: {n} símbolos" if n else
-          "No encontré las librerías de símbolos de KiCad (poné KICAD8_SYMBOL_DIR en el .env): "
-          "se revisa solo contra las Chip Cards")
+          "No encontré las librerías de símbolos de KiCad. Buscá la carpeta con:  where /r \"C:\\Program Files\" "
+          "Device.kicad_sym  y poné esa carpeta en el .env como KICAD8_SYMBOL_DIR=...  "
+          "(por ahora se revisa solo contra las Chip Cards)")
     hallazgos, usadas = revisar(leer_netlist(xml), oficial if n else None)
     texto = reporte_md(hallazgos, usadas, entrada.name)
     destino = entrada.with_name(f"{entrada.stem}_revision.md")

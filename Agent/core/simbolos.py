@@ -107,22 +107,50 @@ def leer_libreria(ruta: Path) -> dict[str, Simbolo]:
 
 
 # ---------------- dónde están las librerías oficiales ----------------
+def _rutas_configuradas_en_kicad() -> list[Path]:
+    """Las variables que KiCad guarda en Preferencias → Configurar rutas (kicad_common.json)."""
+    import json
+    out = []
+    appdata = os.environ.get("APPDATA") or str(Path.home() / ".config")
+    for cfg in Path(appdata, "kicad").glob("*/kicad_common.json"):
+        try:
+            vars_ = (json.loads(cfg.read_text(encoding="utf-8")).get("environment") or {}).get("vars") or {}
+        except (OSError, ValueError):
+            continue
+        out += [Path(v) for k, v in vars_.items() if re.fullmatch(r"KICAD\d*_SYMBOL_DIR", k) and v]
+    return out
+
+
 def carpetas_oficiales() -> list[Path]:
-    """KICAD9_SYMBOL_DIR / KICAD8_SYMBOL_DIR... o share/kicad/symbols junto a kicad-cli."""
+    """Dónde están los símbolos oficiales: .env, configuración de KiCad, o junto a la instalación."""
     out = [Path(v) for k, v in os.environ.items() if re.fullmatch(r"KICAD\d*_SYMBOL_DIR", k) and v]
+    out += _rutas_configuradas_en_kicad()
     try:
         from core.kicad import buscar_kicad_cli
         cli = buscar_kicad_cli()
         if cli:
-            out.append(Path(cli).resolve().parent.parent / "share" / "kicad" / "symbols")
+            raiz = Path(cli).resolve().parent.parent
+            out += [raiz / "share" / "kicad" / "symbols", raiz / "share" / "symbols", raiz / "symbols"]
     except ImportError:
         pass
-    def es_dir(p):
+    for base in [Path(os.environ.get(v, "")) / "KiCad" for v in ("ProgramFiles", "ProgramW6432", "LOCALAPPDATA")
+                 if os.environ.get(v)] + [Path("/usr/share/kicad"), Path("/Applications/KiCad")]:
         try:
-            return p.is_dir()
+            out += sorted(base.glob("*/share/kicad/symbols"), reverse=True) + [base / "symbols"]
+        except OSError:
+            pass
+
+    def con_simbolos(p):
+        try:
+            return p.is_dir() and any(p.glob("*.kicad_sym"))
         except OSError:
             return False
-    return [p for p in out if es_dir(p)]
+    vistas, ok = set(), []
+    for p in out:
+        if con_simbolos(p) and str(p).lower() not in vistas:
+            vistas.add(str(p).lower())
+            ok.append(p)
+    return ok[:1]  # una sola instalación: no mezclar versiones
 
 
 def _patron(nombre: str) -> re.Pattern:
