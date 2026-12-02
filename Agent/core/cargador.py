@@ -552,6 +552,24 @@ def guardar_card(card: dict) -> Path:
     return destino
 
 
+def _resolver_lcsc(con, fila: dict) -> dict:
+    """'lcsc:C6186' → link real del datasheet + fabricante + categoría (una consulta, justo antes de usarlo)."""
+    from core.proveedores.lcsc import resolver
+    try:
+        info = resolver(fila["datasheet_url"])
+    except ProveedorError as e:
+        raise ConnectionError(str(e)) from e  # temporal: se reintenta en otra corrida
+    if not info["datasheet_url"]:
+        raise Descartar("LCSC no tiene datasheet para este componente")
+    fila = dict(fila, datasheet_url=info["datasheet_url"],
+                fabricante=fila["fabricante"] or info["fabricante"],
+                categoria=fila["categoria"] or info["categoria"])
+    con.execute("UPDATE cola SET datasheet_url=?, fabricante=?, categoria=? WHERE mpn_norm=?",
+                (fila["datasheet_url"], fila["fabricante"], fila["categoria"], fila["mpn_norm"]))
+    con.commit()
+    return fila
+
+
 def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                   max_chars: int = 20000, num_ctx: int = 12288, timeout: int = 600) -> dict:
     con = _con()
@@ -580,6 +598,8 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                             (fila["mpn_norm"],))
                 con.commit()
                 continue
+            if fila["datasheet_url"].startswith("lcsc:"):
+                fila = _resolver_lcsc(con, fila)
             texto, imagenes, modo = preparar_datasheet(descargar_pdf(fila["datasheet_url"]), max_chars)
             card, backend = generar_card(fila, texto, num_ctx, timeout, imagenes)
             errores, _ = validar(card, nombre_seguro(card["part_number"]))

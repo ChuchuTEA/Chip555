@@ -70,23 +70,28 @@ class Proveedor:
             else:
                 cuerpo = json.dumps(datos).encode()
                 h["Content-Type"] = "application/json"
-        req = urllib.request.Request(url, data=cuerpo, headers=h, method=metodo)
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.loads(r.read().decode("utf-8", errors="replace") or "{}")
-        except urllib.error.HTTPError as e:
-            detalle = e.read().decode("utf-8", errors="ignore")[:300]
-            raise ProveedorError(f"{self.nombre}: HTTP {e.code} {detalle}") from e
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            raise ProveedorError(f"{self.nombre}: sin conexión ({e})") from e
-        except json.JSONDecodeError as e:
-            raise ProveedorError(f"{self.nombre}: respuesta no es JSON") from e
+        ultimo = None
+        for intento in range(2):  # un reintento: los timeouts de red suelen ser pasajeros
+            req = urllib.request.Request(url, data=cuerpo, headers=h, method=metodo)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return json.loads(r.read().decode("utf-8", errors="replace") or "{}")
+            except urllib.error.HTTPError as e:
+                detalle = e.read().decode("utf-8", errors="ignore")[:300]
+                raise ProveedorError(f"{self.nombre}: HTTP {e.code} {detalle}") from e
+            except json.JSONDecodeError as e:
+                raise ProveedorError(f"{self.nombre}: respuesta no es JSON") from e
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                ultimo = e
+                if intento == 0:
+                    time.sleep(5)
+        raise ProveedorError(f"{self.nombre}: sin conexión ({ultimo})")
 
 
 def normalizar_url(url: str) -> str:
     url = (url or "").strip()
     if url.startswith("//"):
         url = "https:" + url
-    if url and not url.startswith(("http://", "https://")):
+    if url and not url.startswith(("http://", "https://", "lcsc:")):  # lcsc:Cxxxx se resuelve al procesar
         return ""
     return url
