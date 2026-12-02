@@ -45,7 +45,7 @@ def chequear_py_sueltos():
         rel = p.relative_to(ROOT)
         if ignorado(rel):
             continue
-        ok = (rel in (Path("check_arch.py"), Path("eval_runner.py"), Path("slack_bot.py"), Path("cargador_nocturno.py"), Path("eval_cards.py")) or rel == Path("Agent/main.py")
+        ok = (rel in (Path("check_arch.py"), Path("eval_runner.py"), Path("slack_bot.py"), Path("cargador_nocturno.py"), Path("eval_cards.py"), Path("aprobar_card.py")) or rel == Path("Agent/main.py")
               or rel.parts[:2] in (("Agent", "core"), ("Agent", "ui")))
         if not ok:
             errores.append(f"[estructura] .py fuera de lugar: {rel}")

@@ -27,6 +27,7 @@ from core.proveedores.base import USER_AGENT
 ROOT = CARDS_DIR.parent
 ESTADO_DB = ROOT / "cargador.db"
 AUTO_DIR = CARDS_DIR / "auto"
+REVISAR_DIR = ROOT / "chip_cards_revisar"  # fuera de chip_cards/: NO se indexa hasta que alguien la apruebe
 MAX_PDF_BYTES = int(float(os.environ.get("CARGADOR_MAX_PDF_MB", 100)) * 1024 * 1024)  # se leen máx 80 páginas igual
 MAX_INTENTOS = 3
 
@@ -100,7 +101,8 @@ def sumar_variante(ruta: Path, mpn: str, paquete: str = "") -> bool:
     variantes.append({"mpn": mpn, "package": paquete})
     card["variantes"] = variantes
     ruta.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
-    indexar_archivo(ruta)
+    if REVISAR_DIR not in Path(ruta).resolve().parents:
+        indexar_archivo(ruta)
     return True
 
 
@@ -638,9 +640,16 @@ def chequear_completitud(card: dict) -> list[str]:
     return problemas
 
 
+def max_pines_auto() -> int:
+    """Hasta cuántos pines una card entra sola a la base. Más grandes → chip_cards_revisar/ (el eval mostró que
+    los MCU grandes a veces salen con el pinout de otro encapsulado). Subilo cuando eval_cards lo justifique."""
+    return int(os.environ.get("CARGADOR_MAX_PINES_AUTO", 20))
+
+
 def guardar_card(card: dict) -> Path:
     fab = nombre_seguro(card["manufacturer"] or "sin_fabricante")[:40] or "sin_fabricante"
-    destino = AUTO_DIR / fab / f"{nombre_seguro(card['part_number'])}.json"
+    base = AUTO_DIR if len(card.get("pinout") or []) <= max_pines_auto() else REVISAR_DIR
+    destino = base / fab / f"{nombre_seguro(card['part_number'])}.json"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(card, indent=2, ensure_ascii=False), encoding="utf-8")
     return destino
@@ -720,8 +729,16 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                 raise ValueError("card inválida: " + "; ".join(errores))
             card["variantes"] = [{"mpn": fila["mpn"], "package": fila.get("paquete") or ""}]
             ruta = guardar_card(card)
-            indexar_archivo(ruta)
             registrar_datasheet(con, fila["datasheet_url"], sha1, ruta)
+            if REVISAR_DIR in ruta.parents:
+                con.execute("UPDATE cola SET estado='revisar', ruta=?, error=?, actualizado=? WHERE mpn_norm=?",
+                            (_rel(ruta), f"{len(card['pinout'])} pines > {max_pines_auto()}: revisión humana",
+                             time.time(), fila["mpn_norm"]))
+                con.commit()
+                hechas += 1
+                log(f"   ? {fila['mpn']:22} {time.time() - t0:5.1f}s · {len(card['pinout'])} pines → chip_cards_revisar/")
+                continue
+            indexar_archivo(ruta)
             con.execute("UPDATE cola SET estado='hecha', ruta=?, error=NULL, actualizado=? WHERE mpn_norm=?",
                         (_rel(ruta), time.time(), fila["mpn_norm"]))
             hechas += 1
