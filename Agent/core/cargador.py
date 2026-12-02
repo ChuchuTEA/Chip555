@@ -476,13 +476,20 @@ def rellenar_voltajes_desde_texto(card: dict, texto_pdf: str) -> list[str]:
     am, op = card["abs_max_ratings"], card["operating_conditions"]
     for sec in _secciones(texto_pdf):
         bajo = sec.lower()
-        if "absolute maximum" in bajo and am.get("vcc_max_v") is None:
+        if "absolute maximum" in bajo and not any(h.startswith("abs_max") for h in hechos):
             parte = sec[bajo.find("absolute maximum"):][:2500]
             for m in _ETIQUETA_VCC.finditer(parte):
                 vals = _valores_v(m.group("resto"))
                 if vals:
-                    am["vcc_max_v"] = max(vals)
-                    hechos.append(f"abs_max_ratings.vcc_max_v={max(vals)} ← '{m.group(0).strip()[:60]}'")
+                    tabla, modelo = max(vals), am.get("vcc_max_v")
+                    linea = m.group(0).strip()[:60]
+                    if modelo is None:
+                        am["vcc_max_v"] = tabla
+                        hechos.append(f"abs_max_ratings.vcc_max_v={tabla} ← '{linea}'")
+                    elif isinstance(modelo, (int, float)) and abs(modelo - tabla) > 1e-6:
+                        # el modelo suele confundir el máximo de operación con el absoluto: gana la tabla
+                        am["vcc_max_v"] = tabla
+                        hechos.append(f"abs_max_ratings.vcc_max_v corregido: modelo {modelo} → tabla {tabla} ← '{linea}'")
                     break
         clave = next((c for c in ("recommended operating", "operating conditions") if c in bajo), None)
         if clave and (op.get("vcc_min_v") is None or op.get("vcc_max_v") is None):
