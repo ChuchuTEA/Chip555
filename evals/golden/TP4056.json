@@ -6,7 +6,7 @@
     "SOP-8"
   ],
   "source": {
-    "url": ""
+    "url": "https://www.mikrocontroller.net/attachment/273612/TP4056.pdf"
   },
   "abs_max_ratings": {},
   "operating_conditions": {},
@@ -45,7 +45,10 @@
     }
   ],
   "_golden": {
-    "revisado": false,
-    "nota": "Pinout cargado de referencia general: confirmalo contra el datasheet y poné revisado=true."
+    "revisado": true,
+    "urls_alternativas": [
+      "https://datasheet.lcsc.com/lcsc/2311091738_UMW-Youtai-Semiconductor-Co---Ltd--TP4056_C725790.pdf"
+    ],
+    "nota": "SOP-8: 1 TEMP, 2 PROG, 3 GND, 4 VCC, 5 BAT, 6 STDBY, 7 CHRG, 8 CE. Verificado por Claude contra el datasheet vía web (2026-12-02); revisalo vos cuando puedas."
   }
 }

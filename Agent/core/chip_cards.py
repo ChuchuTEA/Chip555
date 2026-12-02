@@ -8,6 +8,11 @@ CARD_EXTRACT_PROMPT = """
 Extract a strict JSON Chip Card for the component "{part}" using ONLY the loaded datasheets.
 Return ONLY a valid JSON block (wrapped in ```json ... ```), with NO extra text before or after.
 If a value is not in the datasheet, use null or []. Never invent specs.
+Voltages are plain numbers in volts (e.g. 16, not "16 V"). Use these exact keys:
+- abs_max_ratings.vcc_max_v: absolute maximum supply voltage (for regulators: maximum INPUT voltage).
+- operating_conditions.vcc_min_v / vcc_max_v: recommended operating supply range (for regulators: input range).
+Extra keys are allowed (e.g. "input_max_v", "notes"), but those three must always be present (null if absent).
+Pinout: one entry per physical pin of the main package; use the pin names exactly as the datasheet prints them.
 
 Use this exact structure:
 {{
@@ -21,8 +26,8 @@ Use this exact structure:
     "datasheet_rev": "",
     "url": ""
   }},
-  "abs_max_ratings": {{}},
-  "operating_conditions": {{}},
+  "abs_max_ratings": {{ "vcc_max_v": null }},
+  "operating_conditions": {{ "vcc_min_v": null, "vcc_max_v": null }},
   "interfaces": {{
     "i2c_addresses": [],
     "spi": false,

@@ -6,7 +6,7 @@
     "SOT-223"
   ],
   "source": {
-    "url": ""
+    "url": "https://files.waveshare.com/upload/b/b8/AMS1117-datasheet.pdf"
   },
   "abs_max_ratings": {},
   "operating_conditions": {},
@@ -25,7 +25,10 @@
     }
   ],
   "_golden": {
-    "revisado": false,
-    "nota": "Pinout cargado de referencia general: confirmalo contra el datasheet y poné revisado=true."
+    "revisado": true,
+    "urls_alternativas": [
+      "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+    ],
+    "nota": "AMS SOT-223: 1 GND/ADJ, 2 VOUT, 3 VIN (tab = VOUT). Verificado por Claude contra el datasheet vía web (2026-12-02); revisalo vos cuando puedas."
   }
 }

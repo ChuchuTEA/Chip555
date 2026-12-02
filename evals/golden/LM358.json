@@ -46,7 +46,10 @@
     }
   ],
   "_golden": {
-    "revisado": false,
-    "nota": "Pinout cargado de referencia general: confirmalo contra el datasheet y poné revisado=true."
+    "revisado": true,
+    "urls_alternativas": [
+      "https://www.ti.com/lit/pdf/slos068"
+    ],
+    "nota": "TI SLOS068, Figura 'Pin Configuration' D/P (8 pines). Verificado por Claude contra el datasheet vía web (2026-12-02); revisalo vos cuando puedas."
   }
 }

@@ -65,6 +65,9 @@ def mismo_nombre(ref: str, gen: str) -> bool:
     for r in str(ref).split("/"):
         for g in re.split(r"[/,]", str(gen)):
             a, b = _n(r), _n(g)
+            # "+VCC" / "VCC+" son VCC; el signo solo importa en entradas (IN1+ vs IN1-)
+            if not a.startswith("IN") and not b.startswith("IN"):
+                a, b = (a.strip("+") or a), (b.strip("+") or b)
             if not a or not b:
                 continue
             if a == b or _clave(a) == _clave(b) or _sinonimo(a, b):
@@ -116,6 +119,7 @@ def conseguir_pdf(ref: dict, log) -> tuple[bytes, str]:
     if cache.exists():
         return cache.read_bytes(), (ref.get("source") or {}).get("url", "cache")
     urls = [u for u in [(ref.get("source") or {}).get("url", "")] if u]
+    urls += (ref.get("_golden") or {}).get("urls_alternativas", [])
     if not urls:
         for p in activos():
             try:

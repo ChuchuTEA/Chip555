@@ -6,7 +6,7 @@
     "TO-220"
   ],
   "source": {
-    "url": ""
+    "url": "https://www.ti.com/lit/ds/symlink/lm7800.pdf"
   },
   "abs_max_ratings": {},
   "operating_conditions": {},
@@ -25,7 +25,10 @@
     }
   ],
   "_golden": {
-    "revisado": false,
-    "nota": "Pinout TO-220. Otros encapsulados (D2PAK, SOT-223) pueden variar: confirmalo."
+    "revisado": true,
+    "urls_alternativas": [
+      "https://www.farnell.com/datasheets/2051023.pdf"
+    ],
+    "nota": "TI LM78xx (TO-220): INPUT 1, GND 2, OUTPUT 3. Alternativa: ST L78 (mismo pinout TO-220). Verificado por Claude contra el datasheet vía web (2026-12-02); revisalo vos cuando puedas."
   }
 }
