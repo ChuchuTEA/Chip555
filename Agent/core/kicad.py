@@ -42,10 +42,13 @@ class Netlist:
 def buscar_kicad_cli() -> str | None:
     if shutil.which("kicad-cli"):
         return shutil.which("kicad-cli")
-    for v in ("9.0", "8.0", "7.0"):
-        p = Path(rf"C:\Program Files\KiCad\{v}\bin\kicad-cli.exe")
-        if p.exists():
-            return str(p)
+    base = Path(r"C:\Program Files\KiCad")
+    if base.exists():  # la versión más nueva instalada (10.0, 9.0, 8.0...)
+        for carpeta in sorted(base.iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)] or [0],
+                              reverse=True):
+            exe = carpeta / "bin" / "kicad-cli.exe"
+            if exe.exists():
+                return str(exe)
     return None
 
 
@@ -85,8 +88,13 @@ def voltaje_de_red(nombre: str) -> float | None:
     return float(f"{m.group(1)}.{m.group(2)}") if m.lastindex == 2 else float(m.group(1))
 
 
+def numero_de_parte(valor: str) -> str:
+    """'LMR33630ADDAR (5 V)' → 'LMR33630ADDAR'. Muchos ponen una descripción en el Value."""
+    return re.split(r"\s*[(\[]", (valor or "").strip(), maxsplit=1)[0].strip()
+
+
 def _card_para(comp: dict) -> dict | None:
-    for clave in (comp["mpn"], comp["value"]):
+    for clave in (comp["mpn"], numero_de_parte(comp["value"])):
         if clave and len(clave) >= 3:
             res = buscar(clave, k=1)
             if res:
@@ -106,8 +114,8 @@ def revisar(net: Netlist) -> tuple[list[Hallazgo], dict]:
             continue  # pasivos y conectores no tienen card
         encontrada = _card_para(comp)
         if not encontrada:
-            hallazgos.append(Hallazgo("INFO", ref, f"{comp['value'] or comp['mpn']}: sin Chip Card, no se revisó "
-                                                   f"(/card {comp['mpn'] or comp['value']})"))
+            parte = comp["mpn"] or numero_de_parte(comp["value"])
+            hallazgos.append(Hallazgo("INFO", ref, f"{parte}: sin Chip Card, no se revisó"))
             continue
         card = encontrada["data"]
         usadas[ref] = f"{card['part_number']}{'' if encontrada['verified'] else ' (sin verificar)'}"
@@ -167,6 +175,15 @@ def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str) -> str:
               f"Cards usadas: {', '.join(f'{r} → {c}' for r, c in usadas.items()) or 'ninguna'}", ""]
     if not hallazgos:
         lineas.append("Sin hallazgos. (Solo se revisa lo que cubren las Chip Cards.)")
+    sin_card = {}
+    for h in hallazgos:
+        if h.nivel == "INFO" and "sin Chip Card" in h.mensaje:
+            sin_card.setdefault(h.mensaje.split(":")[0], []).append(h.ref)
+    hallazgos = [h for h in hallazgos if not (h.nivel == "INFO" and "sin Chip Card" in h.mensaje)]
+    if sin_card:
+        lineas += [f"## Sin Chip Card ({len(sin_card)} números de parte, no se revisaron)", ""]
+        lineas += [f"- `{p}` ({', '.join(refs)})" for p, refs in sorted(sin_card.items())]
+        lineas += ["", "Agregalos a `semillas.txt` con prioridad 0 para que el cargador los genere primero.", ""]
     for nivel in NIVELES:
         grupo = [h for h in hallazgos if h.nivel == nivel]
         if grupo:

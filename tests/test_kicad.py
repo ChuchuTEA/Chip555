@@ -58,3 +58,9 @@ def test_lo_que_esta_bien_no_se_reporta(placa):
                                    ("GND", None), ("/SDA", None), ("+1V8", 1.8)])
 def test_voltaje_de_red(red, v):
     assert kicad.voltaje_de_red(red) == v
+
+
+@pytest.mark.parametrize("valor,parte", [("LMR33630ADDAR (5 V)", "LMR33630ADDAR"), ("BAT54C", "BAT54C"),
+                                         ("MS5611-01BA03 (baro 1, I2C2", "MS5611-01BA03"), ("", "")])
+def test_numero_de_parte(valor, parte):
+    assert kicad.numero_de_parte(valor) == parte

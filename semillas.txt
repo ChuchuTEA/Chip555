@@ -1,5 +1,35 @@
 # Qué buscar primero, en orden. Formato: "prioridad | consulta" (menor número = antes) o solo la consulta.
 # El cargador también agrega primero los números de parte de bom.csv (prioridad 0).
+# Computadora de vuelo V2 Horneros (Andes Industrias) — prioridad máxima
+0 | LM74700QDBVRQ1
+0 | INA226AIDGSR
+0 | LM5060MM/NOPB
+0 | LMR33630ADDAR
+0 | AP2112K-3.3TRG1
+0 | USBLC6-2SC6
+0 | STM32H743VIT6
+0 | MAX803REXR+T
+0 | 24AA025E48-I/SN
+0 | ICM-42688-P
+0 | BMI088
+0 | MS5611-01BA03
+0 | MS5525DSO-DB015GS
+0 | W25Q128JVSIQ
+0 | MCP9600-E/MX
+0 | MAX-M10S-00B
+0 | TPS2553DBVR
+0 | TCAN1042HGVDRQ1
+0 | TCA6416APWR
+0 | DMT6007LFG
+0 | BSC028N06NS
+0 | AO3400A
+0 | BAT54C
+0 | SMBJ28A
+0 | SS34
+0 | SS14
+0 | PESD2CAN
+0 | PESD5V0S1BA
+0 | 1N4148W
 # Tus componentes de siempre
 1 | ESP32-S3
 1 | STM32F411
