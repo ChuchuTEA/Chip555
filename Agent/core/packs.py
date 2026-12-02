@@ -6,8 +6,8 @@ from pathlib import Path
 from core.chip_cards import CARDS_DIR
 from core.card_index import marcar_sucio
 
-# Cuando crees el repo en GitHub, reemplazá esta URL por la tuya (raw)
-REPO_BASE_URL = "https://raw.githubusercontent.com/TU_USUARIO/chip555-packs/main"
+# Repo de datos (las cards ya generadas). Se arma con: python publicar_packs.py
+REPO_BASE_URL = "https://raw.githubusercontent.com/ChuchuTEA/chip555-packs/main"
 
 # Catálogo base (sirve también para mostrar los packs disponibles offline)
 CATALOGO_LOCAL = {
@@ -42,13 +42,25 @@ def listar_packs_instalados() -> dict[str, int]:
     return instalados
 
 
+def catalogo() -> dict:
+    """Catálogo remoto (index.json del repo de packs) y, si no hay internet, el local."""
+    try:
+        with urllib.request.urlopen(f"{REPO_BASE_URL}/index.json", timeout=6) as resp:
+            remoto = json.loads(resp.read().decode("utf-8")).get("packs", {})
+            if remoto:
+                return remoto
+    except Exception:
+        pass
+    return CATALOGO_LOCAL
+
+
 def tabla_packs_md() -> str:
     instalados = listar_packs_instalados()
     lineas = [
         "| Pack | Estado | Descripción |",
         "| :--- | :--- | :--- |",
     ]
-    for nombre, info in CATALOGO_LOCAL.items():
+    for nombre, info in catalogo().items():
         if nombre in instalados:
             estado = f"✅ Instalado ({instalados[nombre]} chips)"
         else:
@@ -71,15 +83,16 @@ def remover_pack(nombre: str) -> tuple[bool, str]:
 def instalar_pack(nombre: str) -> tuple[bool, str]:
     """Descarga pack-<nombre> a chip_cards/. Sin Qt: la UI lo corre en ui/pack_thread.py."""
     nombre = nombre.lower().strip()
-    if nombre not in CATALOGO_LOCAL:
-        disponibles = ", ".join(f"`{k}`" for k in CATALOGO_LOCAL)
+    cat = catalogo()
+    if nombre not in cat:
+        disponibles = ", ".join(f"`{k}`" for k in cat)
         return (False, f"Pack desconocido: `{nombre}`. Disponibles: {disponibles}")
 
     destino = CARDS_DIR / f"pack-{nombre}"
     destino.mkdir(parents=True, exist_ok=True)
 
     # 1. Intentar bajar pack.json del repo remoto para ver la lista actualizada
-    archivos = CATALOGO_LOCAL[nombre]["files"]
+    archivos = cat[nombre].get("files", [])
     url_meta = f"{REPO_BASE_URL}/pack-{nombre}/pack.json"
     try:
         with urllib.request.urlopen(url_meta, timeout=6) as resp:

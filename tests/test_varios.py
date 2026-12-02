@@ -70,3 +70,20 @@ def test_referencias_del_eval_bien_formadas():
         nums = [p["pin"] for p in g["pinout"]]
         assert nums == list(range(1, len(nums) + 1)), f.name
         assert g["_golden"]["revisado"] is True, f"{f.name}: referencia sin revisar"
+
+
+def test_publicar_packs_clasifica_y_filtra(tmp_path, monkeypatch):
+    import json
+    import publicar_packs as pp
+    from conftest import escribir_card
+    raiz = tmp_path
+    escribir_card(raiz / "chip_cards" / "auto" / "TI", "XLDO1", ["GND", "VOUT", "VIN"])
+    escribir_card(raiz / "chip_cards" / "auto" / "TI", "XROTA", ["PB5", "PB4", "PB5"])        # no pasa: puerto repetido
+    c = json.loads((raiz / "chip_cards" / "auto" / "TI" / "XLDO1.json").read_text())
+    assert pp.pack_de(c) == "power"
+    monkeypatch.setattr(pp, "ROOT", raiz)
+    monkeypatch.setattr(pp, "SALIDA", raiz / "packs_out")
+    pp.main()
+    indice = json.loads((raiz / "packs_out" / "index.json").read_text(encoding="utf-8"))
+    assert indice["packs"]["power"]["files"] == ["XLDO1.json"]
+    assert not list((raiz / "packs_out").rglob("XROTA.json"))
