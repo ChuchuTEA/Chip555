@@ -1,6 +1,3 @@
-import json
-import urllib.request
-import urllib.error
 from pathlib import Path
 from PyQt6.QtCore import QThread, pyqtSignal
 from google import genai
@@ -8,7 +5,7 @@ from google import genai
 from core.config import DATASHEETS_DIR, BOM_FILE
 from core.card_index import total_cards
 from core.skills_loader import cargar_skills
-from core.ollama_client import debe_pensar, OLLAMA_URL
+from core.ollama_client import OllamaError, chat_stream
 
 
 class LoaderThread(QThread):
@@ -122,59 +119,16 @@ class OllamaQueryThread(QThread):
 
     def run(self):
         texto_total = ""
-        pensando_avisado = False
-        usar_think = debe_pensar(self.messages, self.think_mode)
-
-        url = OLLAMA_URL
-        body = json.dumps({
-            "model": self.model,
-            "messages": self.messages,
-            "stream": True,
-            "think": usar_think,
-            "keep_alive": "15m",
-            "options": {
-                "num_ctx": self.num_ctx,
-                "temperature": 0.1,
-            },
-        }).encode("utf-8")
-
-        req = urllib.request.Request(
-            url, data=body, headers={"Content-Type": "application/json"}
-        )
-
         try:
-            with urllib.request.urlopen(req, timeout=180) as resp:
-                for raw_line in resp:
-                    if not raw_line:
-                        continue
-                    data = json.loads(raw_line.decode("utf-8"))
-                    msg = data.get("message", {})
-
-                    if msg.get("thinking") and not texto_total and not pensando_avisado:
-                        pensando_avisado = True
-                        self.chunk_recibido.emit("*[Razonando en profundidad...]*")
-
-                    chunk = msg.get("content", "")
-                    if chunk:
-                        texto_total += chunk
-                        self.chunk_recibido.emit(texto_total)
-
-                    if data.get("done"):
-                        break
-
+            for tipo, trozo in chat_stream(self.model, self.messages, self.think_mode, self.num_ctx):
+                if tipo == "pensando" and not texto_total:
+                    self.chunk_recibido.emit("*[Razonando en profundidad...]*")
+                elif tipo == "texto":
+                    texto_total += trozo
+                    self.chunk_recibido.emit(texto_total)
             es_alerta = "[ALERTA]" in texto_total.upper()
             self.terminado.emit(texto_total or "Sin respuesta.", es_alerta)
-
-        except urllib.error.URLError:
-            self.terminado.emit(
-                "**[ALERTA]** No se pudo conectar a Ollama (`localhost:11434`). "
-                "Verificá que Ollama esté abierto.",
-                True,
-            )
-        except TimeoutError:
-            self.terminado.emit(
-                "**[ALERTA]** Ollama tardó demasiado en responder (timeout 180s).",
-                True,
-            )
+        except OllamaError as e:
+            self.terminado.emit(f"**[ALERTA]** {e}", True)
         except Exception as e:
             self.terminado.emit(f"**[ALERTA]** Error en Ollama: {e}", True)

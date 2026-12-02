@@ -38,6 +38,45 @@ class OllamaError(Exception):
     pass
 
 
+def chat_stream(model: str, messages: list[dict], think_mode: str = "auto",
+                num_ctx: int = 8192, timeout: int = 180):
+    """Streaming: genera ("pensando", "") una vez si el modelo razona, y ("texto", parcial) por cada trozo.
+    Lanza OllamaError igual que chat()."""
+    body = json.dumps({
+        "model": model,
+        "messages": messages,
+        "stream": True,
+        "think": debe_pensar(messages, think_mode),
+        "keep_alive": "15m",
+        "options": {"num_ctx": num_ctx, "temperature": 0.1},
+    }).encode("utf-8")
+    req = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
+    avisado = False
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            for linea in resp:
+                if not linea.strip():
+                    continue
+                data = json.loads(linea.decode("utf-8"))
+                if data.get("error"):
+                    raise OllamaError(f"Ollama: {data['error']}")
+                msg = data.get("message", {})
+                if msg.get("thinking") and not avisado:
+                    avisado = True
+                    yield "pensando", ""
+                if msg.get("content"):
+                    yield "texto", msg["content"]
+                if data.get("done"):
+                    break
+    except urllib.error.HTTPError as e:
+        detalle = e.read().decode("utf-8", errors="ignore")[:300]
+        raise OllamaError(f"Ollama respondió {e.code}: {detalle}  (¿`ollama pull {model}`?)") from e
+    except (urllib.error.URLError, ConnectionError) as e:
+        raise OllamaError(f"No se pudo conectar a Ollama ({OLLAMA_URL}): {e}. ¿Está abierto?") from e
+    except TimeoutError as e:
+        raise OllamaError(f"Ollama tardó demasiado en responder (timeout {timeout}s).") from e
+
+
 def chat(model: str, messages: list[dict], think_mode: str = "auto",
          num_ctx: int = 8192, timeout: int = 180) -> str:
     """Consulta sin streaming. Devuelve el texto de la respuesta o lanza OllamaError."""

@@ -201,6 +201,11 @@ def buscar(texto: str, k: int = 5) -> list[dict]:
             except sqlite3.OperationalError:
                 pass
 
+    if puntajes:  # a igual relevancia, primero las verificadas por un humano
+        marcas = ",".join("?" * len(puntajes))
+        for rid, ver in con.execute(f"SELECT id, verified FROM cards WHERE id IN ({marcas})", list(puntajes)):
+            if ver:
+                puntajes[rid] += 5
     mejores = sorted(puntajes.items(), key=lambda x: -x[1])[:k]
     resultado = []
     for rid, score in mejores:
