@@ -1,0 +1,37 @@
+# Errores reales — 2026-12-03
+
+`python dev/eval_errores_reales.py`
+
+**Pregunta.** Si Chip555 hubiera revisado la placa ANTES de que su autor descubriera el error, ¿lo habría encontrado?
+
+**Método.** Busqué en GitHub commits de proyectos KiCad cuyo mensaje describe un arreglo de conexiones (331
+candidatos), elegí 20 que eran del tipo que las reglas cubren (diodos al revés, VDD/VSS cruzados, SDA/SCL, BOOT0,
+CC del USB-C, pinouts) y revisé el `.kicad_pcb` de la versión anterior y de la arreglada. Cuenta como acierto un
+hallazgo que está en la versión con el error y desaparece con el arreglo.
+
+## Encontrados
+
+| Proyecto | Error real (según el commit) | Chip555 en la versión con el error |
+|---|---|---|
+| techana/psu-breakout (v2.1 y v2.2) | Diodo de rueda libre D8 al revés: el ánodo en el nodo SW del LM2678, un corto cada vez que conmuta. El autor escribe que "both external review rounds missed this one". | **CONFIRMADO** — "diodo al revés: ánodo en el nodo de conmutación G3_SW y cátodo a masa" |
+| magic-alt/fpga-servo | Polaridad del diodo D1 en VBUS (commit "correct diode polarity") | **CONFIRMADO** — "diodo al revés: ánodo en /VBUS_PROT y cátodo a masa" |
+
+## No encontrados, y por qué (18 de 20)
+
+- **En 14 casos el arreglo no tocó el `.kicad_pcb`**: se hizo solo en el esquemático (formato KiCad 8–10), por
+  ejemplo VDD/VSS cruzados en un UCC27211 o SDA/SCL cruzados. Chip555 revisa esquemáticos con `kicad-cli`; acá solo
+  había KiCad 7. En una PC con KiCad 10 esos casos se pueden revisar. Próximo paso: leer el `.kicad_sch` sin
+  kicad-cli, para medirlos.
+- **En 4 casos el PCB cambió pero el error es de un tipo que todavía no se revisa**: orientación de un MOSFET de
+  protección de polaridad (open-ambient-sensor), un diodo en la red de reset (cosmac-color-life), pines CC del
+  USB-C reasignados en el conector (powermod) y conectividad general del esquemático (WaveRig).
+- **Errores de valores, no de conexiones.** En las 40 revisiones públicas de 4 placas de Olimex, los arreglos fueron
+  valores de resistencias, la clase de PoE, el cargador de batería o el chip USB-UART. Para eso hacen falta las Chip
+  Cards (valores del datasheet), no reglas de conexión.
+
+## Qué se mejoró con esto
+
+- Placas sin nombres de pin (KiCad 5 o generadas por script): el pad 1 de un diodo es el cátodo (convención de las
+  librerías de KiCad), y los chips toman los nombres del símbolo oficial si los pads coinciden.
+- Un diodo con el ánodo en el nodo de conmutación de una fuente es una alerta confirmada (antes era "probable").
+- Etiquetas automáticas `Net-(U8-Pad15)` de KiCad 5 ya no cuentan como "etiqueta sola".

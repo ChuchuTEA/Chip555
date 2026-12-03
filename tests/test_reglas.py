@@ -169,3 +169,18 @@ def test_reglas_de_circuito_bien_hechas_no_avisan(circuito):
     circuito.componentes["D9"] = {"value": "USBLC6-2SC6", "mpn": "", "footprint": "", "lib": "pcb", "part": "D9"}
     t = textos(circuito)
     assert not any(k in x for x in t for k in ("cristal", "CC2", "BOOT0", "une U2", "ESD"))
+
+
+def test_diodo_de_rueda_libre_al_reves_caso_real(tmp_path):
+    """Caso real (techana/psu-breakout v2.1): placa generada por script, sin nombres de pin. El pad 1 de un diodo
+    es el cátodo (convención de KiCad): D8 con el cátodo a masa y el ánodo en el nodo SW del LM2678."""
+    pcb = "(kicad_pcb (version 20240108) " + " ".join([
+        fp("U1", "LM2678", [("1", "+12V", "", "passive"), ("2", "G3_SW", "", "passive"), ("3", "GND", "", "passive")]),
+        fp("L1", "33uH", [("1", "G3_SW", "", "passive"), ("2", "+5V", "", "passive")]),
+        fp("D8", "SK54", [("1", "GND", "", "passive"), ("2", "G3_SW", "", "passive")], "Diode_THT:D_DO-201AD"),
+        fp("D9", "SK54", [("1", "G3_SW", "", "passive"), ("2", "GND", "", "passive")], "Diode_THT:D_DO-201AD"),
+    ]) + ")"
+    (tmp_path / "psu.kicad_pcb").write_text(pcb, encoding="utf-8")
+    t = textos(leer_pcb(tmp_path / "psu.kicad_pcb"))
+    assert any(x.startswith("CONFIRMADO|D8|2|[ALERTA] diodo al revés: ánodo en el nodo de conmutación G3_SW") for x in t)
+    assert not any("|D9|" in x for x in t)  # el bien puesto no avisa

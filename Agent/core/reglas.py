@@ -166,7 +166,8 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
             continue
         refs_chip = [(r, p, f) for r, p, f in nodos if r in chips]
         # etiqueta que no llega a ningún lado (en conectores suele ser documentación: se agrupa al final)
-        if len(nodos) == 1 and not nodos[0][0].startswith(("H", "MH", "TP")):
+        # "Net-(U8-Pad15)" lo inventa KiCad para un pin con un cablecito sin etiqueta: no hay etiqueta que buscar
+        if len(nodos) == 1 and not nodos[0][0].startswith(("H", "MH", "TP")) and not red.startswith("Net-("):
             r, p, f = nodos[0]
             if r in chips:
                 h.append(Hallazgo("PROBABLE", r, f"{f or 'el pin'} solo está en la etiqueta {red}: no llega a ningún "
@@ -211,10 +212,17 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                 if not ra or ra.lower().startswith("unconnected") or _es_masa(ra) or re.search(r"(?i)(neg|-\d|v-)", _red_base(ra)):
                     continue
                 proteccion = bool(_PROTECCION.match(parte) or re.match(r"(?i)^(ESD|TVS|PESD|SMAJ|SMBJ|P6KE|SMF)", parte))
+                nodo_sw = any(x.startswith("L") for x, _, _ in net.redes.get(ra, [])) and (
+                    re.search(r"(?i)(^|_)(sw|lx|ph)\d?($|_)", _red_base(ra))
+                    or any(base(f) in ("SW", "LX", "PH", "SW1", "SW2") for x, _, f in net.redes.get(ra, []) if x in chips))
                 if proteccion:  # TVS/ESD: puede ser bidireccional aunque el símbolo tenga K y A
                     h.append(Hallazgo("PROBABLE", ref, f"protección con el cátodo a masa y el ánodo en {ra}: si es "
                                                        "unidireccional está al revés y pone en corto la alimentación; "
                                                        "si es bidireccional, está bien", a))
+                elif nodo_sw:  # el ánodo en el nodo de conmutación de una fuente: corto cada vez que el FET conduce
+                    h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] diodo al revés: ánodo en el nodo de conmutación {ra} y "
+                                                         "cátodo a masa = corto cada vez que el regulador conmuta (el diodo "
+                                                         "de rueda libre va con el cátodo en SW y el ánodo a masa)", a))
                 elif _positiva(ra):  # alimentación conocida: es un corto seguro
                     h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] diodo al revés: ánodo en {ra} y cátodo a masa = "
                                                          "cortocircuito de esa alimentación (un TVS/rueda libre va con el "
