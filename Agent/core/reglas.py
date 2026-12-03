@@ -8,7 +8,7 @@ import re
 
 from core.kicad import Hallazgo, Netlist, _es_chip, numero_de_parte, voltaje_de_red
 
-_CONTROL_DURO = re.compile(r"^(N?RESET|N?RST|RST_?N|MCLR|NMCLR|BOOT0?|NRESET)$")
+_CONTROL_DURO = re.compile(r"^(N?RESET(B|_N|N|_B)?|N?RST(B|_N|N|_B)?|MCLR|NMCLR|BOOT0?|N?MR)$")
 _CONTROL_BLANDO = re.compile(r"^(EN|ENABLE|CE|N?SHDN|SHUTDOWN|N?CS|CSB|NSS|PWDN|N?OE)$")  # muchos traen pull interno
 _ALIM = re.compile(r"^(\+?VCC\w*|VDD\w*|VIN|AVCC|AVDD|PVIN|VBAT|VIO|VS|V\+|VBUS)$")
 _NO_ES_ENTRADA = re.compile(r"(RF|OUT|_O$|ANT)")  # VCC_RF del GPS, VDD_OUT: alimentan a otro, no al chip
@@ -24,6 +24,11 @@ _SALIDA_REG = re.compile(r"^(VOUT|VO|OUT)$")
 # TVS/ESD bidireccionales (sin polaridad). Ojo: "ESD9X5.0S" es unidireccional y sí se revisa.
 _BIDIRECCIONAL = re.compile(r"(?i)(BI|CA$|CA\b|C-|BA$|USBLC|TPD\d|SP0\d)")
 _TIPOS_SALIDA = {"output", "power_out"}
+
+
+def _es_alim(b: str, tipo: str = "") -> bool:
+    """¿Es un pin de alimentación? Por nombre; 'IN' solo si el símbolo dice power_in (reguladores: IN/OUT)."""
+    return bool(_ALIM.match(b)) or (tipo == "power_in" and b in ("IN", "VI", "PWR", "SUPPLY"))
 
 
 def base(nombre: str) -> str:
@@ -86,9 +91,23 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
             funciones.setdefault(ref, {})[str(num)] = (funcion or "", "")
 
     def pines_de(ref):
-        """Nombre y tipo de cada pin: del símbolo (libparts) o, si la netlist no lo trae, de los nodos."""
+        """Nombre y tipo de cada pin. Si el símbolo oficial de la parte tiene exactamente los mismos números de pin,
+        sus nombres mandan: un símbolo casero que llama 'VCCA' al ~OE no debe disparar 'alimentación a masa' (la
+        diferencia ya la informa la comparación de símbolos)."""
         c = net.componentes[ref]
-        return net.libparts.get((c.get("lib", ""), c.get("part", ""))) or funciones.get(ref, {})
+        mios = net.libparts.get((c.get("lib", ""), c.get("part", ""))) or funciones.get(ref, {})
+        o = pines.simbolo_oficial(ref) if ref in chips else None
+        if o and mios and set(mios) == set(o.pines):
+            def combinar(n):
+                nombre_of, tipo_of = o.pines[n]
+                nombre, tipo = mios[n]
+                # el oficial no tiene nombre (dibujo de compuerta) pero dice que no es alimentación: no confiar en
+                # un nombre casero de alimentación
+                if not nombre_of and tipo_of and tipo_of not in ("power_in", "power_out") and _ALIM.match(base(nombre)):
+                    nombre = ""
+                return nombre_of or nombre, tipo_of or tipo
+            return {n: combinar(n) for n in mios}
+        return mios
 
     # ---- por pin, chips sin card ----
     redes_sin_cap = {}
@@ -113,7 +132,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                                                        "si no, queda indefinido", num))
                 elif _TERMICO.match(b):
                     h.append(Hallazgo("PROBABLE", ref, f"pad térmico {nombre} sin conectar (suele ir a masa)", num))
-                elif _ALIM.match(b) or _MASA.match(b):
+                elif _es_alim(b, tipo) or _MASA.match(b):
                     # si otro pin con el mismo nombre está conectado, este quedó olvidado; si están todos sueltos
                     # puede ser a propósito (regulador interno, pin de programación): sin card no se sabe
                     gemelos = [n for n, (nom, _) in mios.items() if base(nom) == b and n != num]
@@ -125,7 +144,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                         h.append(Hallazgo("PROBABLE", ref, f"pin de alimentación {nombre} sin conectar: si el chip no lo "
                                                            "genera internamente o es opcional, no se alimenta", num))
                 continue
-            es_entrada = bool(_ALIM.match(b)) and not _NO_ES_ENTRADA.search(b) and b != "VBUS" \
+            es_entrada = _es_alim(b, tipo) and not _NO_ES_ENTRADA.search(b) and b != "VBUS" \
                 and (not o or tipo in ("power_in", ""))  # VBUS suele ser solo detección
             proteccion = bool(_PROTECCION.match(c["mpn"] or numero_de_parte(c["value"])))
             if es_entrada and not proteccion and not _MASA.match(b) and not any(r.startswith("C") for r, _, _ in nodos):
@@ -144,7 +163,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
     # ---- por pin, todos los chips ----
     for ref in sorted(chips):
         c = net.componentes[ref]
-        for num, (nombre, _) in pines_de(ref).items():
+        for num, (nombre, tipo_pin) in pines_de(ref).items():
             red = por_pin.get((ref, num), "")
             if not red or red.lower().startswith("unconnected"):
                 continue
@@ -152,7 +171,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
             if _MASA.match(b) and not _TERMICO.match(b) and _positiva(red) and not _es_masa(red):
                 h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de masa {nombre} está en {red}: cortocircuito "
                                                      "de esa alimentación", num))
-            elif (_ALIM.match(b) and not _MASA.match(b) and not _TERMICO.match(b)
+            elif (_es_alim(b, tipo_pin or pines.tipo(ref, num)) and not _MASA.match(b) and not _TERMICO.match(b)
                   and not re.search(r"(-$|NEG|VEE|VSS|GND)", re.sub(r"[~{}]", "", nombre or "").upper()) and _es_masa(red)):
                 h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de alimentación {nombre} está en {red}: el chip "
                                                      "no se alimenta", num))

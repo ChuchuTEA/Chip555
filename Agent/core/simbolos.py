@@ -145,7 +145,7 @@ def carpetas_oficiales() -> list[Path]:
 
     def con_simbolos(p):
         try:
-            return p.is_dir() and (any(p.glob("*.kicad_sym")) or any(p.glob("*.kicad_symdir")))
+            return p.is_dir() and (any(p.glob("*.kicad_sym")) or any(p.glob("*.kicad_symdir")) or any(p.glob("*.lib")))
         except OSError:
             return False
     vistas, ok = set(), []
