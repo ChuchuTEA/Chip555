@@ -196,6 +196,8 @@ class Indice:
             return
         self._candidatos = []
         for a in self.archivos:
+            if a.stem.lower() == "power":  # +3V3, GND...: símbolos virtuales, nunca el de una pieza (un LED "+3V3")
+                continue
             if a.suffix == ".kicad_symdir":  # el nombre del archivo es el del símbolo: no hace falta abrirlo
                 for f in a.glob("*.kicad_sym"):
                     if len(f.stem) >= 4:

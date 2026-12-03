@@ -205,6 +205,20 @@ def llenar_cola(proveedores: list[Proveedor], consultas: list[tuple[int, str]], 
 
 
 # ---------------- 2. procesar la cola ----------------
+def guardar_pdf_local(mpn: str, pdf: bytes) -> Path | None:
+    """Copia local del datasheet (datasheets/cache, no se sube a git): la fuente queda a mano para citarla en
+    los reportes con evidencia, aunque el fabricante cambie o borre el link."""
+    from core.evidencia import CACHE
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        destino = CACHE / (re.sub(r"[^A-Za-z0-9._-]", "_", mpn) + ".pdf")
+        if not destino.exists():
+            destino.write_bytes(pdf)
+        return destino
+    except OSError:
+        return None
+
+
 def descargar_pdf(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf,*/*"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -825,6 +839,7 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             if not existente:
                 pdf = descargar_pdf(fila["datasheet_url"])
                 sha1 = hashlib.sha1(pdf).hexdigest()
+                guardar_pdf_local(fila["mpn"], pdf)
                 existente = card_existente(con, sha1=sha1)
                 if existente:
                     registrar_datasheet(con, fila["datasheet_url"], sha1, existente)
@@ -853,6 +868,7 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             if errores:
                 raise ValueError("card inválida: " + "; ".join(errores))
             card["variantes"] = [{"mpn": fila["mpn"], "package": fila.get("paquete") or ""}]
+            card["source"]["sha1"] = sha1  # identifica la revisión exacta del PDF usado
             ruta = guardar_card(card)
             registrar_datasheet(con, fila["datasheet_url"], sha1, ruta)
             if REVISAR_DIR in ruta.parents:

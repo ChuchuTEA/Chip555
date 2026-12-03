@@ -103,3 +103,11 @@ def test_si_kicad_tiene_el_simbolo_el_modelo_solo_lee_voltajes(proyecto, monkeyp
     assert [p["name"] for p in card["pinout"]] == ["GND", "VOUT", "VIN"]
     assert card["source"]["pinout_de"] == "KiCad Regulator_Linear:XLDO"
     assert card["abs_max_ratings"]["vcc_max_v"] in (15.0, 16)  # la tabla del PDF le gana al modelo
+
+
+def test_guarda_copia_local_del_datasheet(tmp_path, monkeypatch):
+    import core.evidencia as ev
+    from core.cargador import guardar_pdf_local
+    monkeypatch.setattr(ev, "CACHE", tmp_path)
+    ruta = guardar_pdf_local("MAX-M10S/00B", b"%PDF-1.4 x")
+    assert ruta == tmp_path / "MAX-M10S_00B.pdf" and ruta.read_bytes().startswith(b"%PDF")

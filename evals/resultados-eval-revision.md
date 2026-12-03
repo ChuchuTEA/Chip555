@@ -15,6 +15,8 @@ etiqueta sola) y se mide si lo encuentra.
 | Con las 5 reglas de circuito (2026-12-03), las 12 placas | 12 | 0 | 258/258 (100 %) |
 | **19 placas más, nunca vistas (2026-12-03), con librerías oficiales** | **19** | **6 (0,3 por placa)** | **306/309 (99 %)** |
 | Las mismas 19 sin librerías oficiales | 19 | 20 (1,1 por placa) | 306/309 (99 %) |
+| **Corrida completa 2026-12-03 (11 de ajuste + 19 de control), con librerías oficiales** | **30** | **6 (0,2 por placa)** | **531/534 (99,4 %)** |
+| La misma sin librerías oficiales | 30 | 20 (0,7 por placa) | 531/534 (99,4 %) |
 
 **Reglas de circuito (2026-12-03).** Cristal sin capacitor de carga, USB-C sin Rd de 5,1 kΩ, BOOT0 del STM32 sin
 pull-down o fijo a VDD, USB/CAN sin ESD en el conector (informativo: muchos chips la traen interna; aparece en 6 de
@@ -39,3 +41,6 @@ son de alimentación (ese mismo "VCCA").
 pads térmicos (THERMAL_PAD, PowerPAD), pines opcionales (VPP del FT4232, VDDA1P8 del DP83867), flags open-drain en
 la misma red, eFuses en paralelo, el "SDA" del I2S, redes `Net-(U58-GND)`, TVS bidireccionales con símbolo K/A, y
 etiquetas de documentación en conectores (188 avisos en la Kria → 1 línea informativa).
+
+**Informe en inglés.** `docs/Chip555_Validation_Report.pdf` (APA) documenta método, resultados, comparación con otras
+herramientas, límites y próximas versiones.

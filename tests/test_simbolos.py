@@ -166,3 +166,10 @@ def test_nombres_equivalentes_reales():
     mio = {"15": ("SDA", ""), "16": ("SCL", ""), "17": ("RSV", "")}
     ofi = {"15": ("VIO_SEL", ""), "16": ("SDA", ""), "17": ("SCL", "")}
     assert len(comparar(mio, ofi)) == 3
+
+
+def test_no_compara_piezas_contra_simbolos_de_alimentacion(tmp_path):
+    from core.simbolos import Indice
+    (tmp_path / "power.kicad_sym").write_text(
+        '(kicad_symbol_lib\n  (symbol "+3V3" (power) (pin power_in line (at 0 0 90) (length 0) (name "+3V3") (number "1")))\n)\n')
+    assert Indice([tmp_path / "power.kicad_sym"]).buscar("+3V3") is None

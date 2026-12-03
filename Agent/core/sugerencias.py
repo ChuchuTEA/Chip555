@@ -22,6 +22,8 @@ _REGLAS = [
                                  "sección de aplicación): sin él muchos reguladores oscilan."),
     (r"pull-up", "Poné una resistencia de 2,2–4,7 kΩ a la tensión del bus en SDA y otra en SCL (un solo juego por bus)."),
     (r"dos salidas", "Dos salidas en la misma red se pelean: separalas, o usá diodos/OR-ing si es a propósito."),
+    (r"diodo al revés.*conmutación", "Girá el diodo: el cátodo (la banda) va al nodo de conmutación (SW) y el ánodo "
+                                    "a masa."),
     (r"diodo al revés", "Girá el diodo: el cátodo (la banda) va al positivo."),
     (r"protección con el cátodo a masa", "Fijate en el datasheet si es uni o bidireccional; si es unidireccional, "
                                          "giralo (cátodo al positivo)."),
