@@ -51,11 +51,11 @@ def _copiar(origen: Path, destino: Path) -> Path:
     return destino
 
 
-def instalar(destino_version: Path) -> Path:
+def instalar(destino_version: Path, ipc: bool = False) -> Path:
     """Action Plugin clásico en scripting/plugins (KiCad 6–10). En 9+ también el IPC en plugins/.
     La carpeta NO se llama chip555: chocaría con chip555.py si la raíz del proyecto queda en sys.path."""
     version = int(destino_version.name.split(".")[0])
-    if version >= 9:
+    if version >= 9 and (ipc or version >= 11):  # KiCad 10 no muestra el botón IPC: el clásico alcanza
         _copiar(ORIGEN, destino_version / "plugins" / "chip555")
     if version <= 10:
         return _copiar(CLASICO, destino_version / "scripting" / "plugins" / "chip555_revisar")
@@ -71,7 +71,7 @@ def main(argv) -> int:
     fallidas = []
     for v in versiones:
         try:
-            print(f"✓ instalado en {instalar(v)}")
+            print(f"✓ instalado en {instalar(v, ipc='--ipc' in argv)}")
         except OSError as e:  # típico: "Acceso controlado a carpetas" de Windows o Python de la Microsoft Store
             fallidas.append(v)
             print(f"✗ Windows no dejó escribir en {v / 'plugins'}: {e}")

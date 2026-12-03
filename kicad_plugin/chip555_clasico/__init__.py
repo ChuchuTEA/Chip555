@@ -16,6 +16,8 @@ AQUI = Path(__file__).resolve().parent
 
 
 def home_chip555() -> Path:
+    if (AQUI / "Agent" / "core").is_dir():  # instalado desde el Plugin and Content Manager: trae su núcleo
+        return AQUI
     if os.environ.get("CHIP555_HOME"):
         return Path(os.environ["CHIP555_HOME"])
     nota = AQUI / "chip555_home.txt"

@@ -1,0 +1,89 @@
+"""Arma el paquete de Chip555 para el Plugin and Content Manager (PCM) de KiCad: dist/chip555-pcm-<versión>.zip
+
+El paquete es autocontenido (trae Agent/core y el pack básico de cards): quien lo instala desde KiCad no necesita
+clonar nada. Se valida contra el schema oficial del PCM si está jsonschema + kicad-python.
+
+Uso:  python dev/empaquetar_pcm.py
+Para publicarlo en el repositorio oficial de KiCad: subir el zip a un Release de GitHub y abrir un merge request en
+gitlab.com/kicad/addons/metadata con el metadata.json + download_url/sha256/tamaños (los imprime este script).
+"""
+import hashlib
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+IDENT = "com.github.chuchutea.chip555"
+
+
+def metadata(version: str) -> dict:
+    return {
+        "$schema": "https://go.kicad.org/pcm/schemas/v1",
+        "name": "Chip555 - revisión de esquemáticos",
+        "description": "Revisa tu placa antes de fabricarla: pines flotantes, alimentación, diodos al revés, I2C, "
+                       "símbolos contra los oficiales y datasheets.",
+        "description_full": "Chip555 revisa la placa abierta en el Editor de placas: RESET/BOOT y alimentación sin "
+                            "conectar o cruzados, diodos al revés, I2C sin pull-up, desacoplo, etiquetas que no llegan "
+                            "a ningún lado, y tus símbolos contra los oficiales de KiCad pin por pin. Cada hallazgo "
+                            "dice si está confirmado o es probable, sugiere qué hacer y, si encuentra el datasheet, "
+                            "muestra la página que lo justifica. Sin IA ni internet para revisar.\n\n"
+                            "Medido con 12 placas de código abierto: 0 falsas alarmas confirmadas y 100% de los "
+                            "errores sembrados detectados.",
+        "identifier": IDENT,
+        "type": "plugin",
+        "author": {"name": "Tomás Arancibia (Andes Industrias)",
+                   "contact": {"web": "https://github.com/ChuchuTEA/Chip555"}},
+        "license": "MIT",
+        "resources": {"homepage": "https://github.com/ChuchuTEA/Chip555"},
+        "tags": ["review", "erc", "schematic", "datasheet"],
+        "keep_on_update": ["^plugins/chip_cards/auto/", "^plugins/cards_index\\.db$", "^plugins/datasheets/"],
+        "versions": [{"version": version, "status": "testing", "kicad_version": "7.0", "kicad_version_max": "10.99",
+                      "runtime": "swig"}],
+    }
+
+
+def armar(destino: Path | None = None) -> Path:
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    destino = destino or ROOT / "dist" / f"chip555-pcm-{version}.zip"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    meta = metadata(version)
+    archivos = [(p, Path("plugins") / p.name) for p in (ROOT / "kicad_plugin" / "chip555_clasico").iterdir()
+                if p.is_file() and p.name not in ("chip555_home.txt", "ultimo_error.txt")]
+    for carpeta in ("Agent/core", "chip_cards/pack-basics"):
+        archivos += [(p, Path("plugins") / p.relative_to(ROOT)) for p in sorted((ROOT / carpeta).rglob("*"))
+                     if p.is_file() and "__pycache__" not in p.parts]
+    archivos.append((ROOT / "kicad_plugin" / "chip555" / "icono@2x.png", Path("resources") / "icon.png"))
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("metadata.json", json.dumps(meta, indent=2, ensure_ascii=False))
+        for origen, dentro in archivos:
+            z.write(origen, dentro.as_posix())
+    return destino
+
+
+def validar(meta: dict) -> str:
+    try:
+        import importlib.resources as ir
+        import jsonschema
+        import kipy.packaging.schemas as esquemas
+        esquema = json.loads((ir.files(esquemas) / "pcm.v1.schema.json").read_text(encoding="utf-8"))
+        jsonschema.validate(meta, esquema)
+        return "válido contra el schema oficial del PCM"
+    except ImportError:
+        return "sin validar (pip install jsonschema kicad-python)"
+
+
+def main():
+    zipf = armar()
+    datos = zipf.read_bytes()
+    with zipfile.ZipFile(zipf) as z:
+        meta = json.loads(z.read("metadata.json"))
+        instalado = sum(i.file_size for i in z.infolist())
+    print(f"✓ {zipf.relative_to(ROOT)}  ({len(datos) // 1024} KB) · metadata {validar(meta)}")
+    print(f"  download_sha256: {hashlib.sha256(datos).hexdigest()}")
+    print(f"  download_size: {len(datos)}  install_size: {instalado}")
+    print("  Para probarlo: KiCad → Plugin and Content Manager → Instalar desde archivo…")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

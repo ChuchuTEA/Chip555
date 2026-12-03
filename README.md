@@ -4,7 +4,9 @@
 
 **Revisá tu placa de KiCad antes de mandarla a fabricar.** Chip555 lee tu esquemático o tu PCB y encuentra los errores que cuestan una placa: un RESET flotante, un diodo al revés, un pin de alimentación sin conectar, un I2C sin pull-ups, un chip alimentado por encima de su máximo absoluto, un símbolo casero con pines cruzados.
 
-No inventa: cada hallazgo dice de dónde sale (las conexiones, el símbolo oficial de KiCad o una *Chip Card* sacada del datasheet) y qué tan seguro es.
+No inventa: cada hallazgo dice de dónde sale (las conexiones, el símbolo oficial de KiCad o una *Chip Card* sacada del datasheet), qué tan seguro es, **qué hacer**, y si encuentra el datasheet te muestra la página con el texto que lo justifica resaltado.
+
+**Medido con 12 placas de código abierto** (Olimex, Antmicro, Great Scott Gadgets, Corne): 0 falsas alarmas confirmadas y 100 % de los errores sembrados detectados, incluidas 4 placas de control que nunca se usaron para ajustar las reglas. Detalle y límites en [`evals/resultados-eval-revision.md`](evals/resultados-eval-revision.md).
 
 > *English:* Chip555 reviews KiCad schematics and PCBs before you order them: floating resets, reversed diodes, unpowered pins, missing I2C pull-ups, supply above absolute maximum, hand-made symbols that don't match the official ones. Rule-based, no AI needed to run; every finding states its evidence and confidence.
 
@@ -17,7 +19,8 @@ chip555 plugin          :: agrega el botón "Revisar con Chip555" a KiCad 9/10
 chip555 revisar         :: o desde la terminal: te pide el archivo
 ```
 
-- **Desde KiCad:** botón *Revisar con Chip555* en el editor de PCB. Clic en un hallazgo → selecciona el componente. (Una vez: *Preferencias → Plugins → Habilitar servidor de API*.)
+- **Desde KiCad (7 a 10):** botón *Revisar con Chip555* en el Editor de placas. Clic en un hallazgo → selecciona el componente. Se instala con `chip555 plugin`, o desde *Plugin and Content Manager → Instalar desde archivo* con el zip de los Releases (`chip555 --dev dev pcm` lo arma).
+- **Corregir tu librería:** `chip555 arreglar MiLibreria.kicad_sym` muestra qué pines tienen el tipo o el nombre mal contra el símbolo oficial; con `--aplicar` lo corrige (con respaldo).
 - **Desde el esquemático en cualquier versión (7+):** *Herramientas → Generar lista de materiales* con `kicad_plugin/chip555_bom.py` (el comando exacto lo muestra `chip555 plugin`).
 - **Doble clic en `revisar.bat`** o arrastrá el `.kicad_sch` / `.kicad_pcb` encima.
 

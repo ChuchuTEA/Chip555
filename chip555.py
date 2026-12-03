@@ -64,6 +64,7 @@ DEV = {  # comando → (script en dev/, qué hace)
     "eval-cards": ("eval_cards.py", "eval de cards contra las referencias"),
     "eval-revision": ("eval_revision.py", "falsas alarmas y detección con placas reales (bajar-placas primero)"),
     "bajar-placas": ("bajar_placas.py", "baja las placas de código abierto de evals/placas.txt"),
+    "pcm": ("empaquetar_pcm.py", "arma el zip para el Plugin and Content Manager de KiCad"),
     "publicar": ("publicar_packs.py", "arma packs_out/ para subir a Chip555-packs"),
     "bot": ("slack_bot.py", "bot de Slack Benny-HW"),
 }

@@ -97,8 +97,9 @@ def test_instalador_copia_el_plugin(tmp_path):
         clasico = tmp_path / "KiCad" / v / "scripting" / "plugins" / "chip555_revisar"
         assert (clasico / "__init__.py").exists()
         assert (clasico / "chip555_home.txt").read_text(encoding="utf-8") == str(RAIZ)
-    for v in ("9.0", "10.0"):
-        assert (tmp_path / "KiCad" / v / "plugins" / "chip555" / "plugin.json").exists()
+    assert not (tmp_path / "KiCad" / "10.0" / "plugins" / "chip555").exists()  # IPC solo con --ipc
+    assert inst.main(["--donde", str(tmp_path / "KiCad"), "--ipc"]) == 0
+    assert (tmp_path / "KiCad" / "10.0" / "plugins" / "chip555" / "plugin.json").exists()
 
 
 def test_plugin_clasico_registra_y_selecciona(monkeypatch, proyecto, tmp_path):
@@ -132,3 +133,15 @@ def test_plugin_clasico_registra_y_selecciona(monkeypatch, proyecto, tmp_path):
     board = types.SimpleNamespace(GetFootprints=lambda: fps)
     assert mod.seleccionar(board, ["U2"]) == 1
     assert [f.r for f in fps if f.sel] == ["U2"]
+
+
+def test_paquete_pcm_autocontenido(tmp_path):
+    import zipfile
+    pcm = cargar("empaquetar_pcm", RAIZ / "dev" / "empaquetar_pcm.py")
+    z = zipfile.ZipFile(pcm.armar(tmp_path / "p.zip"))
+    nombres = set(z.namelist())
+    assert {"metadata.json", "plugins/__init__.py", "plugins/Agent/core/revision.py", "resources/icon.png",
+            "plugins/chip_cards/pack-basics/LM555.json"} <= nombres
+    assert not any("chip555_home.txt" in n or "__pycache__" in n for n in nombres)
+    meta = json.loads(z.read("metadata.json"))
+    assert meta["type"] == "plugin" and meta["versions"][0]["version"] == (RAIZ / "VERSION").read_text().strip()
