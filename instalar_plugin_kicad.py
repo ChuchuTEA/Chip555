@@ -57,8 +57,18 @@ def main(argv) -> int:
     if not versiones:
         print("No encontré KiCad 9 o posterior en tus Documentos (Documentos\\KiCad\\9.0, 10.0...).")
         print("Abrí KiCad una vez para que la cree, o indicá la carpeta con --donde.")
+    fallidas = []
     for v in versiones:
-        print(f"✓ instalado en {instalar(v)}")
+        try:
+            print(f"✓ instalado en {instalar(v)}")
+        except OSError as e:  # típico: "Acceso controlado a carpetas" de Windows o Python de la Microsoft Store
+            fallidas.append(v)
+            print(f"✗ Windows no dejó escribir en {v / 'plugins'}: {e}")
+            print(f"  Copiá a mano la carpeta {ORIGEN} a {v / 'plugins' / 'chip555'} y creá ahí chip555_home.txt "
+                  f"con esta línea: {ROOT}")
+            print("  (Si tenés activado Seguridad de Windows → Protección contra ransomware → Acceso controlado a "
+                  "carpetas, permití Python o desactivalo un momento.)")
+    versiones = [v for v in versiones if v not in fallidas]
     if versiones:
         print("\nEn KiCad: Preferencias → Plugins → activá \"Habilitar servidor de API\" y reiniciá KiCad.")
         print("El botón aparece en la barra del PCB (y del esquemático en las versiones que lo soportan).")
