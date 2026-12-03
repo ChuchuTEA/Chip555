@@ -61,6 +61,8 @@ DEV = {  # comando → (script en dev/, qué hace)
     "aprobar": ("aprobar_card.py", "revisás una card contra el datasheet y sube su confianza"),
     "eval": ("eval_runner.py", "eval de comportamiento del asistente"),
     "eval-cards": ("eval_cards.py", "eval de cards contra las referencias"),
+    "eval-revision": ("eval_revision.py", "falsas alarmas y detección con placas reales (bajar-placas primero)"),
+    "bajar-placas": ("bajar_placas.py", "baja las placas de código abierto de evals/placas.txt"),
     "publicar": ("publicar_packs.py", "arma packs_out/ para subir a Chip555-packs"),
     "bot": ("slack_bot.py", "bot de Slack Benny-HW"),
 }

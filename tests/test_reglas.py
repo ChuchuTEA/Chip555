@@ -80,8 +80,13 @@ def test_i2c_sin_pull_up(placa):
 
 def test_dos_salidas_en_la_misma_red(placa):
     # U1 tiene VOUT power_out; si U3 también, se pelean en +3V3
-    placa.libparts[("pcb", "U3")]["2"] = ("VOUT", "power_out")
+    placa.libparts[("pcb", "U1")]["5"] = ("VOUT", "output")
+    placa.libparts[("pcb", "U3")]["2"] = ("VOUT", "output")
     assert any("dos salidas (U1, U3)" in x for x in textos(placa))
+    # flags open-drain en la misma red: es válido (wired-OR)
+    placa.libparts[("pcb", "U1")]["5"] = ("FLG", "output")
+    placa.libparts[("pcb", "U3")]["2"] = ("FLG", "output")
+    assert not any("dos salidas" in x for x in textos(placa))
 
 
 def test_alimentacion_cruzada_y_flotante(placa):

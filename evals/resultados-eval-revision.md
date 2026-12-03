@@ -1,0 +1,26 @@
+# Eval de la revisión con placas reales — 2026-12-02
+
+`python dev/bajar_placas.py && python dev/eval_revision.py --carpeta evals/placas`
+
+**Qué mide.** (1) Falsas alarmas: placas de código abierto ya fabricadas (Olimex, Antmicro, Great Scott Gadgets,
+Corne). Un CONFIRMADO ahí es casi seguro un error de Chip555. (2) Detección: a cada placa se le siembra un error
+conocido por vez (RESET flotante, VDD sin conectar, VDD a masa, masa a VCC, diodo al revés, I2C sin pull-up,
+etiqueta sola) y se mide si lo encuentra.
+
+| | Placas | Falsas alarmas CONFIRMADO | Detección de errores sembrados |
+|---|---|---|---|
+| Primera corrida (antes de corregir) | 8 | 34 (4,2 por placa) | 147/150 (98 %) |
+| Después de corregir, placas de ajuste | 8 | 0 | 150/150 (100 %) |
+| **Placas de control (nunca vistas)** | **4** | **0** | **66/66 (100 %)** |
+
+**Límites honestos.**
+- Los errores sembrados son justo los tipos que las reglas buscan: el 100 % dice que las reglas disparan, no que
+  encuentren cualquier error. Errores de otro tipo (valores de componentes, niveles lógicos, layout) no se miden acá.
+- 4 placas de control es poco. Cada placa nueva que se sume es un test más.
+- Los PROBABLE no se cuentan como error: son avisos (ej. "VBAT del TP4054 sin capacitor", que en esas placas está
+  resuelto en la batería).
+
+**Qué se corrigió con la primera corrida.** Pines GND tomados como alimentación (en KiCad también son power_in),
+pads térmicos (THERMAL_PAD, PowerPAD), pines opcionales (VPP del FT4232, VDDA1P8 del DP83867), flags open-drain en
+la misma red, eFuses en paralelo, el "SDA" del I2S, redes `Net-(U58-GND)`, TVS bidireccionales con símbolo K/A, y
+etiquetas de documentación en conectores (188 avisos en la Kria → 1 línea informativa).
