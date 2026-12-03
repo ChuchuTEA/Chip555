@@ -37,8 +37,15 @@ def netlist_de(entrada: Path, avisar=print):
     """Devuelve (netlist, de_dónde_salió). Sin kicad-cli usa el PCB del mismo proyecto."""
     if entrada.suffix == ".kicad_pro":
         sch, pcb = entrada.with_suffix(".kicad_sch"), entrada.with_suffix(".kicad_pcb")
-        entrada = sch if (sch.exists() and buscar_kicad_cli()) or not pcb.exists() else pcb
+        entrada = sch if sch.exists() or not pcb.exists() else pcb
     if entrada.suffix == ".kicad_sch":
+        try:  # lector propio: KiCad 6 a 10, con hojas y buses, sin kicad-cli
+            from core.kicad_sch import leer_esquematico
+            net = leer_esquematico(entrada)
+            if net.componentes:
+                return net, "esquemático"
+        except Exception as e:
+            avisar(f"No pude leer el esquemático por mi cuenta ({type(e).__name__}: {e}); pruebo con kicad-cli.")
         if buscar_kicad_cli():
             xml = exportar_netlist(entrada, Path(tempfile.gettempdir()) / f"{entrada.stem}_netlist.xml")
             return leer_netlist(xml), "esquemático"

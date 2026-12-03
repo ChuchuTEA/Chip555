@@ -35,3 +35,21 @@ hallazgo que está en la versión con el error y desaparece con el arreglo.
   librerías de KiCad), y los chips toman los nombres del símbolo oficial si los pads coinciden.
 - Un diodo con el ánodo en el nodo de conmutación de una fuente es una alerta confirmada (antes era "probable").
 - Etiquetas automáticas `Net-(U8-Pad15)` de KiCad 5 ya no cuentan como "etiqueta sola".
+
+## Con el lector propio de esquemáticos (2026-12-03)
+
+`core/kicad_sch.py` lee `.kicad_sch` de KiCad 6 a 10 sin kicad-cli (hojas, buses, alias de buses, varias hojas de
+primer nivel de KiCad 10). Contra la netlist del PCB de las 29 placas del benchmark que tienen esquemático:
+**3795 de 3798 redes iguales (99,92 %)**; las 3 distintas son puentes térmicos de una sola placa.
+
+Con eso se pudieron medir 12 de los 14 casos que antes no se podían (los otros 4 repos no tienen `.kicad_pro`):
+
+- **Encontrado:** sideburn/fujinet-xebook-kicad, "missed second USB-C CC pulldown" → PROBABLE "CC1 del USB-C sin
+  conectar" en la versión con el error, desaparece con el arreglo.
+- Posible: eelstretching/universal-strip-controller ("floating I2C pins") → desaparece un "~RST sin conectar"; no es
+  el pin que nombra el commit, no se cuenta.
+- No encontrados: VDD/VSS cruzados en SWARM_COMMs, CC del USB-C en powermod, polaridad de diodos (fpga-servo en el
+  esquemático, office-status-lights), MOSFET de open-ambient-sensor, pinouts (SX1280, MAX3421E, SensorTestSetup,
+  ATtiny412).
+
+Total: **3 de 20** encontrados antes del arreglo (eran 2).
