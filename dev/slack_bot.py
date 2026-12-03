@@ -9,6 +9,9 @@ Configuración (variables de entorno o archivo .env en esta carpeta, NUNCA lo su
     BENNY_MODEL=qwen3.5:9b        (opcional) modelo de Ollama
     LLM_MODE=local                (opcional) local | cloud | auto  (ver Agent/core/llm.py)
 
+Placas: subí un .kicad_pcb, .kicad_sch o el proyecto en .zip mencionando a Benny (o por DM) y te devuelve la
+revisión de Chip555 con el reporte HTML (necesita el permiso files:write, ya está en slack_manifest.json).
+
 Uso:  pip install slack-bolt
       python dev/slack_bot.py
 """
@@ -32,6 +35,7 @@ from core.ollama_client import DEFAULT_MODEL
 from core.prompt import armar_system_prompt
 from core.card_index import sincronizar
 from core.formato_slack import md_a_slack
+from benny_revision import archivos_kicad, revisar_en_slack
 
 try:
     from slack_bolt import App
@@ -103,7 +107,10 @@ def bot_participa(client, canal: str, thread_ts: str) -> bool:
     return any(m.get("user") == BOT_USER_ID for m in resp.get("messages", []))
 
 
-def responder(client, canal: str, thread_ts: str):
+def responder(client, canal: str, thread_ts: str, evento: dict | None = None):
+    if evento and archivos_kicad(evento.get("files")):  # te subieron una placa: se revisa, no se charla
+        revisar_en_slack(client, BOT_TOKEN, canal, thread_ts, evento["files"])
+        return
     placeholder = client.chat_postMessage(
         channel=canal, thread_ts=thread_ts, text=":hourglass_flowing_sand: Benny-HW revisando datasheets..."
     )
@@ -137,7 +144,7 @@ def responder(client, canal: str, thread_ts: str):
 @app.event("app_mention")
 def al_mencionar(event, client):
     """@Benny-HW en cualquier canal donde esté invitado → responde en hilo."""
-    responder(client, event["channel"], event.get("thread_ts") or event["ts"])
+    responder(client, event["channel"], event.get("thread_ts") or event["ts"], event)
 
 
 @app.event("message")
@@ -150,14 +157,14 @@ def al_mensaje(event, client):
     canal = event.get("channel")
     thread_ts = event.get("thread_ts")
     if event.get("channel_type") == "im":
-        responder(client, canal, thread_ts or event["ts"])  # mensaje directo
+        responder(client, canal, thread_ts or event["ts"], event)  # mensaje directo
         return
     if not CANAL_HW or canal != CANAL_HW:
         return
     if thread_ts is None:
-        responder(client, canal, event["ts"])
+        responder(client, canal, event["ts"], event)
     elif bot_participa(client, canal, thread_ts):
-        responder(client, canal, thread_ts)
+        responder(client, canal, thread_ts, event)
 
 
 if __name__ == "__main__":

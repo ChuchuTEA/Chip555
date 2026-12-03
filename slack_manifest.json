@@ -1,7 +1,7 @@
 {
   "display_information": {
     "name": "Benny-HW",
-    "description": "Agente de hardware CHIP-555: datasheets, Chip Cards y revisión de PCB",
+    "description": "Agente de hardware Chip555: revisa placas de KiCad, datasheets y Chip Cards",
     "background_color": "#121216"
   },
   "features": {
@@ -23,7 +23,8 @@
         "channels:history",
         "groups:history",
         "im:history",
-        "files:read"
+        "files:read",
+        "files:write"
       ]
     }
   },
@@ -36,7 +37,9 @@
         "message.im"
       ]
     },
-    "interactivity": { "is_enabled": false },
+    "interactivity": {
+      "is_enabled": false
+    },
     "org_deploy_enabled": false,
     "socket_mode_enabled": true,
     "token_rotation_enabled": false

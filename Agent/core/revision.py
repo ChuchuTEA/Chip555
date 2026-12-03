@@ -160,3 +160,50 @@ hallazgos con evidencia del datasheet: {con_ev}</div>
 <p class=sub>CONFIRMADO = lo dicen las conexiones (y una card revisada). PROBABLE = muy posible, pero puede estar resuelto
 de otra forma. Las páginas del datasheet son del fabricante y se muestran solo como referencia. Chip555 no reemplaza
 tu revisión ni el ERC/DRC de KiCad. Detalle completo en el .md.</p></html>"""
+
+
+EXT_KICAD = (".kicad_pcb", ".kicad_sch", ".kicad_pro", ".zip", ".xml", ".net")
+
+
+def entrada_de_archivos(archivos: list[Path], carpeta: Path) -> Path | None:
+    """De lo que alguien subió (un .kicad_pcb, un .kicad_sch, o el proyecto en .zip) elige qué revisar.
+    Prioridad: .kicad_pro (esquemático completo con sus hojas) > .kicad_pcb > .kicad_sch > netlist."""
+    import zipfile
+    candidatos = []
+    for a in archivos:
+        if a.suffix.lower() == ".zip":
+            destino = carpeta / a.stem
+            with zipfile.ZipFile(a) as z:
+                for m in z.infolist():  # sin rutas raras (../) adentro del zip
+                    dentro = (destino / m.filename).resolve()
+                    if destino.resolve() in dentro.parents and not m.is_dir():
+                        dentro.parent.mkdir(parents=True, exist_ok=True)
+                        dentro.write_bytes(z.read(m))
+            candidatos += [p for p in destino.rglob("*") if p.suffix in EXT_KICAD[:3] and "backup" not in str(p).lower()]
+        else:
+            candidatos.append(a)
+    orden = {".kicad_pro": 0, ".kicad_pcb": 1, ".kicad_sch": 2, ".xml": 3, ".net": 4}
+    candidatos = [c for c in candidatos if c.suffix in orden]
+    return min(candidatos, key=lambda c: (orden[c.suffix], len(c.parts))) if candidatos else None
+
+
+def resumen_chat(r: Resultado, maximo: int = 8) -> str:
+    """Resumen corto para Slack o un chat: conteos, lo más grave con su sugerencia, y de dónde salió."""
+    importantes = [h for h in r.hallazgos if h.nivel in ("CONFIRMADO", "PROBABLE")]
+    lineas = [f"*Revisión de {r.entrada.name}* ({r.origen}): *{r.alertas} alertas confirmadas* · "
+              f"{sum(h.nivel == 'PROBABLE' for h in r.hallazgos)} para revisar"]
+    for h in importantes[:maximo]:
+        icono = ":rotating_light:" if h.nivel == "CONFIRMADO" else ":warning:"
+        lineas.append(f"{icono} *{h.ref}*{f' pin {h.pin}' if h.pin else ''}: {h.mensaje}")
+        su = sugerencia(h)
+        if su:
+            lineas.append(f"      → {su}")
+        ev = (r.evidencias or {}).get(id(h))
+        if ev:
+            lineas.append(f"      _Datasheet {ev.parte}, pág. {ev.pagina}: «{ev.frase}»_")
+    if len(importantes) > maximo:
+        lineas.append(f"… y {len(importantes) - maximo} más en el reporte.")
+    if not importantes:
+        lineas.append(":white_check_mark: Nada para marcar en lo que Chip555 revisa (conexiones, símbolos, datasheets).")
+    return "\n".join(lineas)
+
