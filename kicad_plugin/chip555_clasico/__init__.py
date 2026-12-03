@@ -48,6 +48,39 @@ def seleccionar(board, refs) -> int:
     return len(elegidos)
 
 
+def python_del_sistema():
+    """El Python que trae KiCad no tiene librerías para leer PDFs; el del sistema (el de Chip555) sí."""
+    import shutil
+    for cand in (os.environ.get("CHIP555_PYTHON"), shutil.which("python"), shutil.which("py"), shutil.which("python3")):
+        if cand and "kicad" not in cand.lower():
+            return cand
+    return None
+
+
+def revisar_afuera(home: Path, proyecto: Path):
+    """Corre revisar_kicad.py con el Python del sistema y lee el resultado. None si no se puede."""
+    import json
+    import subprocess
+    import tempfile
+    from types import SimpleNamespace
+    py = python_del_sistema()
+    script = home / "revisar_kicad.py"
+    if not py or not script.exists():
+        return None
+    salida = Path(tempfile.gettempdir()) / "chip555_resultado.json"
+    salida.unlink(missing_ok=True)
+    flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW: sin ventana negra
+    entorno = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}  # que no herede el de KiCad
+    subprocess.run([py, str(script), str(proyecto), "--json", str(salida)], cwd=str(home), timeout=600,
+                   capture_output=True, creationflags=flags, env=entorno)
+    if not salida.exists():
+        return None
+    d = json.loads(salida.read_text(encoding="utf-8"))
+    hallazgos = [SimpleNamespace(**h) for h in d["hallazgos"]]
+    return SimpleNamespace(entrada=Path(d["entrada"]), origen=d["origen"], alertas=d["alertas"],
+                           reporte=Path(d["reporte"]) if d["reporte"] else None, hallazgos=hallazgos)
+
+
 class Ventana(wx.Frame):
     def __init__(self, resultado, board):
         super().__init__(None, title=f"Chip555 · {resultado.entrada.name}", size=(1000, 520),
@@ -104,6 +137,17 @@ class RevisarConChip555(pcbnew.ActionPlugin):
             board = pcbnew.GetBoard()
             pcb = Path(board.GetFileName())
             home = home_chip555()
+            pro = pcb.with_suffix(".kicad_pro")
+            wx.BeginBusyCursor()
+            try:
+                afuera = revisar_afuera(home, pro if pro.exists() else pcb)
+            except Exception:
+                afuera = None
+            finally:
+                wx.EndBusyCursor()
+            if afuera:
+                Ventana(afuera, board).Show()
+                return
             agente = str(home / "Agent")  # solo Agent/: la raíz tiene chip555.py, que taparía este plugin
             if agente not in sys.path:
                 sys.path.insert(0, agente)

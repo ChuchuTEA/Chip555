@@ -43,13 +43,21 @@ def pedir_archivo() -> Path | None:
 
 def main() -> int:
     cargar_env()
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--json"]
     entrada = Path(args[0]).resolve() if args else pedir_archivo()
     if not entrada:
         print(__doc__)
         return 2
     print(f"Revisando {entrada.name}...")
     r = revisar_archivo(entrada)
+    if "--json" in sys.argv:  # lo usa el plugin de KiCad (corre con el Python del sistema, que lee PDFs)
+        import json
+        destino = Path(sys.argv[sys.argv.index("--json") + 1])
+        destino.write_text(json.dumps({
+            "entrada": str(r.entrada), "origen": r.origen, "alertas": r.alertas,
+            "reporte": str(r.reporte) if r.reporte else "",
+            "hallazgos": [{"nivel": h.nivel, "ref": h.ref, "pin": h.pin, "mensaje": h.mensaje,
+                           "evidencia": h.evidencia} for h in r.hallazgos]}, ensure_ascii=False), encoding="utf-8")
     print(r.markdown)
     print(f"\n→ {r.reporte}\n→ {r.reporte.with_suffix('.html')}")
     return 1 if r.alertas else 0

@@ -145,3 +145,23 @@ def test_paquete_pcm_autocontenido(tmp_path):
     assert not any("chip555_home.txt" in n or "__pycache__" in n for n in nombres)
     meta = json.loads(z.read("metadata.json"))
     assert meta["type"] == "plugin" and meta["versions"][0]["version"] == (RAIZ / "VERSION").read_text().strip()
+
+
+def test_plugin_revisa_con_el_python_del_sistema(monkeypatch, tmp_path):
+    """Dentro de KiCad no hay pypdfium2: la revisión corre afuera, con el Python del sistema."""
+    from test_reglas import PLACA
+    registrados = []
+
+    class ActionPlugin:
+        def register(self):
+            registrados.append(self)
+
+    monkeypatch.setitem(sys.modules, "pcbnew", types.SimpleNamespace(ActionPlugin=ActionPlugin))
+    monkeypatch.setitem(sys.modules, "wx", types.SimpleNamespace(Frame=object))
+    mod = cargar("chip555_revisar2", RAIZ / "kicad_plugin" / "chip555_clasico" / "__init__.py")
+    monkeypatch.setattr(mod, "python_del_sistema", lambda: sys.executable)
+    pcb = tmp_path / "p.kicad_pcb"
+    pcb.write_text(PLACA, encoding="utf-8")
+    r = mod.revisar_afuera(RAIZ, pcb)
+    assert r and r.alertas >= 1 and any(h.ref == "D1" for h in r.hallazgos)
+    assert r.reporte.with_suffix(".html").exists()

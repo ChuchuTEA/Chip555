@@ -99,8 +99,34 @@ class Datasheets:
         return res
 
 
-def buscar_en_pdf(pdf: Path, terminos: list[str], contexto: list[str], salida: Path | None):
-    """Mejor página: la que nombra el pin y tiene más palabras de contexto. Devuelve (página, frase, imagen)."""
+def _grupos(terminos: list[str]) -> list[list[str]]:
+    """['VIO_SEL', 'VIO_SEL_N', ..., 'SDA', 'SDA_N'] → [[VIO_SEL...], [SDA...]]: se busca por orden de importancia."""
+    grupos = []
+    for t in terminos:
+        if grupos and (t.startswith(grupos[-1][0]) or t.endswith(grupos[-1][0]) or grupos[-1][0] in t):
+            grupos[-1].append(t)
+        else:
+            grupos.append([t])
+    return grupos
+
+
+def _numeros(h) -> list[str]:
+    """Números de pin del hallazgo: la fila "15 VIO_SEL" de la tabla de pines vale más que cualquier mención suelta."""
+    nums = re.findall(r"pin (\w+): tu símbolo", " ".join(h.evidencia))
+    return nums + ([h.pin] if h.pin else [])
+
+
+def buscar_en_pdf(pdf: Path, terminos: list[str], contexto: list[str], salida: Path | None, numeros=()):
+    """El primer pin que aparezca (en orden de importancia), en la página donde tiene más contexto alrededor.
+    Devuelve (página, frase, imagen) o None."""
+    for grupo in _grupos(terminos):
+        r = _buscar_grupo(pdf, grupo, contexto, salida, numeros)
+        if r:
+            return r
+    return None
+
+
+def _buscar_grupo(pdf: Path, terminos: list[str], contexto: list[str], salida: Path | None, numeros=()):
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument(str(pdf))
     mejor = None
@@ -116,13 +142,16 @@ def buscar_en_pdf(pdf: Path, terminos: list[str], contexto: list[str], salida: P
                     ventana = bajo[max(0, p - 300): p + 300]
                     puntos = 3 + sum(ventana.count(c) * 2 for c in contexto) + (2 if "pin" in ventana else 0)
                     puntos -= 5 if re.search(r"\.{5,}", ventana) else 0  # índice
+                    fila = bajo[max(0, p - 12): p]
+                    if any(re.search(rf"(^|\s){re.escape(n.lower())}\s+$", fila) for n in numeros):
+                        puntos += 15  # "15 VIO_SEL": la fila de la tabla de pines
                     if not mejor or puntos > mejor[0]:
                         mejor = (puntos, i, t, p, texto)
         if not mejor:
             return None
         _, i, termino, p, texto = mejor
         frase = _frase(texto, p)
-        imagen = _resaltar(doc, i, terminos, contexto, salida) if salida else None
+        imagen = _resaltar(doc, i, terminos, list(contexto) + [f" {n} " for n in numeros], salida) if salida else None
         return i + 1, frase, imagen
     finally:
         doc.close()
@@ -202,7 +231,7 @@ def evidencias(hallazgos, partes: dict, carpeta: Path, permitir_red: bool = True
         contexto = next((c for patron, c in _CONTEXTO if re.search(patron, h.mensaje + " ".join(h.evidencia))), [])
         clave = hashlib.sha1(f"{h.ref}{h.pin}{h.mensaje}".encode()).hexdigest()[:8]
         try:
-            r = buscar_en_pdf(pdf, terminos, contexto, carpeta / f"{ref}_{clave}.png")
+            r = buscar_en_pdf(pdf, terminos, contexto, carpeta / f"{ref}_{clave}.png", _numeros(h))
         except Exception as e:  # un PDF raro no frena la revisión
             avisar(f"No pude leer el datasheet de {parte}: {e}")
             continue
