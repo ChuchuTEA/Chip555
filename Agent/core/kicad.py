@@ -195,6 +195,10 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
             usadas[ref] = f"{o.libreria}:{o.nombre} (pinout de KiCad, sin voltajes)"
             continue  # sin datos del datasheet: lo revisan las reglas generales con los tipos del símbolo oficial
         desde = len(hallazgos)
+        # una card que hizo la IA y nadie revisó no alcanza para decir que TU símbolo está mal: se avisa una vez
+        pinout_ia = (nivel_confianza(card) == "generada"
+                     and not str((card.get("source") or {}).get("pinout_de", "")).startswith("KiCad"))
+        dudosos = []
         am = (card.get("abs_max_ratings") or {}).get("vcc_max_v")
         op = card.get("operating_conditions") or {}
         for p in card.get("pinout") or []:
@@ -205,8 +209,11 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
             base = nombre.split("/")[0].split("(")[0].strip()
             # 1) el símbolo de KiCad no coincide con el datasheet (símbolo o footprint equivocado)
             if not desde_kicad and simbolo and not mismo_nombre(nombre, simbolo) and not mismo_nombre(simbolo, nombre) and not _NC.match(simbolo):
-                hallazgos.append(Hallazgo("PROBABLE", ref, f"el símbolo dice '{simbolo}' pero la card dice '{nombre}'",
-                                          num, [f"red {red}"]))
+                if pinout_ia or not nombre.strip():
+                    dudosos.append(f"pin {num}: símbolo '{simbolo}', card '{nombre}'")
+                else:
+                    hallazgos.append(Hallazgo("PROBABLE", ref, f"el símbolo dice '{simbolo}' pero la card dice "
+                                              f"'{nombre}'", num, [f"red {red}"]))
             # 2) pines sin conectar
             if _NC.match(base):
                 continue
@@ -234,6 +241,13 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
             if _ALIMENTACION.match(base) and not any(r.startswith("C") for r, _, _ in nodos):
                 hallazgos.append(Hallazgo("PROBABLE", ref, f"la red de {nombre} ({red}) no tiene ningún capacitor: "
                                                            "falta desacoplo", num))
+        if dudosos:  # el pinout de la card no coincide con tu símbolo y nadie lo revisó: no se usa para nada
+            del hallazgos[desde:]
+            hallazgos.append(Hallazgo("INFO", ref, f"la card de {card['part_number']} (generada por IA, sin revisar) "
+                                      f"no coincide con tu símbolo en {len(dudosos)} pin(es); reviso con las reglas "
+                                      "generales. Revisá la card contra el datasheet.", "", dudosos[:6]))
+            usadas[ref] += " · pinout de KiCad"  # que lo cubran las reglas generales con tu símbolo
+            continue
         if confianza == "generada":  # lo que dice una card que nadie revisó no puede ser una alerta confirmada
             for h in hallazgos[desde:]:
                 if h.nivel == "CONFIRMADO":

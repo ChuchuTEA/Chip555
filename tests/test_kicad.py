@@ -115,3 +115,17 @@ def test_aprobar_card_suma_revisores(proyecto, monkeypatch):
     assert mod.main(["XYZ1", "--revisor", "david"]) == 0
     assert json.loads(movida.read_text(encoding="utf-8"))["confianza"]["nivel"] == "verificada"
     assert mod.main(["NOEXISTE"]) == 1
+
+
+def test_card_de_ia_que_no_coincide_con_el_simbolo_no_acusa_al_simbolo(proyecto):
+    """Una card generada y sin revisar que contradice tu símbolo puede ser la equivocada: un solo aviso INFO."""
+    cards = proyecto / "chip_cards" / "auto"
+    cards.mkdir(parents=True)
+    lm = json.loads((RAIZ / "chip_cards" / "pack-basics" / "LM555.json").read_text(encoding="utf-8"))
+    lm.update(verified=False, confianza={})
+    (cards / "LM555.json").write_text(json.dumps(lm), encoding="utf-8")
+    card_index.sincronizar()
+    hallazgos, usadas = kicad.revisar(kicad.leer_netlist(FIXTURES / "placa_prueba.xml"))
+    u1 = [h for h in hallazgos if h.ref == "U1"]
+    assert not any("la card dice" in h.mensaje for h in u1)
+    assert any(h.nivel == "INFO" and "no coincide con tu símbolo" in h.mensaje for h in u1)
