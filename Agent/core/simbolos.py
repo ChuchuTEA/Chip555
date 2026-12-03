@@ -258,6 +258,11 @@ _DUALES = [{"WP", "IO2"}, {"HOLD", "IO3", "RESET"}, {"DO", "IO1", "MISO", "SO", 
 def _iguales(a: str, b: str) -> bool:
     from core.pines import mismo_nombre
     xa, xb = _alternativas(a), _alternativas(b)
+    plano = lambda x: re.sub(r"[^A-Z0-9+\-]", "", re.sub(r"[~{}]", "", x or "").upper())
+    if plano(a) and plano(a) == plano(b):  # I/O1 = IO1
+        return True
+    if "GND" in plano(a) and "GND" in plano(b):  # NC_GND / GNDA: los dos van a masa
+        return True
     if not xa or not xb:  # un símbolo sin nombres de pin (diodos, transistores) no dice nada
         return True
     dual = lambda x, y: any(x.upper().lstrip("N") in g and y.upper().lstrip("N") in g for g in _DUALES)

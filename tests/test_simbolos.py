@@ -157,3 +157,12 @@ def test_kicad_10_librerias_como_carpetas(tmp_path):
     s = ind.buscar("AO3400A")
     assert s.libreria == "Transistor_FET" and s.pines["1"] == ("G", "input")
     assert ind.buscar("AO3402").pines["3"][0] == "D"
+
+
+def test_nombres_equivalentes_reales():
+    """Casos vistos en la computadora de vuelo: no son errores."""
+    assert comparar({"1": ("IO1", ""), "2": ("NC_GND", "")}, {"1": ("I/O1", ""), "2": ("GNDA", "")}) == []
+    # y el que sí era error (MAX-M10S): pines 15-18 corridos
+    mio = {"15": ("SDA", ""), "16": ("SCL", ""), "17": ("RSV", "")}
+    ofi = {"15": ("VIO_SEL", ""), "16": ("SDA", ""), "17": ("SCL", "")}
+    assert len(comparar(mio, ofi)) == 3

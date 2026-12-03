@@ -12,7 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ORIGEN = ROOT / "kicad_plugin" / "chip555"
+ORIGEN = ROOT / "kicad_plugin" / "chip555"              # plugin IPC (KiCad 9+, a futuro)
+CLASICO = ROOT / "kicad_plugin" / "chip555_clasico"     # Action Plugin: el que aparece seguro en KiCad 6 a 10
 
 
 def carpeta_documentos() -> Path:
@@ -37,18 +38,28 @@ def carpetas_kicad(base: Path | None = None) -> list[Path]:
         if b and b.is_dir():
             for v in b.iterdir():
                 m = re.fullmatch(r"(\d+)\.(\d+)", v.name)
-                if v.is_dir() and m and int(m.group(1)) >= 9 and v not in out:
+                if v.is_dir() and m and int(m.group(1)) >= 6 and v not in out:
                     out.append(v)
     return sorted(out)
 
 
-def instalar(destino_version: Path) -> Path:
-    destino = destino_version / "plugins" / "chip555"
+def _copiar(origen: Path, destino: Path) -> Path:
     if destino.exists():
         shutil.rmtree(destino)
-    shutil.copytree(ORIGEN, destino, ignore=shutil.ignore_patterns("__pycache__", "ultimo_error.txt"))
+    shutil.copytree(origen, destino, ignore=shutil.ignore_patterns("__pycache__", "ultimo_error.txt"))
     (destino / "chip555_home.txt").write_text(str(ROOT), encoding="utf-8")
     return destino
+
+
+def instalar(destino_version: Path) -> Path:
+    """Action Plugin clásico en scripting/plugins (KiCad 6–10). En 9+ también el IPC en plugins/.
+    La carpeta NO se llama chip555: chocaría con chip555.py si la raíz del proyecto queda en sys.path."""
+    version = int(destino_version.name.split(".")[0])
+    if version >= 9:
+        _copiar(ORIGEN, destino_version / "plugins" / "chip555")
+    if version <= 10:
+        return _copiar(CLASICO, destino_version / "scripting" / "plugins" / "chip555_revisar")
+    return destino_version / "plugins" / "chip555"
 
 
 def main(argv) -> int:
@@ -70,9 +81,8 @@ def main(argv) -> int:
                   "carpetas, permití Python o desactivalo un momento.)")
     versiones = [v for v in versiones if v not in fallidas]
     if versiones:
-        print("\nEn KiCad: Preferencias → Plugins → activá \"Habilitar servidor de API\" y reiniciá KiCad.")
-        print("El botón aparece en la barra del PCB (y del esquemático en las versiones que lo soportan).")
-        print("La primera vez KiCad instala kicad-python en el entorno del plugin (necesita internet).")
+        print("\nEn el Editor de placas: Herramientas → Complementos externos → Refrescar complementos.")
+        print("Aparece el botón (chip con punto naranja) a la derecha de la barra de arriba.")
     print("\nDesde el esquemático, en cualquier versión (7 en adelante):")
     print("  Herramientas → Generar lista de materiales (legado) → + → este comando:")
     print(f'  "{os.environ["CHIP555_EXE"]}" bom "%I" "%O"' if os.environ.get("CHIP555_EXE") else

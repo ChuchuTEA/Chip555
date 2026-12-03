@@ -136,7 +136,8 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
             if _MASA.match(b) and b not in ("EP", "EPAD", "PAD", "THERMAL") and _positiva(red) and not _es_masa(red):
                 h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de masa {nombre} está en {red}: cortocircuito "
                                                      "de esa alimentación", num))
-            elif (_ALIM.match(b) or pines.tipo(ref, num) == "power_in") and not _MASA.match(b) and _es_masa(red):
+            elif ((_ALIM.match(b) or pines.tipo(ref, num) == "power_in") and not _MASA.match(b)
+                  and not re.search(r"(-$|NEG|VEE|VSS|GND)", re.sub(r"[~{}]", "", nombre or "").upper()) and _es_masa(red)):
                 h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de alimentación {nombre} está en {red}: el chip "
                                                      "no se alimenta", num))
             if re.match(r"^DNC$", b) and len(net.redes.get(red, [])) > 1:

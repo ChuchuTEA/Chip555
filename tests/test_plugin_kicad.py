@@ -93,7 +93,42 @@ def test_instalador_copia_el_plugin(tmp_path):
         (tmp_path / "KiCad" / v).mkdir(parents=True)
     assert inst.main(["--donde", str(tmp_path / "KiCad")]) == 0
     assert not (tmp_path / "KiCad" / "8.0" / "plugins").exists()  # KiCad 8 no tiene IPC API
+    for v in ("8.0", "9.0", "10.0"):  # el clásico, en todas
+        clasico = tmp_path / "KiCad" / v / "scripting" / "plugins" / "chip555_revisar"
+        assert (clasico / "__init__.py").exists()
+        assert (clasico / "chip555_home.txt").read_text(encoding="utf-8") == str(RAIZ)
     for v in ("9.0", "10.0"):
-        destino = tmp_path / "KiCad" / v / "plugins" / "chip555"
-        assert (destino / "plugin.json").exists()
-        assert (destino / "chip555_home.txt").read_text(encoding="utf-8") == str(RAIZ)
+        assert (tmp_path / "KiCad" / v / "plugins" / "chip555" / "plugin.json").exists()
+
+
+def test_plugin_clasico_registra_y_selecciona(monkeypatch, proyecto, tmp_path):
+    """Con pcbnew y wx falsos: se registra con su botón y selecciona por referencia."""
+    registrados = []
+
+    class ActionPlugin:
+        def register(self):
+            self.defaults()
+            registrados.append(self)
+
+    pcbnew = types.SimpleNamespace(ActionPlugin=ActionPlugin, Refresh=lambda: None, FocusOnItem=lambda x: None)
+    monkeypatch.setitem(sys.modules, "pcbnew", pcbnew)
+    monkeypatch.setitem(sys.modules, "wx", types.SimpleNamespace(Frame=object))
+    mod = cargar("chip555_revisar", RAIZ / "kicad_plugin" / "chip555_clasico" / "__init__.py")
+    assert registrados and registrados[0].show_toolbar_button and registrados[0].name == "Revisar con Chip555"
+
+    class FP:
+        def __init__(self, r):
+            self.r, self.sel = r, r == "C1"
+        def GetReference(self):
+            return self.r
+        def SetSelected(self):
+            self.sel = True
+        def ClearSelected(self):
+            self.sel = False
+        def IsSelected(self):
+            return self.sel
+
+    fps = [FP(r) for r in ("U1", "U2", "C1")]
+    board = types.SimpleNamespace(GetFootprints=lambda: fps)
+    assert mod.seleccionar(board, ["U2"]) == 1
+    assert [f.r for f in fps if f.sel] == ["U2"]

@@ -146,7 +146,7 @@ def revisar_simbolos(net: Netlist, oficial) -> list[Hallazgo]:
         por_simbolo.setdefault((comp["lib"], comp["part"], comp["mpn"] or numero_de_parte(comp["value"])), []).append(ref)
     hallazgos = []
     for (lib, part, parte), refs in por_simbolo.items():
-        o = oficial.buscar(parte) or oficial.buscar(part)
+        o = oficial.buscar(parte) or (oficial.buscar(part) if re.search(r"\d", part) else None)
         mio = net.libparts.get((lib, part))
         if not o or not mio or (o.libreria == lib and o.nombre == part):
             continue

@@ -22,7 +22,7 @@ ESTRUCTURA = [
     "Agent/ui/dialogs.py", "Agent/ui/pack_thread.py",
     "dev/eval_runner.py", "dev/slack_bot.py", "dev/cargador_nocturno.py", "dev/eval_cards.py", "dev/aprobar_card.py",
     "iniciar_bot.bat", "verificar.bat", "README.md", "LICENSE", "requirements.txt",
-    "chip555.py", "revisar_kicad.py", "revisar.bat", "instalar_plugin_kicad.py", "kicad_plugin/chip555/plugin.json",
+    "chip555.py", "revisar_kicad.py", "revisar.bat", "instalar_plugin_kicad.py", "kicad_plugin/chip555/plugin.json", "kicad_plugin/chip555_clasico/__init__.py",
     "Agent/core/reglas.py", "Agent/core/revision.py", "Agent/core/kicad_pcb.py", "Agent/core/simbolos.py",
     "Agent/ui/__init__.py", "Agent/ui/ui_chat.py", "Agent/ui/ai_worker.py",
     "Agent/ui/mascot.py", "Agent/ui/animations.py",

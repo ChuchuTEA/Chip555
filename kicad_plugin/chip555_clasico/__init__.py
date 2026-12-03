@@ -1,0 +1,127 @@
+"""Chip555 como Action Plugin clásico del Editor de placas (KiCad 6 a 10, corre dentro de KiCad).
+
+KiCad 10 no muestra en la barra los plugins IPC nuevos en todas las instalaciones; este sí aparece:
+botón en la barra y en Herramientas → Complementos externos → Revisar con Chip555.
+"""
+import os
+import sys
+import traceback
+import webbrowser
+from pathlib import Path
+
+import pcbnew
+import wx
+
+AQUI = Path(__file__).resolve().parent
+
+
+def home_chip555() -> Path:
+    if os.environ.get("CHIP555_HOME"):
+        return Path(os.environ["CHIP555_HOME"])
+    nota = AQUI / "chip555_home.txt"
+    if nota.exists():
+        return Path(nota.read_text(encoding="utf-8").strip())
+    return AQUI.parent.parent
+
+
+def referencias(texto: str) -> list:
+    return [r.strip() for r in texto.split(",") if r.strip()]
+
+
+def seleccionar(board, refs) -> int:
+    """Selecciona esos componentes en el PCB y centra la vista en el primero."""
+    quiero, elegidos = set(refs), []
+    for fp in board.GetFootprints():
+        if fp.GetReference() in quiero:
+            fp.SetSelected()
+            elegidos.append(fp)
+        elif fp.IsSelected():
+            fp.ClearSelected()
+    if elegidos and hasattr(pcbnew, "FocusOnItem"):
+        try:
+            pcbnew.FocusOnItem(elegidos[0])
+        except Exception:
+            pass
+    pcbnew.Refresh()
+    return len(elegidos)
+
+
+class Ventana(wx.Frame):
+    def __init__(self, resultado, board):
+        super().__init__(None, title=f"Chip555 · {resultado.entrada.name}", size=(1000, 520),
+                         style=wx.DEFAULT_FRAME_STYLE | wx.STAY_ON_TOP)
+        self.resultado, self.board = resultado, board
+        panel = wx.Panel(self)
+        probables = sum(h.nivel == "PROBABLE" for h in resultado.hallazgos)
+        self.estado = wx.StaticText(panel, label=f"{resultado.alertas} alertas confirmadas · {probables} para revisar · "
+                                                 f"fuente: {resultado.origen} · clic en una fila para ver el componente")
+        self.lista = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
+        for i, (col, ancho) in enumerate((("Nivel", 100), ("Ref", 110), ("Pin", 50), ("Hallazgo", 700))):
+            self.lista.InsertColumn(i, col, width=ancho)
+        colores = {"CONFIRMADO": wx.Colour(198, 40, 40), "PROBABLE": wx.Colour(239, 108, 0)}
+        self.filas = [h for h in resultado.hallazgos
+                      if not (h.nivel == "INFO" and ("sin Chip Card" in h.mensaje or h.mensaje.startswith("símbolo verificado")))]
+        for h in self.filas:
+            i = self.lista.InsertItem(self.lista.GetItemCount(), h.nivel)
+            for c, v in ((1, h.ref), (2, h.pin), (3, h.mensaje)):
+                self.lista.SetItem(i, c, v)
+            if h.nivel in colores:
+                self.lista.SetItemTextColour(i, colores[h.nivel])
+        self.lista.Bind(wx.EVT_LIST_ITEM_SELECTED, self.al_elegir)
+        abrir = wx.Button(panel, label="Abrir reporte completo")
+        abrir.Bind(wx.EVT_BUTTON, lambda e: webbrowser.open(resultado.reporte.with_suffix(".html").as_uri()))
+        cerrar = wx.Button(panel, label="Cerrar")
+        cerrar.Bind(wx.EVT_BUTTON, lambda e: self.Close())
+        botones = wx.BoxSizer(wx.HORIZONTAL)
+        botones.Add(abrir, 0, wx.ALL, 6)
+        botones.AddStretchSpacer()
+        botones.Add(cerrar, 0, wx.ALL, 6)
+        caja = wx.BoxSizer(wx.VERTICAL)
+        caja.Add(self.estado, 0, wx.ALL, 8)
+        caja.Add(self.lista, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        caja.Add(botones, 0, wx.EXPAND | wx.ALL, 4)
+        panel.SetSizer(caja)
+
+    def al_elegir(self, evento):
+        h = self.filas[evento.GetIndex()]
+        n = seleccionar(self.board, referencias(h.ref))
+        self.estado.SetLabel(f"Seleccionado en el PCB: {h.ref} ({n})" if n else "No encontré ese componente en el PCB")
+
+
+class RevisarConChip555(pcbnew.ActionPlugin):
+    def defaults(self):
+        self.name = "Revisar con Chip555"
+        self.category = "Revisión"
+        self.description = "Revisa la placa: pines flotantes, alimentación, I2C, diodos y símbolos contra los oficiales"
+        self.show_toolbar_button = True
+        self.icon_file_name = str(AQUI / "icono.png")
+        self.dark_icon_file_name = str(AQUI / "icono-oscuro.png")
+
+    def Run(self):
+        try:
+            board = pcbnew.GetBoard()
+            pcb = Path(board.GetFileName())
+            home = home_chip555()
+            agente = str(home / "Agent")  # solo Agent/: la raíz tiene chip555.py, que taparía este plugin
+            if agente not in sys.path:
+                sys.path.insert(0, agente)
+            for m in [m for m in sys.modules if m == "core" or m.startswith("core.")]:
+                del sys.modules[m]  # siempre la versión actual de Chip555, sin reiniciar KiCad
+            from core.env import cargar_env
+            from core.revision import revisar_archivo
+            cargar_env()
+            pro = pcb.with_suffix(".kicad_pro")
+            avisos = []
+            wx.BeginBusyCursor()
+            try:
+                resultado = revisar_archivo(pro if pro.exists() else pcb, avisar=avisos.append)
+            finally:
+                wx.EndBusyCursor()
+            Ventana(resultado, board).Show()
+        except Exception:
+            error = traceback.format_exc()
+            (AQUI / "ultimo_error.txt").write_text(error, encoding="utf-8")
+            wx.MessageBox(error[-1500:], "Chip555: error", wx.OK | wx.ICON_ERROR)
+
+
+RevisarConChip555().register()

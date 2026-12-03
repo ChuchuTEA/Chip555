@@ -112,3 +112,9 @@ def test_placa_bien_hecha_no_tiene_alertas(placa):
     for d in ("D1",):
         n.componentes.pop(d)
     assert not [x for x in textos(n) if x.startswith("CONFIRMADO")]
+
+
+def test_supply_menos_en_gnd_no_es_error(placa):
+    placa.redes["GND"].append(("U2", "9", "SUPPLY-"))
+    placa.libparts[("pcb", "U2")]["9"] = ("SUPPLY-", "power_in")
+    assert not any("SUPPLY-" in x for x in textos(placa))
