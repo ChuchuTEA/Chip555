@@ -1,5 +1,6 @@
 """Cliente de Ollama sin Qt. Lo usan ui/ai_worker.py, dev/eval_runner.py y dev/slack_bot.py."""
 import json
+import os
 import urllib.error
 import urllib.request
 
@@ -38,6 +39,15 @@ class OllamaError(Exception):
     pass
 
 
+def _opciones(num_ctx: int) -> dict:
+    """OLLAMA_NUM_GPU = cuántas capas del modelo van a la placa de video (el resto, al procesador). Menos capas =
+    más lento pero deja VRAM libre para Windows (con la VRAM llena el escritorio se queda en blanco)."""
+    op = {"num_ctx": num_ctx, "temperature": 0.1}
+    if os.environ.get("OLLAMA_NUM_GPU", "").isdigit():
+        op["num_gpu"] = int(os.environ["OLLAMA_NUM_GPU"])
+    return op
+
+
 def chat_stream(model: str, messages: list[dict], think_mode: str = "auto",
                 num_ctx: int = 8192, timeout: int = 180):
     """Streaming: genera ("pensando", "") una vez si el modelo razona, y ("texto", parcial) por cada trozo.
@@ -48,7 +58,7 @@ def chat_stream(model: str, messages: list[dict], think_mode: str = "auto",
         "stream": True,
         "think": debe_pensar(messages, think_mode),
         "keep_alive": "15m",
-        "options": {"num_ctx": num_ctx, "temperature": 0.1},
+        "options": _opciones(num_ctx),
     }).encode("utf-8")
     req = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
     avisado = False
@@ -86,7 +96,7 @@ def chat(model: str, messages: list[dict], think_mode: str = "auto",
         "stream": False,
         "think": debe_pensar(messages, think_mode),
         "keep_alive": "15m",
-        "options": {"num_ctx": num_ctx, "temperature": 0.1},
+        "options": _opciones(num_ctx),
     }).encode("utf-8")
     req = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
     try:
