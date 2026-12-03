@@ -82,3 +82,11 @@ def test_fuente_partida_v_menos_en_menos_12v_no_es_alarma():
                  "GND": [("C1", "2", ""), ("C2", "2", "")]},
                 {"U1": {"4": ("V+", "power_in"), "11": ("V-", "power_in")}, "C1": DOS, "C2": DOS})
     assert not any(m.startswith("CONFIRMADO") for m in msgs(net))
+
+
+def test_red_de_alimentacion_que_nada_genera():
+    net = armar({"U1": ("ATmega328P-AU", "TQFP-32"), "C1": ("100n", "C"), "J4": ("Shield", "PinHeader_1x08")},
+                {"5V": [("U1", "4", "VCC"), ("C1", "1", ""), ("J4", "5", "")], "GND": [("U1", "3", "GND"), ("C1", "2", "")]},
+                {"U1": {"4": ("VCC", "power_in"), "3": ("GND", "power_in")}, "C1": DOS,
+                 "J4": {str(i): ("", "passive") for i in range(1, 9)}})
+    assert any(m.startswith("INFO") and "de dónde sale 5V" in m for m in msgs(net))

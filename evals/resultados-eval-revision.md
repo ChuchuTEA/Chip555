@@ -82,3 +82,28 @@ diferencia es una placa cuyo PCB quedó viejo respecto de su esquemático: el le
 **Placas hechas por IA:** solo 4 públicas con archivos de KiCad (pcb-agent-workflow, CircuitPilot,
 kicad-orchestrator, pcb-design-skill). Chip555 marca un PROBABLE (VCC_RF sin conectar en el breakout del MAX-M10S,
 que es una salida opcional: aviso de más). Es muy poco para sacar conclusiones; HeyPCB necesita la cuenta del usuario.
+
+## Placas hechas en HeyPCB (2026-12-03)
+
+`python dev/eval_heypcb.py evals/cache/heypcb_muestra.json` (los diseños no se suben al repo: van a evals/cache/)
+
+**De dónde.** Circuit World, la galería de HeyPCB, tiene unas 40.000 placas, pero la mayoría son proyectos de GitHub
+importados (no hechos por IA). Las de "Publicadas recientemente" son proyectos hechos en HeyPCB, la plataforma de
+diseño con IA, y publicados por sus usuarios con licencia abierta. Los términos de HeyPCB permiten ver y copiar
+lo publicado pero no el scraping masivo: se abrieron 7 placas a mano, como lo haría un usuario, y solo se guardan
+los resultados. No se sabe cuánto editó cada persona lo que generó la IA.
+
+**Resultado (con las librerías oficiales de KiCad 10):** 6 avisos PROBABLE en 7 placas, 0 CONFIRMADO.
+
+- "build me arduino uno": la red de 5 V que alimenta al ATmega328P no tiene ninguna fuente (no hay regulador de
+  5 V y el VBUS del USB solo llega al CH340): la placa no arrancaría. La primera corrida NO lo vio; se agregó la
+  regla "¿de dónde sale esta alimentación?" (INFO: en 110 placas que funcionan aparece 12 veces, rieles que entran
+  por conectores grandes o salen de pines internos). También marca que el cátodo del diodo de protección D5 no va
+  a ningún lado (el diodo no protege nada).
+- "Business Keychain" (nRF52833): VSS_PA sin conectar (masa del amplificador de RF: parece un error real), VDDH
+  sin conectar (en modo normal va unido a VDD) y VBUS sin conectar (opcional sin USB: aviso de más).
+- Las otras 5: sin avisos. Tres usan símbolos propios de HeyPCB que no están en KiCad (PCM2704C, TCAN3413, ESP32
+  DevKit): esos chips se revisan solo con las reglas generales.
+
+**Conclusión honesta:** 7 placas no alcanzan para medir; sirven para ver qué errores dejan los diseños hechos con
+IA. Dos de siete tienen errores que impiden que funcionen, y el más grave era justo uno que Chip555 no buscaba.

@@ -544,4 +544,35 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
             elif valor > 10_000:
                 h.append(Hallazgo("INFO", r, f"pull-up de {_red_base(red)} de {comps[r]['value']}: alto para 400 kHz "
                                              "(flancos lentos); sirve a 100 kHz con pocos dispositivos", ""))
+    # 11) red de alimentación de chips que nada genera (ni regulador, ni USB, ni batería, ni conector de entrada)
+    for red, nodos in sorted(net.redes.items()):
+        if not _positiva(red) or _es_masa(red):
+            continue
+        consumidores = [(r, p) for r, p, _ in nodos if r in chips
+                        and _es_alim(base(pines_de(r).get(str(p), ("", ""))[0]), pines_de(r).get(str(p), ("", ""))[1])]
+        if not consumidores:
+            continue
+        def fuente(r, p):
+            if r.startswith(("L", "F", "FB", "BT", "D", "Q", "TP", "PS", "K")) and not r.startswith(("DS", "LED")):
+                return True
+            if r.startswith("R") and (ohmios(comps.get(r, {}).get("value", "")) or 99) <= 10:
+                return True  # puente de 0 ohm o resistencia de filtro desde otro riel
+            nombre, tipo = pines_de(r).get(str(p), ("", ""))
+            b = base(nombre)
+            if r in chips and (tipo in ("power_out", "output") or
+                               (tipo in ("passive", "unspecified", "") and not _es_alim(b, "")) or
+                               re.match(r"^(V?OUT\w*|VO\d?|VREG\w*|SW\d?|LX\d?|VCCOUT|V3|3V3OUT|VDDOUT|LDO\w*|REGOUT|VBUS\w*|VDD?CR\w*|VCAP\w*|DEC\d?|VCORE\w*)$", b)):
+                return True
+            if r.startswith(("J", "P", "CN", "USB", "X")):
+                pines_con = pines_de(r)
+                return len(pines_con) <= 4 or re.search(r"(?i)(usb|bat|jack|barrel|dc_?in|vin|supply|input)",
+                                                         comps.get(r, {}).get("value", "") + comps.get(r, {}).get("footprint", ""))
+            return False
+        if not any(fuente(r, p) for r, p, _ in nodos):
+            # INFO y no PROBABLE: en 110 placas que funcionan aparece ~0,1 por placa (rieles que entran por un conector
+            # grande o salen de un pin interno); en la placa de Arduino hecha por IA era el error más grave
+            h.append(Hallazgo("INFO", consumidores[0][0], f"¿de dónde sale {_red_base(red)}? alimenta a "
+                                                         f"{', '.join(sorted({r for r, _ in consumidores}))} pero no le llega "
+                                                         "ningún regulador, USB, batería ni conector de alimentación (si entra por un conector de "
+                                                         "expansión, está bien)", ""))
     return h
