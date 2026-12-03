@@ -131,9 +131,87 @@ def sembrar_huerfana(net, rnd):
     return f"{r}.{n} a una etiqueta sola", r, p
 
 
+def _sacar_de_red(net, red, prefijo):
+    antes = len(net.redes[red])
+    net.redes[red] = [n for n in net.redes[red] if not n[0].startswith(prefijo)]
+    return len(net.redes[red]) < antes
+
+
+def sembrar_cristal_sin_c(net, rnd):
+    from core.reglas import _OSCILADOR
+    op = []
+    for ref, c in net.componentes.items():
+        if re.match(r"^(Y|X)\d", ref) and not _OSCILADOR.search(c["value"] + c["footprint"]):
+            for p, (n, _) in (net.libparts.get((c["lib"], c["part"])) or {}).items():
+                red, _n = _nodo(net, ref, p)
+                if red and not _es_masa(red) and any(r.startswith("C") for r, _, _ in net.redes[red]) \
+                        and any(_es_chip(r, net.componentes[r]) for r, _, _ in net.redes[red] if r in net.componentes):
+                    op.append((ref, p, red))
+    if not op:
+        return None
+    ref, p, red = rnd.choice(op)
+    _sacar_de_red(net, red, "C")
+    return f"{ref} sin capacitor de carga", ref, p
+
+
+def sembrar_usbc_sin_rd(net, rnd):
+    op = []
+    for ref, c in net.componentes.items():
+        for p, (n, _) in (net.libparts.get((c["lib"], c["part"])) or {}).items():
+            red, _n = _nodo(net, ref, p)
+            if re.match(r"^CC[12]?$", base(n)) and red and any(r.startswith("R") for r, _, _ in net.redes[red]) \
+                    and not any(_es_chip(r, net.componentes[r]) for r, _, _ in net.redes[red] if r in net.componentes):
+                op.append((ref, p, red))
+    if not op:
+        return None
+    ref, p, red = rnd.choice(op)
+    _sacar_de_red(net, red, "R")
+    return f"{ref}.CC sin Rd", ref, p
+
+
+def sembrar_boot0_sin_pulldown(net, rnd):
+    op = [(r, p, red) for r, p, n, red in _pines_chip(net)
+          if base(n) == "BOOT0" and re.match(r"(?i)^STM32", net.componentes[r]["mpn"] or net.componentes[r]["value"])
+          and not _es_masa(red) and any(x.startswith("R") for x, _, _ in net.redes[red])]
+    if not op:
+        return None
+    r, p, red = rnd.choice(op)
+    _sacar_de_red(net, red, "R")
+    if len(net.redes[red]) <= 1:  # que no quede como "flotante" (eso es otra regla): un pulsador sin resistencia
+        net.redes[red].append(("SW99", "1", ""))
+        net.componentes["SW99"] = {"value": "SW", "mpn": "", "footprint": "", "lib": "pcb", "part": "SW99"}
+    return f"{r}.BOOT0 sin pull-down", r, p
+
+
+def sembrar_5v_a_3v3(net, rnd):
+    from core.reglas import _voltaje_chip
+    from core.kicad import voltaje_de_red
+    pines = lambda r: net.libparts.get((net.componentes[r]["lib"], net.componentes[r]["part"])) or {}
+    pp = {(r, str(p)): red for red, nodos in net.redes.items() for r, p, _ in nodos}
+    chips = [r for r, c in net.componentes.items() if _es_chip(r, c)]
+    v = {r: _voltaje_chip(r, pines(r), pp) for r in chips}
+    cinco = next((k for k in net.redes if (voltaje_de_red(k) or 0) >= 4.5), None)
+    op = []
+    for red, nodos in net.redes.items():
+        if _es_masa(red) or _positiva(red) or _I2C.search(_red_base(red)) or red.lower().startswith("unconnected"):
+            continue
+        en = [r for r, _, _ in nodos if v.get(r) and v[r] <= 3.6]
+        if len(set(en)) >= 2 and not any(r.startswith(("R", "Q")) for r, _, _ in nodos):
+            op.append((red, sorted(set(en))))
+    if not op or not cinco:
+        return None
+    red, (a, b, *_) = rnd.choice(op)
+    for p, (n, _) in pines(a).items():  # el chip "a" pasa a alimentarse con 5 V
+        if re.match(r"^(VDD|VCC|VIO|VDDIO|VCCIO|DVDD)", base(n)) and pp.get((a, p)) and voltaje_de_red(pp[(a, p)]):
+            _mover(net, a, p, cinco)
+    return f"{a} a 5 V hablando con {b} por {red}", b, ""
+
+
 SIEMBRAS = {"reset flotante": sembrar_reset, "VDD sin conectar": sembrar_vdd_flotante, "VDD a masa": sembrar_vdd_a_masa,
             "masa a VCC": sembrar_masa_a_vcc, "diodo al revés": sembrar_diodo_al_reves,
-            "I2C sin pull-up": sembrar_sin_pullup, "etiqueta sola": sembrar_huerfana}
+            "I2C sin pull-up": sembrar_sin_pullup, "etiqueta sola": sembrar_huerfana,
+            "cristal sin C": sembrar_cristal_sin_c, "USB-C sin Rd": sembrar_usbc_sin_rd,
+            "BOOT0 sin pull-down": sembrar_boot0_sin_pulldown, "5 V → 3,3 V": sembrar_5v_a_3v3}
 
 
 def clave(h):

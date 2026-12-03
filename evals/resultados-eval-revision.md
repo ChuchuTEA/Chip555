@@ -12,6 +12,12 @@ etiqueta sola) y se mide si lo encuentra.
 | Primera corrida (antes de corregir) | 8 | 34 (4,2 por placa) | 147/150 (98 %) |
 | Después de corregir, placas de ajuste | 8 | 0 | 150/150 (100 %) |
 | **Placas de control (nunca vistas)** | **4** | **0** | **66/66 (100 %)** |
+| Con las 5 reglas de circuito (2026-12-03), las 12 placas | 12 | 0 | 258/258 (100 %) |
+
+**Reglas de circuito (2026-12-03).** Cristal sin capacitor de carga, USB-C sin Rd de 5,1 kΩ, BOOT0 del STM32 sin
+pull-down o fijo a VDD, USB/CAN sin ESD en el conector (informativo: muchos chips la traen interna; aparece en 6 de
+las 12 placas, la mayoría Olimex), y señales entre chips de 5 V y de 3,3 V sin divisor. En las 12 placas limpias no
+agregaron ningún PROBABLE nuevo; sus errores sembrados se detectan todos (54/54).
 
 **Límites honestos.**
 - Los errores sembrados son justo los tipos que las reglas buscan: el 100 % dice que las reglas disparan, no que

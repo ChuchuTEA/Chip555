@@ -35,6 +35,14 @@ _REGLAS = [
                          "daña aunque funcione al principio."),
     (r"rango de operación|mínimo de operación", "Ajustá la tensión al rango de operación del datasheet."),
     (r"etiqueta que no va a ningún otro", "Si son señales sin usar, no hace falta nada."),
+    (r"cristal no tiene capacitor", "Agregá los dos capacitores de carga a masa (C = 2×(CL − Cparásita); con CL de "
+                                    "12 pF suelen ser 18–22 pF). Revisá en el datasheet del micro si los trae internos."),
+    (r"USB-C|Rd de 5,1", "Poné una resistencia de 5,1 kΩ de cada CC (CC1 y CC2, por separado) a masa."),
+    (r"BOOT0 directo", "Poné BOOT0 a masa con 10 kΩ y dejá el pulsador hacia VDD solo para entrar al bootloader."),
+    (r"BOOT0 .* sin resistencia", "Agregá 10 kΩ de BOOT0 a masa para que arranque siempre tu programa."),
+    (r"sin protección ESD", "Un TVS/ESD de baja capacidad (USBLC6, TPD2E2U06, PESD2CAN) pegado al conector."),
+    (r"une .* \(5 V\)", "Revisá en el datasheet si el pin de 3,3 V es tolerante a 5 V (\"5 V tolerant\", FT). Si no: "
+                         "divisor resistivo, una resistencia serie o un conversor de nivel."),
 ]
 
 

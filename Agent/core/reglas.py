@@ -235,4 +235,114 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                                                      "de KiCad no puede detectar alimentaciones sin fuente ni salidas "
                                                      "en corto. Chip555 usa los tipos del símbolo oficial cuando lo "
                                                      "encuentra, pero conviene corregirlos en la librería."))
+    h += reglas_de_circuito(net, chips, pines_de, por_pin)
+    return h
+
+
+# ---------------- reglas de circuito (cristal, USB-C, BOOT0, ESD, niveles) ----------------
+_CRISTAL = re.compile(r"(?i)(crystal|xtal|cristal|\bmhz\b|\bkhz\b|abm\d|tsx-|fa-\d|ecs-)")
+_OSCILADOR = re.compile(r"(?i)(oscillator|osc\b|tcxo|vcxo|sit\d|dsc\d)")
+_CC = re.compile(r"^CC[12]?$")
+_USB_DATOS = re.compile(r"(?i)(^|[/_])(usb\d?_?)?(d[pm]|d[+-]|dp|dn)(\d)?$")
+_CAN = re.compile(r"(?i)(^|[/_])can\d?_?(h|l|hi|lo|high|low)$|^canh|^canl")
+
+
+def _es_proteccion(ref: str, comp: dict) -> bool:
+    parte = comp.get("mpn") or numero_de_parte(comp.get("value", ""))
+    return (ref.startswith(("D", "TVS", "ESD")) and not re.search(r"(?i)led", comp.get("footprint", "") + comp.get("value", ""))) \
+        or bool(_PROTECCION.match(parte)) or bool(re.match(r"(?i)^(ESD|TVS|PESD|TPD|SP\d|RCLAMP|NUP|CDSOT|SMF)", parte))
+
+
+def _voltaje_chip(ref, pines, por_pin):
+    """Tensión de E/S del chip según la red de VIO/VDDIO, o si no de VDD/VCC (solo si el nombre la dice)."""
+    io, otros = [], []
+    for num, (nombre, _) in pines.items():
+        b = base(nombre)
+        v = voltaje_de_red(por_pin.get((ref, num), ""))
+        if v is None:
+            continue
+        if re.match(r"^(VIO|VDDIO|VCCIO|IOVDD|VDD_IO|VCC_IO|DVDD|DVCC)", b):
+            io.append(v)
+        elif re.match(r"^(VDD|VCC|VS|V\+)$", b):
+            otros.append(v)
+    vals = io or otros
+    return max(vals) if vals and max(vals) - min(vals) < 0.5 else None
+
+
+def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
+    h = []
+    comps = net.componentes
+    # 1) cristal sin capacitores de carga
+    for ref, c in sorted(comps.items()):
+        if not re.match(r"^(Y|X)\d", ref) or _OSCILADOR.search(c["value"] + c["footprint"]):
+            continue
+        if not _CRISTAL.search(c["value"] + " " + c["footprint"] + " " + c.get("part", "")) and not ref.startswith("Y"):
+            continue
+        for num, (nombre, _) in pines_de(ref).items():
+            red = por_pin.get((ref, num), "")
+            if not red or _es_masa(red) or red.lower().startswith("unconnected") or base(nombre).startswith("GND"):
+                continue
+            nodos = net.redes.get(red, [])
+            if not any(r.startswith("C") for r, _, _ in nodos) and any(r in chips for r, _, _ in nodos):
+                h.append(Hallazgo("PROBABLE", ref, f"el cristal no tiene capacitor de carga en {red}: sin él oscila "
+                                                   "corrido o no arranca (salvo que el chip los tenga internos)", num))
+    # 2) USB-C: CC sin Rd de 5,1 kΩ (un cargador USB-C no entrega 5 V)
+    for ref, c in sorted(comps.items()):
+        if not ref.startswith(("J", "P", "CN", "USB")):
+            continue
+        for num, (nombre, _) in pines_de(ref).items():
+            if not _CC.match(base(nombre)):
+                continue
+            red = por_pin.get((ref, num), "")
+            nodos = net.redes.get(red, [])
+            if not red or red.lower().startswith("unconnected"):
+                h.append(Hallazgo("PROBABLE", ref, f"{nombre} del USB-C sin conectar: sin Rd de 5,1 kΩ a masa un "
+                                                   "cargador USB-C no te entrega 5 V", num))
+            elif not any(r.startswith("R") for r, _, _ in nodos) and not any(r in chips for r, _, _ in nodos if r != ref):
+                h.append(Hallazgo("PROBABLE", ref, f"{nombre} ({red}) sin resistencia: falta la Rd de 5,1 kΩ a masa "
+                                                   "(sin ella un cargador USB-C no entrega 5 V)", num))
+    # 3) BOOT0 del STM32: sin pull-down o fijo a VDD
+    for ref in sorted(chips):
+        c = comps[ref]
+        if not re.match(r"(?i)^(STM32|GD32|AT32|APM32|CH32)", c["mpn"] or c["value"]):
+            continue
+        for num, (nombre, _) in pines_de(ref).items():
+            if base(nombre) not in ("BOOT0", "BOOT"):
+                continue
+            red = por_pin.get((ref, num), "")
+            nodos = net.redes.get(red, [])
+            if not red or red.lower().startswith("unconnected") or len(nodos) <= 1:
+                continue  # flotante: ya lo marca la regla de pines de control
+            if _positiva(red) and not _es_masa(red):
+                h.append(Hallazgo("PROBABLE", ref, f"BOOT0 directo a {red}: el micro arranca siempre en el bootloader "
+                                                   "y no corre tu programa", num))
+            elif not _es_masa(red) and not any(r.startswith("R") for r, _, _ in nodos):
+                h.append(Hallazgo("PROBABLE", ref, f"BOOT0 ({red}) sin resistencia a masa: cuando nadie lo maneja queda "
+                                                   "flotante y puede arrancar en el bootloader", num))
+    # 4) USB y CAN que salen por un conector sin protección ESD (recomendación: muchos chips la traen interna)
+    sin_esd = {}
+    for red, nodos in sorted(net.redes.items()):
+        rb = _red_base(red)
+        if not (_USB_DATOS.search(rb) or _CAN.search(rb)):
+            continue
+        conectores = [r for r, _, _ in nodos if r.startswith(("J", "P", "CN", "USB"))]
+        if not conectores or not any(r in chips for r, _, _ in nodos):
+            continue
+        if not any(_es_proteccion(r, comps.get(r, {})) for r, _, _ in nodos if r in comps):
+            sin_esd.setdefault(conectores[0], []).append(rb)
+    for con, lineas in sorted(sin_esd.items()):
+        h.append(Hallazgo("INFO", con, f"{', '.join(lineas)} salen por {con} sin protección ESD: un TVS/ESD cerca del "
+                                       "conector evita que una descarga queme el chip (si el chip no la trae interna)"))
+    # 5) señal entre un chip de 5 V y uno de 3,3 V
+    tension = {r: _voltaje_chip(r, pines_de(r), por_pin) for r in chips}
+    for red, nodos in sorted(net.redes.items()):
+        if _I2C.search(_red_base(red)) or _es_masa(red) or _positiva(red) or red.lower().startswith("unconnected"):
+            continue
+        en_red = {r: tension.get(r) for r, _, _ in nodos if r in chips and tension.get(r)}
+        altos = [r for r, v in en_red.items() if v >= 4.5]
+        bajos = [r for r, v in en_red.items() if v <= 3.6]
+        if altos and bajos and not any(r.startswith("R") or r.startswith("Q") for r, _, _ in nodos):
+            h.append(Hallazgo("PROBABLE", bajos[0], f"{_red_base(red)} une {altos[0]} (5 V) con {bajos[0]} "
+                                                    f"({en_red[bajos[0]]} V): si {bajos[0]} no es tolerante a 5 V, "
+                                                    "hace falta un divisor o un conversor de nivel", ""))
     return h

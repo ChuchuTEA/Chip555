@@ -123,3 +123,49 @@ def test_supply_menos_en_gnd_no_es_error(placa):
     placa.redes["GND"].append(("U2", "9", "SUPPLY-"))
     placa.libparts[("pcb", "U2")]["9"] = ("SUPPLY-", "power_in")
     assert not any("SUPPLY-" in x for x in textos(placa))
+
+
+CIRCUITO = "(kicad_pcb (version 20260206) (generator \"pcbnew\") " + " ".join([
+    fp("U1", "STM32F103C8T6", [("1", "+3V3", "VDD", "power_in"), ("2", "GND", "VSS", "power_in"),
+                               ("3", "OSC_IN", "PD0", "input"), ("4", "OSC_OUT", "PD1", "output"),
+                               ("5", "BOOT0_NET", "BOOT0", "input"), ("6", "UART_TX", "PA9", "output")]),
+    fp("U2", "CH340C", [("1", "+5V", "VCC", "power_in"), ("2", "GND", "GND", "power_in"),
+                        ("3", "UART_TX", "RXD", "input")]),
+    fp("Y1", "8MHz", [("1", "OSC_IN", "1", "passive"), ("2", "OSC_OUT", "2", "passive")], "Crystal:Crystal_SMD_3225"),
+    fp("C1", "12p", [("1", "OSC_IN", "", "passive"), ("2", "GND", "", "passive")]),
+    fp("J1", "USB_C", [("A5", "CC1", "CC1", "bidirectional"), ("B5", "CC2", "CC2", "bidirectional"),
+                       ("A6", "USB_DP", "D+", "bidirectional")]),
+    fp("R1", "5k1", [("1", "CC1", "", "passive"), ("2", "GND", "", "passive")]),
+    fp("SW1", "BOOT", [("1", "BOOT0_NET", "", "passive"), ("2", "+3V3", "", "passive")]),
+    fp("U3", "USB2514", [("1", "+3V3", "VDD", "power_in"), ("2", "USB_DP", "DP", "bidirectional")]),
+    fp("C2", "100n", [("1", "+3V3", "", "passive"), ("2", "GND", "", "passive")]),
+    fp("C3", "100n", [("1", "+5V", "", "passive"), ("2", "GND", "", "passive")]),
+]) + ")"
+
+
+@pytest.fixture
+def circuito(tmp_path):
+    (tmp_path / "c.kicad_pcb").write_text(CIRCUITO, encoding="utf-8")
+    return leer_pcb(tmp_path / "c.kicad_pcb")
+
+
+def test_reglas_de_circuito(circuito):
+    t = textos(circuito)
+    assert any(x.startswith("PROBABLE|Y1|2|el cristal no tiene capacitor de carga en OSC_OUT") for x in t)
+    assert not any(x.startswith("PROBABLE|Y1|1|") for x in t)  # OSC_IN sí tiene su capacitor
+    assert any(x.startswith("PROBABLE|J1|B5|CC2 (CC2) sin resistencia") for x in t)
+    assert not any("|J1|A5|" in x for x in t)  # CC1 tiene su 5,1 kΩ
+    assert any(x.startswith("PROBABLE|U1|5|BOOT0 (BOOT0_NET) sin resistencia a masa") for x in t)
+    assert any("UART_TX une U2 (5 V) con U1 (3.3 V)" in x for x in t)
+    assert any(x.startswith("INFO|J1|") and "sin protección ESD" in x for x in t)
+
+
+def test_reglas_de_circuito_bien_hechas_no_avisan(circuito):
+    circuito.redes["OSC_OUT"].append(("C9", "1", ""))
+    circuito.redes["CC2"].append(("R9", "1", ""))
+    circuito.redes["BOOT0_NET"].append(("R8", "1", ""))
+    circuito.redes["UART_TX"].append(("R7", "1", ""))  # divisor / resistencia serie
+    circuito.redes["USB_DP"].append(("D9", "1", ""))
+    circuito.componentes["D9"] = {"value": "USBLC6-2SC6", "mpn": "", "footprint": "", "lib": "pcb", "part": "D9"}
+    t = textos(circuito)
+    assert not any(k in x for x in t for k in ("cristal", "CC2", "BOOT0", "une U2", "ESD"))
