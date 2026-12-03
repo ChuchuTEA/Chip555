@@ -48,7 +48,7 @@ def chequear_py_sueltos():
         rel = p.relative_to(ROOT)
         if ignorado(rel):
             continue
-        ok = (rel in (Path("check_arch.py"), Path("chip555.py"), Path("revisar_kicad.py"), Path("instalar_plugin_kicad.py"))
+        ok = (rel in (Path("check_arch.py"), Path("chip555.py"), Path("revisar_kicad.py"), Path("instalar_plugin_kicad.py"), Path("arreglar_simbolos.py"))
               or rel == Path("Agent/main.py")
               or (rel.parts[0] == "dev" and len(rel.parts) == 2)          # herramientas de contribuidor
               or rel.parts[0] == "kicad_plugin"                           # plugin de KiCad

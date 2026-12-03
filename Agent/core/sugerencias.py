@@ -3,7 +3,7 @@ import re
 
 _REGLAS = [
     (r"no coincide con el oficial", "Corregí el símbolo en tu librería contra la tabla de pines del datasheet. "
-                                    "`chip555 arreglar <librería>.kicad_sym` te muestra el cambio y lo aplica con respaldo."),
+                                    "`chip555 arreglar <librería>.kicad_sym --nombres` te muestra el cambio y con --aplicar lo hace (con respaldo)."),
     (r"(RESET|RST|MCLR|BOOT)\w* sin conectar", "Si el datasheet dice que trae pull-up interno (ver la evidencia), "
                                                "está bien. Si no: 10 kΩ al pull que corresponda y 100 nF a masa "
                                                "para el reset."),

@@ -2,6 +2,7 @@
 
 Uso (usuario):
   chip555 revisar <archivo>      revisa un .kicad_sch / .kicad_pcb / .kicad_pro (sin archivo: te lo pide)
+  chip555 arreglar <lib.kicad_sym>  corrige tu librería contra los símbolos oficiales (vista previa)
   chip555 plugin                 instala el botón "Revisar con Chip555" en KiCad
   chip555 actualizar             descarga/actualiza los packs de Chip Cards
   chip555 estado                 qué tiene instalado (cards, KiCad, modelo de IA)
@@ -125,6 +126,8 @@ def main(argv) -> int:
     cmd, resto = args[0], args[1:]
     if cmd == "revisar":
         return _script(ROOT / "revisar_kicad.py", resto)
+    if cmd == "arreglar":
+        return _script(ROOT / "arreglar_simbolos.py", resto)
     if cmd == "plugin":
         if getattr(sys, "frozen", False):
             os.environ["CHIP555_EXE"] = sys.executable  # el generador de BOM llama al .exe, no hace falta Python
