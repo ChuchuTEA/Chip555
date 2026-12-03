@@ -128,6 +128,11 @@ def main(argv) -> int:
     if cmd == "revisar":
         return _script(ROOT / "revisar_kicad.py", resto)
     if cmd == "arreglar":
+        if not [a for a in resto if not a.startswith("--")]:  # desde el menú Inicio: pedir el archivo
+            elegido = _pedir_archivo("Elegí tu librería de símbolos", "*.kicad_sym")
+            if not elegido:
+                return 2
+            resto = [str(elegido), *resto]
         return _script(ROOT / "arreglar_simbolos.py", resto)
     if cmd == "plugin":
         if getattr(sys, "frozen", False):
@@ -166,6 +171,19 @@ def main(argv) -> int:
     return 2
 
 
+def _pedir_archivo(titulo: str, patron: str):
+    try:
+        import tkinter
+        from tkinter import filedialog
+        raiz = tkinter.Tk()
+        raiz.withdraw()
+        ruta = filedialog.askopenfilename(title=titulo, filetypes=[("KiCad", patron)])
+        raiz.destroy()
+        return Path(ruta) if ruta else None
+    except Exception:
+        return None
+
+
 def _script(ruta: Path, args) -> int:
     viejo = sys.argv
     sys.argv = [str(ruta), *args]
@@ -179,4 +197,10 @@ def _script(ruta: Path, args) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    if getattr(sys, "frozen", False):  # el .exe: el botón de KiCad revisa con este mismo .exe
+        os.environ.setdefault("CHIP555_EXE", sys.executable)
+    pausa = "--pausa" in sys.argv
+    codigo = main([a for a in sys.argv[1:] if a != "--pausa"] if pausa else sys.argv[1:])
+    if pausa:
+        input("\nApretá Enter para cerrar...")
+    sys.exit(codigo)

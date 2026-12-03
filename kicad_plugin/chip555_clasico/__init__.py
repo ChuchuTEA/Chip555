@@ -63,15 +63,21 @@ def revisar_afuera(home: Path, proyecto: Path):
     import subprocess
     import tempfile
     from types import SimpleNamespace
+    exe_nota = AQUI / "chip555_exe.txt"
+    exe = exe_nota.read_text(encoding="utf-8").strip() if exe_nota.exists() else ""
     py = python_del_sistema()
     script = home / "revisar_kicad.py"
-    if not py or not script.exists():
+    if exe and Path(exe).exists():
+        comando = [exe, "revisar"]            # instalado con el instalador: no hace falta Python
+    elif py and script.exists():
+        comando = [py, str(script)]
+    else:
         return None
     salida = Path(tempfile.gettempdir()) / "chip555_resultado.json"
     salida.unlink(missing_ok=True)
     flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW: sin ventana negra
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}  # que no herede el de KiCad
-    subprocess.run([py, str(script), str(proyecto), "--json", str(salida)], cwd=str(home), timeout=600,
+    subprocess.run([*comando, str(proyecto), "--json", str(salida)], cwd=str(home), timeout=600,
                    capture_output=True, creationflags=flags, env=entorno)
     if not salida.exists():
         return None

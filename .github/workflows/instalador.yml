@@ -25,7 +25,18 @@ jobs:
           .\dist\chip555.exe estado
           .\dist\chip555.exe revisar tests\fixtures\placa_prueba.xml
           if ($LASTEXITCODE -gt 1) { exit 1 } else { exit 0 }
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $v = (Get-Content VERSION).Trim()
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DVersion=$v" instalador\chip555.iss
+      - name: Paquete del Plugin and Content Manager
+        run: python dev/empaquetar_pcm.py
       - uses: actions/upload-artifact@v4
         with:
           name: chip555-windows
-          path: dist/chip555.exe
+          path: |
+            dist/chip555.exe
+            dist/Chip555-instalador-*.exe
+            dist/chip555-pcm-*.zip

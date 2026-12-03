@@ -48,6 +48,8 @@ def _copiar(origen: Path, destino: Path) -> Path:
         shutil.rmtree(destino)
     shutil.copytree(origen, destino, ignore=shutil.ignore_patterns("__pycache__", "ultimo_error.txt"))
     (destino / "chip555_home.txt").write_text(str(ROOT), encoding="utf-8")
+    if os.environ.get("CHIP555_EXE"):  # instalado con el .exe: el botón revisa con él, sin Python en la PC
+        (destino / "chip555_exe.txt").write_text(os.environ["CHIP555_EXE"], encoding="utf-8")
     return destino
 
 

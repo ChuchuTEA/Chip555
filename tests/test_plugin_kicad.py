@@ -165,3 +165,10 @@ def test_plugin_revisa_con_el_python_del_sistema(monkeypatch, tmp_path):
     r = mod.revisar_afuera(RAIZ, pcb)
     assert r and r.alertas >= 1 and any(h.ref == "D1" for h in r.hallazgos)
     assert r.reporte.with_suffix(".html").exists()
+
+
+def test_plugin_con_exe_no_necesita_python(tmp_path, monkeypatch):
+    import instalar_plugin_kicad as ip
+    monkeypatch.setenv("CHIP555_EXE", r"C:\Programas\Chip555\chip555.exe")
+    destino = ip.instalar(tmp_path / "10.0")
+    assert (destino / "chip555_exe.txt").read_text(encoding="utf-8").endswith("chip555.exe")

@@ -40,4 +40,4 @@ a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos(),
              noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="chip555", console=True, upx=False,
-          icon=None)
+          icon=str(RAIZ / "instalador" / "chip555.ico"))

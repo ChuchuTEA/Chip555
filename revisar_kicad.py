@@ -64,7 +64,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    pausar = ventana_propia() or "--pausa" in sys.argv
+    # --json = lo llama el botón de KiCad, sin ventana: nunca esperar un Enter
+    pausar = (ventana_propia() or "--pausa" in sys.argv) and "--json" not in sys.argv
     try:
         codigo = main()
     except Exception as e:  # que el error se pueda leer antes de que se cierre la ventana
