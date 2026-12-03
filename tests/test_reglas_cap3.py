@@ -1,0 +1,76 @@
+"""Reglas del capítulo 3: MOSFET de protección, diodo del reset, pads del USB-C, divisor de realimentación, pull-ups."""
+from core.kicad import Netlist
+from core.reglas import ohmios, revisar_reglas
+
+
+def armar(comps, redes, pines):
+    c = {r: {"value": v, "mpn": "", "footprint": f, "lib": "t", "part": r} for r, (v, f) in comps.items()}
+    return Netlist(c, redes, {("t", r): p for r, p in pines.items()})
+
+
+def msgs(net):
+    return [f"{h.nivel} {h.ref} {h.mensaje}" for h in revisar_reglas(net, None)]
+
+
+DOS = {"1": ("~", "passive"), "2": ("~", "passive")}
+
+
+def mosfet(fuente, drenaje):
+    return armar({"Q1": ("AO3401A", "SOT-23"), "J1": ("Conn", "Conn"), "R1": ("100k", "R"), "U1": ("LDO", "SOT-23"),
+                  "C1": ("10u", "C")},
+                 {fuente: [("Q1", "2", "S"), ("J1", "1", "")], drenaje: [("Q1", "3", "D"), ("U1", "1", "VIN"), ("C1", "1", "")],
+                  "G": [("Q1", "1", "G"), ("R1", "1", "")], "GND": [("R1", "2", ""), ("J1", "2", ""), ("C1", "2", ""), ("U1", "2", "GND")]},
+                 {"Q1": {"1": ("G", "input"), "2": ("S", "passive"), "3": ("D", "passive")}, "R1": DOS, "C1": DOS,
+                  "J1": DOS, "U1": {"1": ("VIN", "power_in"), "2": ("GND", "power_in")}})
+
+
+def test_mosfet_de_proteccion_al_reves():
+    assert any("MOSFET P de protección al revés" in m for m in msgs(mosfet("VIN_RAW", "+12V")))
+    bien = mosfet("+12V", "VIN_RAW")  # fuente en la carga, drenaje en la entrada: está bien
+    bien.redes = {"+12V": [("Q1", "2", "S"), ("U1", "1", "VIN"), ("C1", "1", "")],
+                  "VIN_RAW": [("Q1", "3", "D"), ("J1", "1", "")], **{k: v for k, v in bien.redes.items() if k in ("G", "GND")}}
+    assert not any("MOSFET" in m for m in msgs(bien))
+
+
+def test_diodo_del_reset_al_reves():
+    def placa(anodo, catodo):
+        return armar({"D1": ("1N4148", "SOD"), "R1": ("10k", "R"), "C1": ("1u", "C"), "U1": ("MCU", "DIP")},
+                     {anodo: [("D1", "2", "A")], catodo: [("D1", "1", "K")]} | {
+                         "+5V": [("R1", "1", "")] + ([("D1", "2", "A")] if anodo == "+5V" else [("D1", "1", "K")]),
+                         "/CLEAR": [("R1", "2", ""), ("C1", "1", ""), ("U1", "1", "CLEAR")]
+                         + ([("D1", "1", "K")] if catodo == "/CLEAR" else [("D1", "2", "A")]),
+                         "GND": [("C1", "2", ""), ("U1", "2", "GND")]},
+                     {"D1": {"1": ("K", "passive"), "2": ("A", "passive")}, "R1": DOS, "C1": DOS,
+                      "U1": {"1": ("CLEAR", "input"), "2": ("GND", "power_in")}})
+    assert any("reset al revés" in m for m in msgs(placa("+5V", "/CLEAR")))
+    assert not any("reset al revés" in m for m in msgs(placa("/CLEAR", "+5V")))
+
+
+def test_cc_del_usb_c_en_los_pads_de_sbu():
+    def placa(pad):
+        return armar({"J1": ("USB_C", "USB_C_Receptacle_16P"), "R1": ("5.1k", "R")},
+                     {"CC1": [("J1", pad, ""), ("R1", "1", "")], "GND": [("J1", "A1", ""), ("R1", "2", "")]},
+                     {"J1": {pad: ("", "passive"), "A1": ("", "passive")}, "R1": DOS})
+    assert any("llega al pad A8" in m for m in msgs(placa("A8")))
+    assert not any("llega al pad" in m for m in msgs(placa("A5")))
+
+
+def test_divisor_de_realimentacion():
+    def placa(r_arriba):
+        return armar({"U1": ("MP1584EN", "SOIC-8"), "R1": (r_arriba, "R"), "R2": ("10k", "R"), "C1": ("22u", "C")},
+                     {"+3V3": [("R1", "1", ""), ("U1", "2", "SW"), ("C1", "1", "")], "FB": [("R1", "2", ""), ("R2", "1", ""), ("U1", "4", "FB")],
+                      "GND": [("R2", "2", ""), ("U1", "3", "GND"), ("C1", "2", "")]},
+                     {"U1": {"2": ("SW", "output"), "3": ("GND", "power_in"), "4": ("FB", "input")}, "R1": DOS, "R2": DOS, "C1": DOS})
+    assert not any("divisor" in m for m in msgs(placa("31.6k")))          # 0,8 × (1 + 31,6/10) = 3,33 V
+    assert any("divisor de FB da 5.00 V" in m for m in msgs(placa("52.5k")))
+
+
+def test_pull_up_del_i2c_demasiado_fuerte():
+    net = armar({"R1": ("470", "R"), "U1": ("BMP280", "LGA")},
+                {"SDA": [("R1", "2", ""), ("U1", "1", "SDA")], "+3V3": [("R1", "1", ""), ("U1", "2", "VDD")]},
+                {"R1": DOS, "U1": {"1": ("SDA", "bidirectional"), "2": ("VDD", "power_in")}})
+    assert any("pull-up de SDA de 470" in m for m in msgs(net))
+
+
+def test_ohmios():
+    assert (ohmios("4K7"), ohmios("2.2kΩ 1%"), ohmios("100R"), ohmios("DNP")) == (4700, 2200, 100, None)

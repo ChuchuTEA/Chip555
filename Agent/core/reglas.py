@@ -296,6 +296,53 @@ def _voltaje_chip(ref, pines, por_pin):
     return max(vals) if vals and max(vals) - min(vals) < 0.5 else None
 
 
+_MULT = {"": 1, "R": 1, "K": 1e3, "M": 1e6, "G": 1e9}
+_PMOS = re.compile(r"(?i)(pmos|p[-_ ]?ch|q_p|^ao340[1-9]|^si23(0[1357]|43)|^dmg?230|^dmp|^irf9|^irlml(6402|2244|9301)|"
+                   r"^fqp\d+p|^ntr41|^ntr1p|^bss84|^fds\d+p|^aon\d+p|^ao[34]4\d\d)")
+# tensión de referencia de reguladores ajustables comunes: (V, la referencia está contra OUT y no contra GND)
+_VREF = [(r"(?i)^(LM317|LM1117|AMS1117|LD1117|LM350|LM338)", 1.25, True), (r"(?i)^MP1584", 0.8, False),
+         (r"(?i)^LM2596", 1.23, False), (r"(?i)^XL40(05|15)", 1.25, False), (r"(?i)^MT3608", 0.6, False),
+         (r"(?i)^TPS5430", 1.221, False), (r"(?i)^TPS563200", 0.768, False), (r"(?i)^TPS62130", 0.8, False),
+         (r"(?i)^TPS61023", 0.595, False), (r"(?i)^LMR3363", 1.0, False), (r"(?i)^SY8089", 0.6, False),
+         (r"(?i)^MP2307", 0.925, False), (r"(?i)^AP3012", 1.25, False), (r"(?i)^TLV62569", 0.6, False)]
+_USB_C_PADS = {"CC1": {"A5"}, "CC2": {"B5"}, "SBU1": {"A8"}, "SBU2": {"B8"}}
+
+
+def ohmios(valor: str) -> float | None:
+    """'10k' → 10000 · '4K7' → 4700 · '2.2kΩ 1%' → 2200 · '100R' → 100 · '0R' → 0. None si no es un valor."""
+    v = (valor or "").strip().upper().replace("Ω", "").replace("OHM", "").replace(",", ".")
+    m = re.match(r"^(\d+)([RKMG])(\d+)", v)  # 4K7
+    if m:
+        return float(f"{m.group(1)}.{m.group(3)}") * _MULT[m.group(2)]
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*([RKMG]?)\b", v)
+    return float(m.group(1)) * _MULT[m.group(2)] if m else None
+
+
+def _resistencias_entre(net, red_a, red_b) -> list[float]:
+    """Valores de las resistencias que unen dos redes."""
+    a = {r for r, _, _ in net.redes.get(red_a, []) if r.startswith("R")}
+    b = {r for r, _, _ in net.redes.get(red_b, []) if r.startswith("R")}
+    return [x for x in (ohmios(net.componentes.get(r, {}).get("value", "")) for r in a & b) if x]
+
+
+def _otro_lado(net, ref, red) -> set:
+    """Redes a las que va un componente de dos patas, además de esta."""
+    return {x for x, ns in net.redes.items() if x != red and any(r == ref for r, _, _ in ns)}
+
+
+def _vecinos_por_resistencia(net, red) -> set:
+    """Redes del otro lado de cada resistencia conectada a esta red."""
+    out = set()
+    for r, _, _ in net.redes.get(red, []):
+        if r.startswith("R"):
+            out |= {x for x, ns in net.redes.items() if x != red and any(rr == r for rr, _, _ in ns)}
+    return out
+
+
+def _paralelo(vals):
+    return 1 / sum(1 / v for v in vals) if vals and all(v > 0 for v in vals) else None
+
+
 def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
     h = []
     comps = net.componentes
@@ -372,4 +419,122 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
             h.append(Hallazgo("PROBABLE", bajos[0], f"{_red_base(red)} une {altos[0]} (5 V) con {bajos[0]} "
                                                     f"({en_red[bajos[0]]} V): si {bajos[0]} no es tolerante a 5 V, "
                                                     "hace falta un divisor o un conversor de nivel", ""))
+    # 6) MOSFET de protección contra polaridad invertida mal orientado (P: drenaje a la entrada, fuente a la carga)
+    conector = lambda red: any(r.startswith(("J", "P", "CN", "BT", "USB")) for r, _, _ in net.redes.get(red, []))
+    for ref, c in sorted(comps.items()):
+        if not ref.startswith("Q") or not _PMOS.search(c["mpn"] or c["value"] or "") and not _PMOS.search(c.get("part", "")):
+            continue
+        p = {base(n): num for num, (n, _) in pines_de(ref).items() if base(n) in ("G", "D", "S")}
+        if len(p) < 3:
+            continue
+        rg, rd, rs = (por_pin.get((ref, p[x]), "") for x in ("G", "D", "S"))
+        uno = _vecinos_por_resistencia(net, rg)  # compuerta a masa directo o por 1-2 resistencias (con zener)
+        gate_a_masa = _es_masa(rg) or any(_es_masa(o) for o in uno | {y for x in uno for y in _vecinos_por_resistencia(net, x)})
+        if any(r != ref and (r in chips or r.startswith("Q")) for r, _, _ in net.redes.get(rg, [])):
+            continue  # la compuerta la maneja un micro o un transistor: es una llave, no una protección
+        if not gate_a_masa or _es_masa(rd) or _es_masa(rs):
+            continue
+        if conector(rs) and not conector(rd) and len(net.redes.get(rd, [])) >= 2:
+            h.append(Hallazgo("PROBABLE", ref, f"MOSFET P de protección al revés: la fuente está en la entrada ({rs}) y el "
+                                               f"drenaje en la carga ({rd}); así el diodo interno deja pasar la "
+                                               "polaridad invertida. Va con el drenaje a la entrada y la fuente a la carga",
+                              p["S"]))
+    # 7) diodo de la red de reset al revés (descarga rápida: cátodo a VCC, ánodo al reset activo en bajo)
+    resets = {}
+    for ref in chips:
+        for num, (nombre, _) in pines_de(ref).items():
+            n, b = (nombre or "").strip(), base(nombre)
+            activo_bajo = (n.startswith(("~", "/", "!")) or b in ("MCLR", "NMCLR")
+                           or re.match(r"^N(RESET|RST|MR|CLR|CLEAR)$", b) or re.search(r"(RESET|RST|CLR|CLEAR)(_N|N|B|#)$", b))
+            if activo_bajo and re.search(r"(RESET|RST|MCLR|CLEAR|CLR)", b):
+                red = por_pin.get((ref, num), "")
+                if red and not red.lower().startswith("unconnected"):
+                    resets[red] = f"{ref}.{base(n)}"
+    for red, nodos in net.redes.items():  # red RC de reset activo en bajo: C a masa y R a la alimentación
+        if red in resets or not re.search(r"(?i)(reset|rst|clear|clr|mclr|por)", _red_base(red)):
+            continue
+        cap_a_masa = any(r.startswith("C") and any(_es_masa(o) for o in _otro_lado(net, r, red)) for r, _, _ in nodos)
+        r_a_vcc = any(r.startswith("R") and any(_positiva(o) for o in _otro_lado(net, r, red)) for r, _, _ in nodos)
+        if cap_a_masa and r_a_vcc:
+            resets[red] = _red_base(red)
+    for ref, c in sorted(comps.items()):
+        if not ref.startswith("D") or re.search(r"(?i)led", c.get("footprint", "") + c.get("value", "")):
+            continue
+        p = {base(n): num for num, (n, _) in pines_de(ref).items()}
+        if "A" not in p or "K" not in p:
+            continue
+        ra, rk = por_pin.get((ref, p["A"]), ""), por_pin.get((ref, p["K"]), "")
+        if rk in resets and _positiva(ra) and not _es_masa(ra):
+            h.append(Hallazgo("PROBABLE", ref, f"diodo del reset al revés: ánodo en {ra} y cátodo en el reset "
+                                               f"({resets[rk]}); así el reset nunca baja al encender. Va con el "
+                                               "cátodo a la alimentación y el ánodo al reset", p["A"]))
+    # 8) USB-C: pines CC/SBU en el pad equivocado (el estándar fija A5/B5 y A8/B8)
+    for ref, c in sorted(comps.items()):
+        if not ref.startswith(("J", "P", "CN", "USB")):
+            continue
+        pines = pines_de(ref)
+        if not any(re.match(r"^[AB]\d+$", str(n)) for n in pines):
+            continue  # numeración propia del fabricante: no se puede comparar
+        es_usb_c = re.search(r"(?i)(usb[_ -]?c|type[_ -]?c)", c.get("footprint", "") + c.get("value", "") + c.get("part", ""))
+        for num, (nombre, _) in pines.items():
+            esperado = _USB_C_PADS.get(base(nombre))
+            red = _red_base(por_pin.get((ref, str(num)), "")).upper()
+            if not esperado and es_usb_c and re.match(r"^(USB_?)?CC[12]?(_?(IN|OUT|[A-Z]))?$", red):  # sin nombres de pin: por la red
+                esperado = {"A5", "B5"}
+                if str(num) not in esperado:
+                    h.append(Hallazgo("PROBABLE", ref, f"la red {red} llega al pad {num} del USB-C; CC va en A5/B5 "
+                                                       "(A8/B8 son SBU): sin eso el cargador no entrega VBUS", str(num)))
+                continue
+            if esperado and str(num) not in esperado:
+                h.append(Hallazgo("PROBABLE", ref, f"{base(nombre)} del USB-C está en el pad {num}; según el estándar va "
+                                                   f"en {'/'.join(sorted(esperado))}: revisá el símbolo o la huella",
+                                  str(num)))
+    # 9) divisor de realimentación de un regulador ajustable contra la tensión que dice la red de salida
+    for ref in sorted(chips):
+        c = comps[ref]
+        parte = c["mpn"] or numero_de_parte(c["value"])
+        vref = next(((v, contra_out) for pat, v, contra_out in _VREF if re.match(pat, parte or "")), None)
+        if not vref:
+            continue
+        pines = pines_de(ref)
+        fb = next((num for num, (n, _) in pines.items() if base(n) in ("FB", "ADJ", "ADJ/GND", "VFB")), None)
+        if not fb:
+            continue
+        red_fb = por_pin.get((ref, fb), "")
+        if not red_fb or _es_masa(red_fb):
+            continue  # ADJ a masa: versión fija
+        salidas = {red for red, nodos in net.redes.items() if red != red_fb and voltaje_de_red(red)
+                   and _resistencias_entre(net, red, red_fb)}
+        masas = [red for red in net.redes if _es_masa(red) and _resistencias_entre(net, red, red_fb)]
+        if len(salidas) != 1 or len(masas) != 1:
+            continue
+        salida = salidas.pop()
+        arriba, abajo = _paralelo(_resistencias_entre(net, salida, red_fb)), _paralelo(_resistencias_entre(net, masas[0], red_fb))
+        if not arriba or not abajo:
+            continue
+        v, contra_out = vref
+        vout = v * (1 + abajo / arriba) if contra_out else v * (1 + arriba / abajo)
+        esperada = voltaje_de_red(salida)
+        if esperada and abs(vout - esperada) / esperada > 0.08:  # hay quien sube 5 % a propósito
+            h.append(Hallazgo("PROBABLE", ref, f"el divisor de {base(pines[fb][0])} da {vout:.2f} V, pero la salida se "
+                                               f"llama {_red_base(salida)} ({esperada} V): revisá las resistencias "
+                                               f"(referencia {v} V)", fb))
+    # 10) valor de los pull-up del I2C
+    for red, nodos in sorted(net.redes.items()):
+        if not _I2C.search(_red_base(red)) or _NO_I2C.search(red):
+            continue
+        for r, _, _ in nodos:
+            if not r.startswith("R"):
+                continue
+            otra = next((x for x, ns in net.redes.items() if x != red and any(rr == r for rr, _, _ in ns)), "")
+            v_bus, valor = voltaje_de_red(otra), ohmios(comps.get(r, {}).get("value", ""))
+            if not v_bus or not valor or not _positiva(otra):
+                continue
+            minimo = (v_bus - 0.4) / 0.003  # el estándar I2C garantiza 3 mA de bajada
+            if valor < minimo * 0.95:
+                h.append(Hallazgo("PROBABLE", r, f"pull-up de {_red_base(red)} de {comps[r]['value']}: con {v_bus} V pide "
+                                                 f"más de 3 mA para bajar la línea (mínimo ≈ {minimo / 1000:.1f} kΩ)", ""))
+            elif valor > 10_000:
+                h.append(Hallazgo("INFO", r, f"pull-up de {_red_base(red)} de {comps[r]['value']}: alto para 400 kHz "
+                                             "(flancos lentos); sirve a 100 kHz con pocos dispositivos", ""))
     return h

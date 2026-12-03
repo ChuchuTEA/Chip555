@@ -53,3 +53,17 @@ Con eso se pudieron medir 12 de los 14 casos que antes no se podían (los otros 
   ATtiny412).
 
 Total: **3 de 20** encontrados antes del arreglo (eran 2).
+
+## Reglas del capítulo 3 (2026-12-03)
+
+Cuatro reglas nuevas: MOSFET P de protección al revés (fuente en la entrada), diodo de la red RC de reset al revés,
+CC del USB-C en un pad que no es A5/B5 (por nombre de pin o, sin nombres, por la red), divisor de realimentación
+de reguladores ajustables contra la tensión que dice la red de salida (±8 %), y valor de los pull-up de I2C.
+
+- **Nuevos encontrados:** open-ambient-sensor (Q1 al revés), powermod (CC en A8/B8), cosmac-color-life (D1 del
+  reset al revés, en las tres placas).
+- **Total: 6 de 20** encontrados antes del arreglo: techana, fpga-servo, fujinet-xebook, open-ambient-sensor,
+  powermod, cosmac-color-life.
+- **Ojo:** las tres reglas nuevas se escribieron mirando esos casos, así que no son casos "nunca vistos". La prueba
+  honesta de estas reglas es que en las 30 placas limpias no agregan ningún aviso (0 falsas alarmas nuevas) y que
+  las encuentren en placas nuevas.
