@@ -83,3 +83,29 @@ def guardar_chip_card_desde_respuesta(part_number: str, respuesta_md: str) -> tu
     from core.card_index import marcar_sucio  # import tardío: card_index importa este módulo
     marcar_sucio()
     return destino, ""
+
+
+# Cuando KiCad ya tiene el símbolo, el pinout sale de ahí: el modelo solo lee voltajes y notas.
+# Pedir menos = menos texto para leer y, sobre todo, mucho menos para escribir (un STM32 son 100 pines de JSON).
+CARD_DATOS_PROMPT = """
+Extract ONLY the electrical data of "{part}" from the datasheet text below. The pinout is NOT needed (it comes
+from another source): do not list pins. Return ONLY a valid JSON block (```json ... ```), no other text.
+If a value is not in the datasheet, use null or []. Never invent specs. Voltages are plain numbers in volts.
+- abs_max_ratings.vcc_max_v: absolute maximum supply voltage (for regulators: maximum INPUT voltage)
+- operating_conditions.vcc_min_v / vcc_max_v: recommended operating supply range
+- interfaces.i2c_addresses: 7-bit addresses as strings like "0x76", only if the datasheet gives them
+- decoupling_and_layout and common_pitfalls: at most 4 short items each, from the datasheet
+
+{{
+  "part_number": "{part}",
+  "manufacturer": "",
+  "category": "",
+  "packages": [],
+  "abs_max_ratings": {{ "vcc_max_v": null }},
+  "operating_conditions": {{ "vcc_min_v": null, "vcc_max_v": null }},
+  "interfaces": {{ "i2c_addresses": [], "spi": false, "uart": false }},
+  "decoupling_and_layout": [],
+  "common_pitfalls": []
+}}
+"""
+

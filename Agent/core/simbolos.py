@@ -167,7 +167,7 @@ def _norm(mpn: str) -> str:
     return re.split(r"\s*[(\[]", mpn.strip().upper(), maxsplit=1)[0]
 
 
-_NOMBRES_SYM = re.compile(r'^\s{0,4}\(symbol "([^"]+)"', re.M)
+_NOMBRES_SYM = re.compile(r'^\s*\(symbol "([^"]+)"', re.M)  # las sub-unidades (_1_1) se filtran después
 _NOMBRES_LIB = re.compile(r"^(?:DEF ~?(\S+)|ALIAS (.+)$)", re.M)
 
 

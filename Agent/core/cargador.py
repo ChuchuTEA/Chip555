@@ -18,7 +18,7 @@ from pathlib import Path
 
 from core.card_index import existe_parte, indexar_archivo
 from core.card_schema import VACIA, nombre_seguro, validar
-from core.chip_cards import CARD_EXTRACT_PROMPT, CARDS_DIR
+from core.chip_cards import CARD_DATOS_PROMPT, CARD_EXTRACT_PROMPT, CARDS_DIR
 from core.config import SYSTEM_PROMPT
 from core.llm import LLMError, chat, modo_actual
 from core.modo_juego import esperar_si_hay_juego
@@ -333,9 +333,13 @@ def _render_pagina(pdf: bytes, indice: int, dpi: int = 150) -> str:
 
 
 def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None,
-                       paquete: str = "") -> tuple[str, list[str], str]:
-    """Devuelve (texto con las páginas más útiles, imágenes_base64, modo usado)."""
+                       paquete: str = "", solo_datos: bool = False) -> tuple[str, list[str], str]:
+    """Devuelve (texto con las páginas más útiles, imágenes_base64, modo usado).
+    solo_datos: el pinout ya sale de KiCad → solo las páginas de máximos y operación, sin imagen."""
     modo = modo or modo_extraccion()
+    if solo_datos:
+        modo = "plumber" if modo == "vision" else modo
+        max_chars = min(max_chars, int(os.environ.get("CARGADOR_MAX_CHARS_DATOS", 9000)))
     if modo == "vision":  # la imagen ocupa contexto: menos texto para que al modelo le quede lugar de responder
         max_chars = int(max_chars * 0.6)
     if modo in ("plumber", "vision"):
@@ -349,7 +353,10 @@ def preparar_datasheet(pdf: bytes, max_chars: int, modo: str | None = None,
         raise Descartar("PDF sin texto extraíble (escaneado)")
     # 1) Páginas obligatorias: la mejor para cada sección crítica (sin estas la card sale mal)
     obligatorias = []
-    for claves in (CLAVES_PINOUT, ("absolute maximum",), ("recommended operating", "operating conditions")):
+    secciones = ((("absolute maximum",), ("recommended operating", "operating conditions"),
+                  ("electrical characteristics",)) if solo_datos else
+                 (CLAVES_PINOUT, ("absolute maximum",), ("recommended operating", "operating conditions")))
+    for claves in secciones:
         candidatas = [(0 if es_indice(paginas[i]) else sum(paginas[i].lower().count(k) for k in claves), -i, i)
                       for i in range(len(paginas))]
         mejor = max(candidatas)
@@ -615,11 +622,12 @@ def ajustar_a_paquete(card: dict, paquete: str) -> dict:
 
 
 def generar_card(fila: dict, texto_pdf: str, num_ctx: int, timeout: int,
-                 imagenes: list[str] | None = None, paquete: str = "") -> tuple[dict, str]:
+                 imagenes: list[str] | None = None, paquete: str = "", solo_datos: bool = False) -> tuple[dict, str]:
     mensajes = [
         {"role": "system", "content": SYSTEM_PROMPT + "\n\nYou extract Chip Cards. Output ONLY one JSON block."},
         {"role": "user", "content": f"### DATASHEET: {fila['mpn']} ({fila['fabricante']})\nURL: {fila['datasheet_url']}\n\n"
-                                    f"{texto_pdf}\n\n### TASK\n" + CARD_EXTRACT_PROMPT.format(part=fila["mpn"])
+                                    f"{texto_pdf}\n\n### TASK\n" + (CARD_DATOS_PROMPT if solo_datos else
+                                                                    CARD_EXTRACT_PROMPT).format(part=fila["mpn"])
                                     + ("\nThe attached image is the datasheet's pin configuration page: "
                                        "use it to confirm pin numbers and names." if imagenes else "")
                                     + instruccion_paquete(paquete)},
@@ -708,6 +716,16 @@ def indice_kicad():
         from core.simbolos import Indice
         _INDICE_KICAD = Indice.oficial()
     return _INDICE_KICAD if len(_INDICE_KICAD) else None
+
+
+def tiene_simbolo_kicad(mpn: str, paquete: str = "", indice=None) -> bool:
+    """¿KiCad tiene el símbolo de esta parte, con la cantidad de pines del encapsulado pedido?"""
+    indice = indice if indice is not None else indice_kicad()
+    sim = indice.buscar(mpn) if indice else None
+    if not sim:
+        return False
+    _, n_obj = objetivo(paquete)
+    return not n_obj or len(sim.pines) == n_obj
 
 
 def pinout_desde_kicad(card: dict, mpn: str, paquete: str = "", indice=None) -> bool:
@@ -820,11 +838,16 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                 log(f"   ≈ {fila['mpn']:22} variante de {existente.stem} (sin GPU)")
                 continue
             paquete = fila.get("paquete") or ""
-            texto, imagenes, modo = preparar_datasheet(pdf, max_chars, paquete=paquete)
+            solo_datos = tiene_simbolo_kicad(fila["mpn"], paquete)
+            texto, imagenes, modo = preparar_datasheet(pdf, max_chars, paquete=paquete, solo_datos=solo_datos)
             ctx = int(num_ctx * (1 + 0.5 * (fila["intentos"] or 0)))  # 12k → 18k → 24k
-            card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete)
+            if solo_datos:
+                ctx = min(ctx, int(os.environ.get("CARGADOR_CTX_DATOS", 8192)))
+            card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete, solo_datos)
             if pinout_desde_kicad(card, fila["mpn"], paquete):
-                backend += " (+pinout de KiCad)"
+                backend += " (solo voltajes; pinout de KiCad)" if solo_datos else " (+pinout de KiCad)"
+            elif solo_datos:
+                raise ValueError("el símbolo de KiCad no sirvió para el pinout")
             errores, _ = validar(card, nombre_seguro(card["part_number"]))
             errores += chequear_completitud(card, paquete)
             if errores:

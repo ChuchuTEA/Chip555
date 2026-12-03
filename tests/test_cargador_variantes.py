@@ -74,3 +74,32 @@ def test_link_que_no_es_pdf_se_descarta_sin_reintentar(proyecto, monkeypatch):
     encolar(Candidato("XWEB", "Acme", "https://d/pagina.html"))
     r = cargador.procesar_cola(lambda m: None, max_cards=5, max_chars=20000)
     assert r["descartadas"] == 1 and r["fallos"] == 0
+
+
+def test_si_kicad_tiene_el_simbolo_el_modelo_solo_lee_voltajes(proyecto, monkeypatch, tmp_path):
+    """Menos para leer y nada de pinout para escribir: el pinout sale del símbolo oficial."""
+    from core.simbolos import Indice
+    (tmp_path / "of").mkdir()
+    (tmp_path / "of" / "Regulator_Linear.kicad_sym").write_text('''(kicad_symbol_lib (version 20231120)
+      (symbol "XLDO" (property "Reference" "U") (symbol "XLDO_1_1"
+        (pin power_in line (at 0 0 0) (length 2) (name "GND") (number "1"))
+        (pin power_out line (at 0 0 0) (length 2) (name "VOUT") (number "2"))
+        (pin power_in line (at 0 0 0) (length 2) (name "VIN") (number "3")))))''', encoding="utf-8")
+    monkeypatch.setattr(cargador, "indice_kicad", lambda: Indice.oficial([tmp_path / "of"]))
+    preparar(monkeypatch)
+    pedidos = []
+
+    def chat(mensajes, **kw):
+        pedidos.append((mensajes[1]["content"], kw.get("num_ctx"), mensajes[1].get("images")))
+        return '```json\n{"abs_max_ratings": {"vcc_max_v": 16}, "operating_conditions": {"vcc_max_v": 15}}\n```', "x"
+
+    monkeypatch.setattr(cargador, "chat", chat)
+    encolar(Candidato("XLDO-3.3", "Acme", "https://d/x.pdf"))
+    r = cargador.procesar_cola(lambda m: None, max_cards=1, max_chars=20000)
+    assert r["hechas"] == 1
+    texto, ctx, imagenes = pedidos[0]
+    assert "The pinout is NOT needed" in texto and ctx <= 8192 and not imagenes
+    card = json.loads(next((proyecto / "chip_cards" / "auto").rglob("*.json")).read_text(encoding="utf-8"))
+    assert [p["name"] for p in card["pinout"]] == ["GND", "VOUT", "VIN"]
+    assert card["source"]["pinout_de"] == "KiCad Regulator_Linear:XLDO"
+    assert card["abs_max_ratings"]["vcc_max_v"] in (15.0, 16)  # la tabla del PDF le gana al modelo
