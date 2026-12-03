@@ -85,6 +85,8 @@ def leer_lib(ruta: Path) -> dict[str, Simbolo]:
             s.alias += p[1:]
         elif p[0] == "F2" and len(p) > 1:
             s.props["Footprint"] = p[1].strip('"')
+        elif p[0] == "F3" and len(p) > 1:
+            s.props["Datasheet"] = p[1].strip('"')
         elif p[0] == "X" and len(p) >= 12:
             tipos = {"I": "input", "O": "output", "B": "bidirectional", "T": "tri_state", "P": "passive",
                      "U": "unspecified", "W": "power_in", "w": "power_out", "C": "open_collector",

@@ -32,3 +32,5 @@ build/
 *_revision.html
 
 evals/placas/
+datasheets/cache/
+*_revision_archivos/

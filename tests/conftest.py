@@ -12,6 +12,12 @@ sys.path.insert(0, str(RAIZ / "dev"))  # herramientas de contribuidor
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def sin_red(monkeypatch):
+    """Ningún test baja datasheets de internet."""
+    monkeypatch.setenv("CHIP555_SIN_RED", "1")
+
+
 @pytest.fixture
 def proyecto(tmp_path, monkeypatch):
     """Proyecto vacío en tmp: chip_cards/, índice y cola propios (no toca tu carpeta real)."""
