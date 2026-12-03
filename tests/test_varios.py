@@ -87,3 +87,25 @@ def test_publicar_packs_clasifica_y_filtra(tmp_path, monkeypatch):
     indice = json.loads((raiz / "packs_out" / "index.json").read_text(encoding="utf-8"))
     assert indice["packs"]["power"]["files"] == ["XLDO1.json"]
     assert not list((raiz / "packs_out").rglob("XROTA.json"))
+
+
+def test_espera_si_estas_usando_la_pc(monkeypatch):
+    from core import modo_juego
+    quieto = [10, 30, 900]  # segundos sin tocar la PC en cada consulta
+    monkeypatch.setattr(modo_juego, "procesos_abiertos", lambda: set())
+    monkeypatch.setattr(modo_juego, "segundos_inactivo", lambda: quieto.pop(0) if quieto else 900)
+    monkeypatch.setattr(modo_juego, "liberar_gpu", lambda *a: None)
+    monkeypatch.setattr(modo_juego.time, "sleep", lambda s: None)
+    monkeypatch.setenv("CARGADOR_REPOSO_MIN", "5")
+    mensajes = []
+    assert modo_juego.esperar_si_hay_juego(mensajes.append) is True
+    assert "usando la PC" in mensajes[0] and "reposo" in mensajes[-1]
+    monkeypatch.setenv("CARGADOR_REPOSO_MIN", "0")  # desactivado: no espera nunca
+    assert modo_juego.motivo_para_esperar() is None
+
+
+def test_familias_del_cargador():
+    from core.cargador import familia
+    assert familia("2N7002K-7") == familia("2N7002LT1G") == "2N7002"
+    assert familia("STM32F411CEU6") == familia("STM32F411RET6") == "STM32F411"
+    assert familia("SN74HC245NSR") == "SN74HC245" and familia("BAT54C,215") == "BAT54"

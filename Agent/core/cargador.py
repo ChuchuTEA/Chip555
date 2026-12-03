@@ -820,12 +820,20 @@ def _resolver_lcsc(con, fila: dict) -> dict:
     return fila
 
 
+def familia(mpn: str) -> str:
+    """'2N7002K-7' y '2N7002LT1G' → '2N7002': para no hacer 20 versiones del mismo chip seguidas."""
+    base = re.split(r"[,/ (]", (mpn or "").upper().strip())[0].replace("-", "")
+    m = re.match(r"\d+[A-Z]{0,2}\d+", base) if base[:1].isdigit() else re.match(r"[A-Z]+\d+(?:[A-Z]{1,2}\d+)*", base)
+    return m.group(0) if m else base
+
+
 def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                   max_chars: int = 20000, num_ctx: int = 12288, timeout: int = 600) -> dict:
     con = _con()
     con.row_factory = sqlite3.Row
     hechas = fallos = descartadas = variantes = 0
     falladas_en_esta_corrida: set[str] = set()
+    familias: dict[str, int] = {}
     while True:
         if max_cards and hechas >= max_cards:
             break
@@ -835,14 +843,17 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
         if modo_actual() != "cloud" and not esperar_si_hay_juego(log, hasta):
             break
         excluir = ",".join("?" * len(falladas_en_esta_corrida))
-        fila = con.execute(f"""SELECT * FROM cola WHERE (estado='pendiente' OR (estado='fallo' AND intentos<?))
+        candidatas = con.execute(f"""SELECT * FROM cola WHERE (estado='pendiente' OR (estado='fallo' AND intentos<?))
                                AND mpn_norm NOT IN ({excluir})
-                               ORDER BY prioridad, intentos, actualizado LIMIT 1""",
-                           (MAX_INTENTOS, *falladas_en_esta_corrida)).fetchone()
+                               ORDER BY prioridad, intentos, actualizado LIMIT 60""",
+                                 (MAX_INTENTOS, *falladas_en_esta_corrida)).fetchall()
+        # primero un chip de cada familia: 20 versiones del 2N7002 pueden esperar a que haya de todo un poco
+        fila = min(candidatas, key=lambda f: (f["prioridad"], familias.get(familia(f["mpn"]), 0)), default=None)
         if not fila:
             log("✓ cola vacía")
             break
         fila = dict(fila)
+        familias[familia(fila["mpn"])] = familias.get(familia(fila["mpn"]), 0) + 1
         t0 = time.time()
         try:
             if existe_parte(fila["mpn"]):
@@ -876,7 +887,13 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             ctx = int(num_ctx * (1 + 0.5 * (fila["intentos"] or 0)))  # 12k → 18k → 24k
             if solo_datos:
                 ctx = min(ctx, int(os.environ.get("CARGADOR_CTX_DATOS", 8192)))
-            card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete, solo_datos)
+            try:
+                card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete, solo_datos)
+            except LLMError as e:
+                if "context size" not in str(e):
+                    raise
+                texto = texto[:int(len(texto) * 0.6)]  # el datasheet no entró: menos texto y otra vez
+                card, backend = generar_card(fila, texto, ctx, timeout, imagenes, paquete, solo_datos)
             if pinout_desde_kicad(card, fila["mpn"], paquete):
                 backend += " (solo voltajes; pinout de KiCad)" if solo_datos else " (+pinout de KiCad)"
             elif solo_datos:
