@@ -44,3 +44,41 @@ etiquetas de documentación en conectores (188 avisos en la Kria → 1 línea in
 
 **Informe en inglés.** `docs/Chip555_Validation_Report.pdf` (APA) documenta método, resultados, comparación con otras
 herramientas, límites y próximas versiones.
+
+## Benchmark ampliado a 109 placas (2026-12-03)
+
+`python dev/bajar_placas.py && python dev/eval_revision.py --fuente auto` (las del grupo control3)
+
+**De dónde salen las 79 nuevas.** Búsqueda en GitHub de repositorios con archivos de KiCad, en dos grupos:
+`control3-empresa` (empresas que venden la placa: Olimex, Antmicro, Great Scott Gadgets, Libre Solar, Machdyne…) y
+`control3-comunidad` (proyectos con 40+ estrellas). Una placa por repositorio (la más grande que no sea backup,
+panel ni ejemplo). Nadie las miró antes de medir. **Qué tan confiables son:** las de empresa están fabricadas y a la
+venta; las de comunidad, en su mayoría, publican Gerbers o fotos de la placa armada, pero tener estrellas no
+garantiza que la placa funcione, y hay proyectos en desarrollo (SPIRIT). Se sacaron 2 reconstrucciones por
+ingeniería inversa (DJI, Sony Vaio): no son diseños, son dibujos de placas ajenas.
+
+| | Placas | Alarmas CONFIRMADO en placas limpias | Errores sembrados detectados |
+|---|---|---|---|
+| 30 anteriores (solo PCB) | 30 | 6 | 531/534 (99,4 %) |
+| 79 nuevas (esquemático propio; KiCad 5 con símbolos oficiales) | 79 | 2 | 898/918 (97,8 %) |
+| **Total** | **109** | **8 (0,07 por placa)** | **1429/1452 (98,4 %)** |
+
+**Las 2 alarmas nuevas, sin verificar con el autor:** SPIRIT cm5-carrier deja todo el módulo LTE EG25-G sin
+conectar (el proyecto está en desarrollo) y silkscreen-pcb tiene el VCC del DS3231 en GND (pin 2 según el
+datasheet: parece un error real).
+
+**Lo que se corrigió con la primera corrida (71 alarmas → 2):** el pin V− de los operacionales en −12 V se tomaba
+como masa en un riel positivo (placas de audio y Eurorack con fuente partida: 18 alarmas en 5 placas). Ahora un riel
+negativo (-12V, VEE, V-, NEG) no cuenta como alimentación positiva.
+
+**Por qué baja la detección (97,8 %):** diodos de la matriz de teclados (ferris) al revés no se pueden detectar sin
+saber hacia dónde escanea el firmware (6 de las 20 no detectadas), y dos placas panelizadas repiten el circuito y
+"tapan" la siembra.
+
+**Lector de esquemáticos en las nuevas:** 2012 de 2015 redes iguales a kicad-cli (22 placas KiCad 6-7; corregido:
+una etiqueta local GND en la hoja de un símbolo GND es la misma red) y 2789 de 2812 iguales al PCB (30 placas; la
+diferencia es una placa cuyo PCB quedó viejo respecto de su esquemático: el lector coincide 100 % con kicad-cli).
+
+**Placas hechas por IA:** solo 4 públicas con archivos de KiCad (pcb-agent-workflow, CircuitPilot,
+kicad-orchestrator, pcb-design-skill). Chip555 marca un PROBABLE (VCC_RF sin conectar en el breakout del MAX-M10S,
+que es una salida opcional: aviso de más). Es muy poco para sacar conclusiones; HeyPCB necesita la cuenta del usuario.

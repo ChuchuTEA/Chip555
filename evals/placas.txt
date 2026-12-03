@@ -30,3 +30,93 @@ control2 thpoll83/PolyKybd                      poly_kybd/variations/poly_corne/
 control2 maniekx86/M8SBC-486                    pcb/homebrew_486.kicad_pcb
 control2 AzonInc/Doorman                        pcb/doorman.kicad_pcb
 control2 siderakb/pmw3360-pcb                   pmw3360_pcb_jst/pmw3360_pcb_jst.kicad_pcb
+
+# --- control3 (2026-12-03): 79 placas más, nunca vistas, para el benchmark de 100+. Fuente: proyectos de
+# empresas que venden la placa (empresa) o proyectos de la comunidad con 40+ estrellas en GitHub (comunidad).
+# Se evalúan con --fuente auto (esquemático con el lector propio; KiCad 5 con los símbolos oficiales).
+# Fuera del conjunto limpio: o-gs/dji-hardware-schematics y CRImier/MyKiCad (reconstrucciones por ingeniería inversa).
+control3-empresa OLIMEX/ESP32-C6-EVB HARDWARE/Hardware-revision-A/ESP32-C6-EVB_Rev_A.kicad_pcb
+control3-empresa OLIMEX/ESP32-DevKit-LiPo HARDWARE/ESP32-DevKit-LiPo-Rev.C/ESP32-DevKit-Lipo_Rev_C.kicad_pcb
+control3-empresa OLIMEX/ESP32-S3-DevKit-LiPo HARDWARE/ESP32-S3-DevKit-LiPo_Rev_B/ESP32-S3-DevKit-LiPo_Rev_B.kicad_pcb
+control3-empresa OLIMEX/ESP32-SBC-FabGL HARDWARE/Hardware-revision-A/ESP32-SBC-FabGL_Rev_A.kicad_pcb
+control3-empresa OLIMEX/ESP32-Gateway HARDWARE/Hardware revision I/ESP32-GATEWAY_Rev_I.kicad_pcb
+control3-empresa OLIMEX/RP2040-PICO-PC HARDWARE/RP2040-PICO-PC hardware revision D/RP2040-PICO-PC_rev_D.kicad_pcb
+control3-empresa OLIMEX/RP2040-PICO30 HARDWARE/RP2040-PICO30_Rev_A/RP2040-PICO30_Rev_A.kicad_pcb
+control3-empresa newdigate/teensy-eurorack hardware/boards/teensy-eurorack.kicad_pcb
+control3-empresa pierrechevalier83/ferris 0.2/bling/ferris.kicad_pcb
+control3-empresa solokeys/solo-hw kicad/solo-A.kicad_pcb
+control3-empresa Ottercast/OtterCastAudioV2 OtterCastAudioV2.kicad_pcb
+control3-empresa bbogush/nand_programmer kicad/nand_programmator.kicad_pcb
+control3-empresa KCORES/KCORES-CSPS-to-ATX-Converter Electrical/KCORES CSPS to ATX Converter/KCORES CSPS to ATX Converter.kicad_pcb
+control3-empresa Hydra-Designs/project-hydra-meshtastic-pcb Hydra Base/Hydra Base.kicad_pcb
+control3-empresa LibreSolar/bms-c1 kicad/bms-c1.kicad_pcb
+control3-empresa LibreSolar/mppt-2420-hc kicad/mppt-2420-hc.kicad_pcb
+control3-empresa LibreSolar/bms-8s50-ic kicad/bms-8s50-ic.kicad_pcb
+control3-empresa antmicro/arty-expansion-board arty-a7-expansion.kicad_pcb
+control3-empresa machdyne/eis pcb/eis_v0/eis.kicad_pcb
+control3-empresa machdyne/riegel pcb/riegel_v4/riegel.kicad_pcb
+control3-comunidad SPIRIT-org/SPIRIT EDA-kicad/cm5-carrier.kicad_pcb
+control3-comunidad tzarc/keyboards Ghoul/v1.0/ghoul.kicad_pcb
+control3-comunidad beekeeb/piantor pcb/right/keyboard_pcb.kicad_pcb
+control3-comunidad pashutk/chocofi pcb/chocofi.kicad_pcb
+control3-comunidad aderusha/HASwitchPlate PCB/HASwitchPlate.kicad_pcb
+control3-comunidad pcbreflux/espressif esp32/kicad/ESP32-li-ion-cell-monitor Ref1.3/ESP32-li-ion-cell-monitor_pan.kicad_pcb
+control3-comunidad iandchasse/silkscreen-pcb silkscreen_pcb.kicad_pcb
+control3-comunidad Chrismettal/EleLab_v2 PCB_CAD/EleLab_v2_Bus100/EleLab_v2_Bus100.kicad_pcb
+control3-comunidad yaqwsx/Pinion docs/resources/ArduinoLearningKitStarter.kicad_pcb
+control3-comunidad kelu124/echomods goblin/source/Kicad/goblin.kicad_pcb
+control3-comunidad kiibohd/pcb Kira/Kira.kicad_pcb
+control3-comunidad Gekkio/gb-hardware GB-BENCH-G1/GB-BENCH-G1.kicad_pcb
+control3-comunidad Miceuz/PlantWateringAlarm chirp-v2.4-pannel.kicad_pcb
+control3-comunidad im-tomu/tomu-hardware pcb/tomu.kicad_pcb
+control3-comunidad KCORES/OCP2PCIe OCP2PCIe-H-F-4/OCP2PCIe-H-F-4-V2.0Beta/V1.kicad_pcb
+control3-comunidad FPGAwars/icezum src-kicad/icezum.kicad_pcb
+control3-comunidad Jana-Marie/Otter-Iron-PRO v1.1/OtterIron_Devkit.kicad_pcb
+control3-comunidad SukkoPera/Raemixx500 Raemixx500.kicad_pcb
+control3-comunidad GuitarML/FunBox hardware/funbox_v3_midi_exp/funbox_v3.kicad_pcb
+control3-comunidad OpenDrone-hw/OpenESC-20x20 hardware/4in1-mini.kicad_pcb
+control3-comunidad snsten/Klein Case/Prototype/SwitchPlateFR4/klein.kicad_pcb
+control3-comunidad jpconstantineau/ErgoTravel PCB_Choc_LED/ErgoTravel.kicad_pcb
+control3-comunidad Junkz3/wrench-board web/boards/mnt-reform-motherboard.kicad_pcb
+control3-comunidad justbuchanan/oasis pcb/fabricated-boards/v0.2/kicad/pcb.kicad_pcb
+control3-comunidad mecparts/RetroWiFiModem kicad/RetroWiFiModem.kicad_pcb
+control3-comunidad Miceuz/i2c-moisture-sensor i2c-moist-sensor-pannel.kicad_pcb
+control3-comunidad Open-Smartwatch/open-smartwatch-light osw-light.kicad_pcb
+control3-comunidad Neotron-Compute/Neotron-Pico Kicad/neotron-pico.kicad_pcb
+control3-comunidad apfaudio/eurorack-pmod hardware/eurorack-pmod-r3.5/eurorack-pmod-pcb.kicad_pcb
+control3-comunidad Open-Smartwatch/open-smartwatch-gps osw.kicad_pcb
+control3-comunidad SdtElectronics/Xassette-Asterisk hw/XassetteAsterisk.kicad_pcb
+control3-comunidad staticintlucas/goldfish cad/goldfish.kicad_pcb
+control3-comunidad Jana-Marie/ligra ligra_back/ligra_back.kicad_pcb
+control3-comunidad jlcjak/neurband boards/neurband_c/neurband_c.kicad_pcb
+control3-comunidad nickajeglin/Eurorack-pcbs VCO/VCO.kicad_pcb
+control3-comunidad loxodes/vna hardware/mm_reflectometer/synth/mm_synth/mm_synth.kicad_pcb
+control3-comunidad tebl/RC6502-Apple-1-Replica Abandoned/RC6502 General Video Adapter/RC6502 General Video Adapter.kicad_pcb
+control3-comunidad ojg/thatmicpre rack/thatmicpre_v2.kicad_pcb
+control3-comunidad duckyb/eternal-keypad pcb-kicad/eternal-keypad.kicad_pcb
+control3-comunidad ZSWatch/Watch-DevKit-HW devkit/ZSWatch-Watch-DevKit.kicad_pcb
+control3-comunidad jkramarz/TheTick hardware/Tick.kicad_pcb
+control3-comunidad siderakb/ergo-snm-keyboard ErgoSNM_Keyboard/rev2/left/left.kicad_pcb
+control3-comunidad RespiraWorks/Ventilator pcb/Ventilator.kicad_pcb
+control3-comunidad mzuelch/CATs-Eurosynth Modules/HAGIWO/VCF Diode Ladder Filter/Electronics/Main/VCF Diode Ladder Filter.kicad_pcb
+control3-comunidad strayer/taira-keyboard pcb/tairakb.kicad_pcb
+control3-comunidad kylemanna/sniffer kicad/sniffer.kicad_pcb
+control3-comunidad polykit/pico-dco kicad/pico-dco.kicad_pcb
+control3-comunidad OpenDrone-hw/OpenFC-Lite-Mini hardware/OpenFC.kicad_pcb
+control3-comunidad Envious-Data/EnvOpenPico RP2350/EnvOpenPico2350/EnvOpenPico2350.kicad_pcb
+control3-comunidad mafe72/27c160-tl866-adapter kicad-project/27C160_Adapter.kicad_pcb
+control3-comunidad ebastler/osprey osprey_rev_a/osprey_rev_a.kicad_pcb
+control3-comunidad fxkuehl/mantis pcb/mantis.kicad_pcb
+control3-comunidad dnlbauer/corax-keyboard corax56/pcbs/pcbs/keyboard.kicad_pcb
+control3-comunidad aronreid/ups-to-esp32 hardware/kicad/ups-adaptor.kicad_pcb
+control3-comunidad ijnekenamay/HAGIWOs_Module CHORD_VCO/CHORD_VCO.kicad_pcb
+control3-comunidad Spaceboards/SpaceboardsHardware Keyboards/Waffle/kicad/Pancake_v8.kicad_pcb
+control3-comunidad Jana-Marie/EF-S-Adapter hardware/v1.1/lensmount-v1.1.kicad_pcb
+control3-comunidad TheGuyDanish/CM4_MATX KiCad/CM4_MATX.kicad_pcb
+control3-comunidad maxlab-io/tokay-lite-pcb ai-camera-rev3/ai-camera-rev3.kicad_pcb
+
+# --- ia: placas publicadas como diseñadas por agentes de IA (no se asume que estén bien)
+ia John-owo/pcb-agent-workflow examples/max-m10s-breakout-revc/MAX-M10S-Passive.kicad_pcb
+ia SquasheyCodes/CircuitPilot frontend/public/demo.kicad_pcb
+ia berjer1e/kicad-orchestrator examples/calculator/Calculator.kicad_pcb
+ia davlug3/pcb-design-skill assets/example-led.kicad_pcb

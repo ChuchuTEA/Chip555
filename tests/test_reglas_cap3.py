@@ -74,3 +74,11 @@ def test_pull_up_del_i2c_demasiado_fuerte():
 
 def test_ohmios():
     assert (ohmios("4K7"), ohmios("2.2kΩ 1%"), ohmios("100R"), ohmios("DNP")) == (4700, 2200, 100, None)
+
+
+def test_fuente_partida_v_menos_en_menos_12v_no_es_alarma():
+    net = armar({"U1": ("TL074", "SOIC-14"), "C1": ("100n", "C"), "C2": ("100n", "C")},
+                {"+12V": [("U1", "4", "V+"), ("C1", "1", "")], "-12V": [("U1", "11", "V-"), ("C2", "1", "")],
+                 "GND": [("C1", "2", ""), ("C2", "2", "")]},
+                {"U1": {"4": ("V+", "power_in"), "11": ("V-", "power_in")}, "C1": DOS, "C2": DOS})
+    assert not any(m.startswith("CONFIRMADO") for m in msgs(net))

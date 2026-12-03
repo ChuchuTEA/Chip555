@@ -257,6 +257,7 @@ class _Lector:
                     n = nodo(*_posicion_pin(px, py, sx, sy, rot, espejo))
                     if lib["power"] and nombre_red:
                         self.u.unir(n, ("G", nombre_red))
+                        self.u.unir(("G", nombre_red), ("L", inst, nombre_red))  # una etiqueta local GND en la hoja: la misma red
                         self.nombres.setdefault(("G", nombre_red), []).append((0, nombre_red))
                 continue
             campos = {k.lower(): v for k, v in props.items()}

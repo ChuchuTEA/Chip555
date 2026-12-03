@@ -218,10 +218,27 @@ def clave(h):
     return (h.nivel, h.ref, h.pin, h.mensaje)
 
 
-def evaluar(placas, semillas=3, oficial=None, detalle=False, log=print):
+def cargar(ruta: Path, oficial=None, fuente: str = "pcb"):
+    """Netlist de la placa. fuente='auto': el esquemático con el lector propio si es KiCad 6+, si no el PCB (con los
+    nombres de pin del símbolo oficial cuando el PCB no los tiene, KiCad 5)."""
+    sch = ruta.with_suffix(".kicad_sch")
+    if fuente == "auto" and sch.exists():
+        from core.kicad_sch import leer_esquematico
+        net = leer_esquematico(sch)
+        if net.componentes:
+            return net, "esquemático"
+    net = leer_pcb(ruta)
+    if fuente == "auto" and oficial is not None and "pinfunction" not in ruta.read_text(encoding="utf-8", errors="ignore"):
+        from core.kicad_pcb import completar_pines
+        completar_pines(net, oficial)
+        return net, "PCB + símbolos oficiales"
+    return net, "PCB"
+
+
+def evaluar(placas, semillas=3, oficial=None, detalle=False, log=print, fuente="pcb"):
     tabla, limpias = defaultdict(lambda: [0, 0]), {}
     for ruta in placas:
-        net = leer_pcb(ruta)
+        net, _ = cargar(ruta, oficial, fuente)
         base_h = revisar_reglas(net, oficial)
         limpias[ruta] = Counter(h.nivel for h in base_h)
         if detalle:
@@ -251,16 +268,26 @@ def main():
     ap.add_argument("--carpeta", default="")
     ap.add_argument("--semillas", type=int, default=3)
     ap.add_argument("--detalle", action="store_true")
+    ap.add_argument("--fuente", choices=("pcb", "auto"), default="pcb",
+                    help="auto: esquemático con el lector propio si existe; KiCad 5 con símbolos oficiales")
     a = ap.parse_args()
     placas = [Path(p) for p in a.placas]
+    if not placas and not a.carpeta:  # sin argumentos: las de evals/placas.txt (bajadas con dev/bajar_placas.py)
+        for linea in (ROOT / "evals" / "placas.txt").read_text(encoding="utf-8").splitlines():
+            if linea.strip() and not linea.startswith("#"):
+                _, repo, ruta = linea.split(None, 2)
+                placa = ROOT / "evals" / "placas" / repo.replace("/", "_") / ruta.strip()
+                if placa.exists():
+                    placas.append(placa)
     if a.carpeta:
         placas += sorted(Path(a.carpeta).rglob("*.kicad_pcb"))
-    placas = [p for p in placas if "pinfunction" in p.read_text(encoding="utf-8", errors="ignore")[:5_000_000]]
+    if a.fuente == "pcb":
+        placas = [p for p in placas if "pinfunction" in p.read_text(encoding="utf-8", errors="ignore")[:5_000_000]]
     if not placas:
         sys.exit("No hay placas KiCad 6+ (con pinfunction) para evaluar.")
     from core.simbolos import Indice
     ind = Indice.oficial()
-    limpias, tabla = evaluar(placas, a.semillas, ind if len(ind) else None, a.detalle)
+    limpias, tabla = evaluar(placas, a.semillas, ind if len(ind) else None, a.detalle, fuente=a.fuente)
     print(f"\n{len(placas)} placas · símbolos oficiales: {len(ind)}\n")
     print("Placas limpias (diseños fabricados): CONFIRMADO = falsa alarma casi segura")
     for p, c in limpias.items():

@@ -50,7 +50,14 @@ def _es_masa(red: str) -> bool:
     return bool(_RED_MASA.search(_red_base(red)))
 
 
+def _negativa(red: str) -> bool:
+    """-12V, VEE, V-, -5V_A, NEG: riel negativo de una fuente partida (audio, Eurorack, opamps)."""
+    return bool(re.search(r"(?i)(^|[/_ ])(-\d|-V|V-|VEE|VNEG|NEG\d*V?|MINUS)", _red_base(red)))
+
+
 def _positiva(red: str) -> bool:
+    if _negativa(red):
+        return False
     v = voltaje_de_red(red)
     return (v is not None and v > 0) or bool(re.search(r"(?i)(^|[_/+])(vbat|vin|vbus|vcc|vdd)", _red_base(red)))
 
