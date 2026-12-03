@@ -698,11 +698,28 @@ def pines_esperados(paquetes: list) -> set[int]:
     return salida
 
 
+_PAD_TERMICO = re.compile(r"(?i)^(E?PAD|EP|EXP(OSED)?(_?PAD)?|THERMAL(_?PAD)?|TAB|PAD_?GND|GND_?PAD|PGND_?EP|VSS_?EP)$")
+
+
+def _sin_pad_termico(pines: list, esperados) -> int:
+    """Pines sin el pad de abajo del chip: KiCad lo cuenta como un pin más (QFN de 32 = 33 pines en el símbolo).
+    Cuenta como pad el que se llama EP/PAD/THERMAL, o un GND/VSS cuyo número es uno más que el encapsulado."""
+    esperados = set(esperados or ())
+    def es_pad(p):
+        nombre, num = str(p.get("name", "")).strip(), str(p.get("pin", ""))
+        if _PAD_TERMICO.match(nombre) or num.upper() in ("EP", "PAD", "EPAD"):
+            return True
+        return (num.isdigit() and int(num) - 1 in esperados
+                and re.match(r"(?i)^(GND|VSS|PGND|AGND)\d*$", nombre) is not None)
+    return len([p for p in pines if not es_pad(p)])
+
+
 def chequear_completitud(card: dict, paquete: str = "") -> list[str]:
     """Una card con la lista de pines cortada es peor que no tener card: se rechaza."""
     problemas = []
     _, n_obj = objetivo(paquete)
-    if n_obj and len(card.get("pinout") or []) not in (0, n_obj):
+    if n_obj and len(card.get("pinout") or []) not in (0, n_obj) and \
+            _sin_pad_termico(card.get("pinout") or [], {n_obj}) != n_obj:
         problemas.append(f"el encapsulado {paquete} tiene {n_obj} pines y la card {len(card['pinout'])}")
     pines = card.get("pinout") or []
     if not pines:
@@ -715,7 +732,8 @@ def chequear_completitud(card: dict, paquete: str = "") -> list[str]:
     if repetidos:
         problemas.append(f"puertos repetidos {repetidos}")
     esperados = pines_esperados(card.get("packages"))
-    if esperados and len(pines) not in esperados and max(nums) not in esperados:
+    if esperados and len(pines) not in esperados and max(nums) not in esperados \
+            and _sin_pad_termico(pines, esperados) not in esperados:
         problemas.append(f"incompleta: {len(pines)} pines y los encapsulados dicen {sorted(esperados)}")
     return problemas
 

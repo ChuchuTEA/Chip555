@@ -59,3 +59,11 @@ def test_prompt_dirigido():
     t = cargador.instruccion_paquete("TQFP-32_7x7x08P")
     assert "TQFP-32" in t and "exactly 32" in t
     assert cargador.instruccion_paquete("") == ""
+
+
+def test_pad_termico_no_cuenta_como_pin_de_mas():
+    nombres = [f"P{i}" for i in range(1, 33)]
+    assert cargador.chequear_completitud(card(nombres + ["GND"], ["QFN-32"])) == []      # 33 = 32 + pad
+    assert cargador.chequear_completitud(card(nombres + ["EP"], ["VQFN-32"])) == []
+    assert cargador.chequear_completitud(card(nombres[:30], ["QFN-32"]))                  # cortada: se rechaza
+    assert cargador.chequear_completitud(card(nombres + ["P33"], ["QFN-32"]))             # 33 de verdad: se rechaza
