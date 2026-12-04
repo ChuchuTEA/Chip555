@@ -1,7 +1,7 @@
 @echo off
 REM Benny-HW: arranca el bot y lo reinicia solo si se cae.
 REM Para que arranque al iniciar sesion en Windows (una sola vez):
-REM   schtasks /create /tn "Benny-HW" /tr "C:\Users\tomas\agente-hw\iniciar_bot.bat" /sc onlogon
+REM   schtasks /create /tn "Benny-HW" /tr "C:\ruta\a\Chip555\iniciar_bot.bat" /sc onlogon
 cd /d "%~dp0"
 if not exist logs mkdir logs
 :loop

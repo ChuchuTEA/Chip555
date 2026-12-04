@@ -56,6 +56,8 @@ def consultas_iniciales() -> list[tuple[int, str]]:
                         if val and any(ch.isdigit() for ch in val) and any(ch.isalpha() for ch in val):
                             consultas.append((0, val))
     sem = ROOT / "semillas.txt"
+    if not sem.exists():  # la lista propia no está en git: sin ella, el ejemplo
+        sem = ROOT / "semillas.ejemplo.txt"
     if sem.exists():
         for linea in sem.read_text(encoding="utf-8").splitlines():
             linea = linea.strip()

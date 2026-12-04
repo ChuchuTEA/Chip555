@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to Chip555. Versions follow [semantic versioning](https://semver.org/).
+
+## [1.0.0] - unreleased
+
+First public release.
+
+### Review
+- Reads KiCad 6 to 10 schematics natively (hierarchical sheets, buses, multiple top-level sheets in KiCad 10), so
+  it works without `kicad-cli`. On 59 open-source projects its netlist matches the board's on 99.6% of nets.
+- New rules: reverse-polarity P-MOSFET installed backwards, reversed reset diode, USB-C CC on the wrong pads,
+  regulator feedback divider that does not give the rail's voltage (14 regulators), I2C pull-up value, supply rail
+  with no source (informational).
+- Op-amp negative supply pins on negative rails are no longer reported as power pins on ground.
+- An AI-generated Chip Card that contradicts the user's symbol now gives one informational note instead of false
+  alarms, and the part falls back to the general rules.
+
+### Measured
+- 109 open-source boards: 98.4% of 1,452 seeded errors found, 0.07 confirmed false alarms per board.
+- 20 real mistakes that projects fixed in public commits: 6 found. The set is published in
+  `evals/errores-reales.csv` so other tools can measure against it.
+- Full method and results: `docs/Chip555_Validation_Report.pdf`.
+
+### For AI agents
+- `chip555 mcp`: a local MCP server with `review_kicad_project`, `review_design` (a JSON netlist, for agents that
+  generate circuits) and `check_symbol`. Deterministic, offline. See `docs/MCP.md`.
+- `--explicar`: optional plain-language summary written by a local Ollama model or any OpenAI-compatible API with
+  your own key. Only the findings' text is sent.
+
+### Install and use
+- Windows installer: language picker (8 languages), MIT license page, adds the KiCad button by itself, removes it on
+  uninstall, works without Python.
+- The report opens by itself and ends with a one-line verdict. Reports in English and Spanish; the report frame and
+  the installer in Portuguese, French, German, Russian, Chinese and Japanese too.
+- A daily check for new versions (version number only; `CHIP555_SIN_INTERNET=1` turns it off).
+
+### Community
+- `CONTRIBUTING.md`, code of conduct, security policy, issue and pull request templates.
+- Chip Cards in [chip555-packs](https://github.com/ChuchuTEA/chip555-packs) with a review flow
+  (generated → reviewed → verified) checked by CI.
+- `docs/THIRD_PARTY.md`: licenses, and what is deliberately not redistributed (datasheets, KiCad library pinouts,
+  benchmark boards).
+
+## [0.2.0] - 2026-12-02
+
+- Review from the KiCad PCB editor button, the command line, `revisar.bat` and the BOM generator.
+- Rules for floating reset/boot and power pins, ground on a supply, reversed diodes, I2C without pull-ups, shorted
+  outputs, missing decoupling, labels that go nowhere, all-passive symbols.
+- Symbols checked pin by pin against the official KiCad libraries; `chip555 arreglar` fixes a library.
+- Datasheet evidence in the HTML report, with the relevant text highlighted.
+- Chip Cards with trust levels; overnight loader that reads datasheets with a local model.
+- Benny, a Slack bot that reviews uploaded boards.

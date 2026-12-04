@@ -35,3 +35,5 @@ evals/placas/
 datasheets/cache/
 *_revision_archivos/
 evals/errores_reales/
+# tu lista de chips (dev/semillas_desde_kicad.py): personal
+semillas.txt

@@ -293,7 +293,7 @@ def main():
     for p, c in limpias.items():
         print(f"  {p.stem[:40]:40} CONFIRMADO {c['CONFIRMADO']:3}  PROBABLE {c['PROBABLE']:3}")
     total_conf = sum(c["CONFIRMADO"] for c in limpias.values())
-    print(f"\nErrores sembrados (detectados / sembrados):")
+    print("\nErrores sembrados (detectados / sembrados):")
     det = sem = 0
     for nombre, (n, ok) in tabla.items():
         print(f"  {nombre:18} {ok:3}/{n:<3} {100 * ok / n:5.1f}%" if n else f"  {nombre:18}   sin casos")

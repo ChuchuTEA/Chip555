@@ -1,14 +1,23 @@
 name: instalador
-# Arma chip555.exe en Windows. Manual (Actions → instalador → Run workflow) o al crear un tag v*.
+# Arma chip555.exe, el instalador y el zip del PCM en Windows. Manual (Actions → instalador → Run workflow) o al
+# crear un tag v*: en ese caso además arma un Release en BORRADOR con todo adjunto, para revisarlo y publicarlo a mano.
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+permissions:
+  contents: write   # solo para crear el borrador del Release cuando hay tag
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: El tag coincide con VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION).Trim()
+          if ("v$v" -ne "${{ github.ref_name }}") { Write-Error "VERSION dice $v y el tag es ${{ github.ref_name }}"; exit 1 }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -23,6 +32,7 @@ jobs:
         run: |
           .\dist\chip555.exe --version
           .\dist\chip555.exe estado
+          .\dist\chip555.exe mcp --config
           .\dist\chip555.exe revisar tests\fixtures\placa_prueba.xml
           if ($LASTEXITCODE -gt 1) { exit 1 } else { exit 0 }
       - name: Instalador (Inno Setup)
@@ -40,3 +50,13 @@ jobs:
             dist/chip555.exe
             dist/Chip555-instalador-*.exe
             dist/chip555-pcm-*.zip
+      - name: Borrador del Release (solo con tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python dev/notas_release.py ${{ github.ref_name }} > notas.md
+          gh release create ${{ github.ref_name }} --draft --title "Chip555 ${{ github.ref_name }}" --notes-file notas.md `
+            (Get-ChildItem dist\Chip555-instalador-*.exe).FullName (Get-ChildItem dist\chip555-pcm-*.zip).FullName `
+            docs\Chip555_Validation_Report.pdf

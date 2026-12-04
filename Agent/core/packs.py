@@ -2,7 +2,6 @@ import json
 import shutil
 import urllib.request
 import urllib.error
-from pathlib import Path
 from core.chip_cards import CARDS_DIR
 from core.card_index import marcar_sucio
 

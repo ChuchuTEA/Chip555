@@ -19,7 +19,6 @@ CLASICO = ROOT / "kicad_plugin" / "chip555_clasico"     # Action Plugin: el que 
 def carpeta_documentos() -> Path:
     try:  # la de verdad (puede estar en OneDrive)
         import ctypes
-        from ctypes import wintypes
         guid = ctypes.c_char_p(bytes.fromhex("D0 9A D3 FD 8F 23 AF 46 AD B4 6C 85 48 03 69 C7".replace(" ", "")))
         ruta = ctypes.c_wchar_p()
         if ctypes.windll.shell32.SHGetKnownFolderPath(guid, 0, None, ctypes.byref(ruta)) == 0:

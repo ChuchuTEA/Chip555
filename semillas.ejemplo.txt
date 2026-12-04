@@ -1,11 +1,10 @@
 # Qué buscar primero, en orden. Formato: "prioridad | consulta" (menor número = antes) o solo la consulta.
-# El cargador también agrega primero los números de parte de bom.csv (prioridad 0).
-# Desde tus proyectos de KiCad (semillas_desde_kicad.py)
+# Copiá este archivo como semillas.txt (no se sube a git) y poné tus chips; dev/semillas_desde_kicad.py los agrega solo.
+# Si no hay semillas.txt, el cargador usa este ejemplo.
 0 | AP2112K-3.3
 0 | Ai-Thinker-Ra-02
 0 | ESP32-S3-DEVKITC-1-N8R2
 0 | MPU-9250
-# Computadora de vuelo V2 Horneros (Andes Industrias) — prioridad máxima
 0 | LM74700QDBVRQ1
 0 | INA226AIDGSR
 0 | LM5060MM/NOPB
@@ -35,7 +34,6 @@
 0 | PESD2CAN
 0 | PESD5V0S1BA
 0 | 1N4148W
-# Tus componentes de siempre
 1 | ESP32-S3
 1 | STM32F411
 1 | RP2040
@@ -50,8 +48,6 @@
 1 | AMS1117
 1 | LM7805
 1 | LM358
-# Más usados (lista curada para el llenado inicial de los packs)
-# · Microcontroladores
 2 | STM32F103C8T6
 2 | STM32F401CCU6
 2 | STM32F411CEU6
@@ -75,7 +71,6 @@
 2 | GD32F103C8T6
 2 | NRF52840
 2 | PIC16F18326
-# · Reguladores y potencia
 2 | AMS1117-3.3
 2 | AP2112K-3.3TRG1
 2 | XC6206P332MR
@@ -112,7 +107,6 @@
 2 | INA226AIDGSR
 2 | INA180A1IDBVR
 2 | ACS712ELCTR-05B
-# · Sensores
 2 | BMP280
 2 | BME280
 2 | BMP388
@@ -148,7 +142,6 @@
 2 | MCP3008
 2 | MAX17048
 2 | BH1750
-# · Comunicación
 2 | SX1276
 2 | SX1262
 2 | RFM95W
@@ -177,7 +170,6 @@
 2 | W5500
 2 | LAN8720A
 2 | ENC28J60
-# · Memoria e interfaz
 2 | W25Q128JVSIQ
 2 | W25Q64JVSSIQ
 2 | W25Q32JVSSIQ
@@ -198,7 +190,6 @@
 2 | BSS138
 2 | 74HC245
 2 | CD4051
-# · Discretos y protección
 2 | AO3400A
 2 | AO3401A
 2 | SI2302
@@ -223,7 +214,6 @@
 2 | TPD2E2U06
 2 | SRV05-4
 2 | 1N5819
-# · Analógico y drivers
 2 | LM358
 2 | LM324
 2 | TL072
@@ -250,8 +240,6 @@
 2 | MCP4725
 2 | REF3030
 2 | LM4040
-# Búsquedas genéricas (al final: traen chips al azar)
-# Satélite / cohetería
 6 | LoRa transceiver
 6 | GNSS receiver module
 6 | IMU 9-axis
@@ -259,7 +247,6 @@
 6 | CAN transceiver
 6 | RS485 transceiver
 6 | ADS-B receiver
-# Potencia
 7 | buck converter
 7 | LDO regulator
 7 | boost converter
@@ -267,7 +254,6 @@
 7 | load switch
 7 | ideal diode controller
 7 | current sense amplifier
-# Señal y lógica
 8 | op amp
 8 | comparator
 8 | ADC 16-bit

@@ -294,7 +294,7 @@ class _Lector:
             hijos.append((ruta.parent / archivo, [*camino, uuid], f"{nombre_hoja}/{nombre}".strip("/")))
 
         # puntas de cables, pines y etiquetas sobre el medio de un cable
-        por_x, por_y, otros = {}, {}, []
+        por_x, por_y = {}, {}
         for k in conectores:  # la punta de un cable sobre el medio de otro NO conecta sin un punto de unión
             por_x.setdefault(k[0], []).append(k)
             por_y.setdefault(k[1], []).append(k)

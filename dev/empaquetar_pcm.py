@@ -20,19 +20,20 @@ IDENT = "com.github.chuchutea.chip555"
 def metadata(version: str) -> dict:
     return {
         "$schema": "https://go.kicad.org/pcm/schemas/v1",
-        "name": "Chip555 - revisión de esquemáticos",
-        "description": "Revisa tu placa antes de fabricarla: pines flotantes, alimentación, diodos al revés, I2C, "
-                       "símbolos contra los oficiales y datasheets.",
-        "description_full": "Chip555 revisa la placa abierta en el Editor de placas: RESET/BOOT y alimentación sin "
-                            "conectar o cruzados, diodos al revés, I2C sin pull-up, desacoplo, etiquetas que no llegan "
-                            "a ningún lado, y tus símbolos contra los oficiales de KiCad pin por pin. Cada hallazgo "
-                            "dice si está confirmado o es probable, sugiere qué hacer y, si encuentra el datasheet, "
-                            "muestra la página que lo justifica. Sin IA ni internet para revisar.\n\n"
-                            "Medido con 12 placas de código abierto: 0 falsas alarmas confirmadas y 100% de los "
-                            "errores sembrados detectados.",
+        "name": "Chip555 - design review",
+        "description": "Checks your board before fabrication: reversed diodes, floating reset and power pins, "
+                       "missing pull-ups and decoupling, symbols against the official KiCad library.",
+        "description_full": "Chip555 reviews the board open in the PCB editor and lists wiring mistakes that make "
+                            "a board fail: reset/boot and power pins left floating or crossed, reversed diodes, "
+                            "I2C without pull-ups, missing decoupling, USB-C CC wiring, regulator feedback dividers, "
+                            "labels that go nowhere, and your symbols against the official KiCad ones, pin by pin. "
+                            "Each finding says whether it is confirmed or likely and what to do; click it to select "
+                            "the part. It runs offline and the review uses no AI.\n\n"
+                            "Measured on 109 open-source boards: 98.4% of seeded errors found, 0.07 confirmed false "
+                            "alarms per board. Validation report: https://github.com/ChuchuTEA/Chip555",
         "identifier": IDENT,
         "type": "plugin",
-        "author": {"name": "Tomás Arancibia (Andes Industrias)",
+        "author": {"name": "Tomás Arancibia",
                    "contact": {"web": "https://github.com/ChuchuTEA/Chip555"}},
         "license": "MIT",
         "resources": {"homepage": "https://github.com/ChuchuTEA/Chip555"},

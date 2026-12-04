@@ -97,7 +97,6 @@ def test_aprobar_card_suma_revisores(proyecto, monkeypatch):
     spec = importlib.util.spec_from_file_location("aprobar_card", RAIZ / "dev" / "aprobar_card.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    from core import cargador
     monkeypatch.setattr(mod, "REVISAR_DIR", proyecto / "chip_cards_revisar")
     monkeypatch.setattr(mod, "AUTO_DIR", proyecto / "chip_cards" / "auto")
     monkeypatch.setattr(mod, "CARDS_DIR", proyecto / "chip_cards")

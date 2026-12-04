@@ -5,7 +5,7 @@ cruzados, SDA/SCL, BOOT0, CC del USB-C...). Se clona cada repo, se revisa el .ki
 los hallazgos que desaparecen con el arreglo. Resultados y límites: evals/errores-reales.md.
 Uso:  python dev/eval_errores_reales.py     (necesita git; clona en evals/errores_reales/, no se sube)
 """
-import json, os, re, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'Agent'))
