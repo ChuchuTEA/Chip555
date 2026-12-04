@@ -35,8 +35,9 @@ def chequeos():
     r = correr([sys.executable, "-m", "pytest", "-q", "tests"])
     m = re.search(r"(\d+) passed", r.stdout)
     yield "tests pasan", r.returncode == 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-200:]
-    if m:
-        n = m.group(1)
+    if m:  # los salteados (por ejemplo, sin el SDK de MCP instalado) también cuentan como tests del repo
+        saltados = re.search(r"(\d+) skipped", r.stdout)
+        n = str(int(m.group(1)) + (int(saltados.group(1)) if saltados else 0))
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         yield f"el README dice {n} tests", f"runs {n} tests" in readme, "actualizá el número en README.md"
     r = correr([sys.executable, "check_arch.py"])
