@@ -27,6 +27,8 @@ class Resultado:
     markdown: str
     reporte: Path | None = None
     evidencias: dict | None = None  # id(hallazgo) → core.evidencia.Evidencia
+    explicacion: str = ""            # opcional (--explicar): texto de IA a partir de los hallazgos
+    modelo_explicacion: str = ""
 
     @property
     def alertas(self) -> int:
@@ -158,6 +160,11 @@ def reporte_html(r: Resultado) -> str:
                         f"{html.escape(tr(s))}</li>" for h, s in sugerencias)
     origen = T(r.origen, lang) if r.origen in _ORIGENES else r.origen
     nota = f"<p class=sub><i>{T('nota_traduccion', lang)}</i></p>" if lang not in ("es", "en") else ""
+    explicacion = ""
+    if r.explicacion:
+        parrafos = "".join(f"<p>{html.escape(p)}</p>" for p in r.explicacion.split("\n") if p.strip())
+        explicacion = (f"<div class=su><b>{T('explicacion', lang)}</b>{parrafos}"
+                       f"<p class=sub>{html.escape(T('explicacion_aviso', lang, m=r.modelo_explicacion))}</p></div>")
     con_ev = sum(1 for h in r.hallazgos if (r.evidencias or {}).get(id(h)))
     return f"""<!DOCTYPE html><html lang={lang}><meta charset=utf-8><title>Chip555 · {html.escape(r.entrada.name)}</title>
 <style>body{{font:15px/1.45 system-ui,sans-serif;max-width:1150px;margin:32px auto;padding:0 16px;color:#1b1b1b}}
@@ -173,12 +180,30 @@ table{{border-collapse:collapse;width:100%}}td{{border-bottom:1px solid #eee;pad
 {T("con_evidencia", lang)}: {con_ev}</div>{nota}
 <p><span class=k><b style='color:{_COLOR["CONFIRMADO"]}'>{cuenta["CONFIRMADO"]}</b> {T("confirmadas", lang)}</span>
 <span class=k><b style='color:{_COLOR["PROBABLE"]}'>{cuenta["PROBABLE"]}</b> {T("para_revisar", lang)}</span></p>
+{explicacion}
 <table>{"".join(filas) or f"<tr><td>{T('sin_hallazgos', lang)}</td></tr>"}</table>
 {f"<h2>{T('sugerencias', lang)}</h2><ol>{lista_sug}</ol>" if lista_sug else ""}
 <p class=sub>{T("leyenda", lang)} {T("pie", lang)}</p></html>"""
 
 
 EXT_KICAD = (".kicad_pcb", ".kicad_sch", ".kicad_pro", ".zip", ".xml", ".net")
+
+
+def agregar_explicacion(r: Resultado, avisar=print) -> bool:
+    """--explicar: pide la explicación y la suma al .md y al .html ya escritos. False si no hubo modelo."""
+    from core.explicacion import ExplicacionError, explicar
+    from core.traduccion import T
+    try:
+        r.explicacion, r.modelo_explicacion = explicar(r.hallazgos, r.entrada.name)
+    except ExplicacionError as e:
+        avisar(T("explicacion_error", e=str(e)[:160]))
+        return False
+    if r.explicacion and r.reporte:
+        r.markdown += (f"\n## {T('explicacion')}\n\n{r.explicacion}\n\n"
+                       f"_{T('explicacion_aviso', m=r.modelo_explicacion)}_\n")
+        r.reporte.write_text(r.markdown, encoding="utf-8")
+        r.reporte.with_suffix(".html").write_text(reporte_html(r), encoding="utf-8")
+    return bool(r.explicacion)
 
 
 def entrada_de_archivos(archivos: list[Path], carpeta: Path) -> Path | None:

@@ -135,6 +135,14 @@ def main(argv) -> int:
         print(ayuda(dev))
         return 0
     cmd, resto = args[0], args[1:]
+    if cmd == "mcp":  # servidor para agentes de IA (Claude, Cursor...): ver docs/MCP.md
+        from core import servidor_mcp
+        if "--config" in resto:
+            print(servidor_mcp.configuracion())
+            return 0
+        sys.path.insert(0, str(ROOT))
+        servidor_mcp.main()
+        return 0
     if cmd == "revisar":
         return _script(ROOT / "revisar_kicad.py", resto)
     if cmd == "arreglar":

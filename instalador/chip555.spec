@@ -34,8 +34,18 @@ def datos():
     return out
 
 
+def mcp_completo():
+    """`chip555 mcp` (servidor para agentes de IA) importa el SDK de MCP desde el núcleo sin congelar: va entero."""
+    try:
+        from PyInstaller.utils.hooks import collect_submodules
+        return collect_submodules("mcp", filter=lambda m: ".cli" not in m) + ["anyio._backends._asyncio"]
+    except Exception:
+        return []
+
+
 a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos(),
-             hiddenimports=stdlib_usada(CODIGO) + ["sqlite3", "tkinter", "tkinter.filedialog", "tkinter.ttk"],
+             hiddenimports=stdlib_usada(CODIGO) + ["sqlite3", "tkinter", "tkinter.filedialog", "tkinter.ttk"]
+             + mcp_completo(),
              excludes=["core", "PyQt6", "google", "slack_bolt", "pypdf", "pdfplumber", "pypdfium2"],
              noarchive=False)
 pyz = PYZ(a.pure)

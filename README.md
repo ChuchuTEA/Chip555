@@ -24,7 +24,11 @@ chip555 revisar         :: o desde la terminal: te pide el archivo
 - **Desde el esquemático en cualquier versión (7+):** *Herramientas → Generar lista de materiales* con `kicad_plugin/chip555_bom.py` (el comando exacto lo muestra `chip555 plugin`).
 - **Doble clic en `revisar.bat`** o arrastrá el `.kicad_sch` / `.kicad_pcb` encima.
 
-Deja `<proyecto>_revision.html` (para leer) y `.md` (para versionar) junto a tu proyecto.
+Deja `<proyecto>_revision.html` (para leer) y `.md` (para versionar) junto a tu proyecto. Con `--explicar` le suma una explicación en lenguaje simple escrita por un modelo de IA (Ollama local o tu propia clave); la revisión en sí nunca usa IA.
+
+### Para agentes de IA (MCP)
+
+`chip555 mcp` es un servidor MCP local: Claude, Cursor o un generador de placas revisan el diseño antes de darlo por terminado (`review_kicad_project`, `review_design` con un JSON de componentes y redes, `check_symbol`). `chip555 mcp --config` imprime el bloque para pegar. Detalle en [docs/MCP.md](docs/MCP.md).
 
 ### Qué revisa
 

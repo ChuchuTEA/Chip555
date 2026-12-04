@@ -454,6 +454,30 @@ _T = {
                             "pt": "Esse componente não está no PCB", "fr": "Ce composant n'est pas sur le PCB",
                             "de": "Dieses Bauteil ist nicht auf der Platine", "ru": "Этого компонента нет на плате",
                             "zh": "PCB 中没有这个元件", "ja": "その部品は PCB 上にありません"},
+    "explicacion": {"es": "Explicación", "en": "Explanation", "pt": "Explicação", "fr": "Explication",
+                    "de": "Erklärung", "ru": "Пояснение", "zh": "说明", "ja": "解説"},
+    "explicacion_aviso": {
+        "es": "Escrita por {m} a partir de los hallazgos de arriba. Es IA: puede equivocarse; lo que vale son los "
+              "hallazgos.",
+        "en": "Written by {m} from the findings above. It is AI: it can be wrong; the findings are what counts.",
+        "pt": "Escrita por {m} a partir dos problemas acima. É IA: pode errar; o que vale são os problemas.",
+        "fr": "Rédigée par {m} à partir des constats ci-dessus. C'est de l'IA : elle peut se tromper ; seuls les "
+              "constats font foi.",
+        "de": "Von {m} aus den Befunden oben geschrieben. Es ist KI: sie kann sich irren; maßgeblich sind die "
+              "Befunde.",
+        "ru": "Написано {m} по замечаниям выше. Это ИИ: он может ошибаться; главное — сами замечания.",
+        "zh": "由 {m} 根据上面的问题生成。这是 AI，可能出错；以问题列表为准。",
+        "ja": "上の指摘をもとに {m} が作成しました。AI のため誤りがある場合があります。指摘事項を優先してください。"},
+    "explicacion_error": {
+        "es": "No se pudo escribir la explicación ({e}). Sin clave EXPLICAR_API_KEY se usa Ollama: ¿está abierto?",
+        "en": "Could not write the explanation ({e}). Without EXPLICAR_API_KEY, Ollama is used: is it running?",
+        "pt": "Não foi possível escrever a explicação ({e}). Sem EXPLICAR_API_KEY usa-se o Ollama: está aberto?",
+        "fr": "Impossible d'écrire l'explication ({e}). Sans EXPLICAR_API_KEY, Ollama est utilisé : est-il lancé ?",
+        "de": "Die Erklärung konnte nicht erstellt werden ({e}). Ohne EXPLICAR_API_KEY wird Ollama genutzt: läuft "
+              "es?",
+        "ru": "Не удалось составить пояснение ({e}). Без EXPLICAR_API_KEY используется Ollama: он запущен?",
+        "zh": "无法生成说明（{e}）。没有 EXPLICAR_API_KEY 时使用 Ollama：它在运行吗？",
+        "ja": "解説を作成できませんでした（{e}）。EXPLICAR_API_KEY がない場合は Ollama を使います。起動していますか？"},
 }
 
 

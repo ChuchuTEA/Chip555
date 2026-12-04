@@ -7,6 +7,7 @@ Uso:  python revisar_kicad.py mi_placa.kicad_sch     (exporta la netlist con kic
       revisar.bat  (doble clic: te pide el archivo; o arrastrá el archivo encima)
 Deja <nombre>_revision.md y .html junto al archivo. Sale con código 1 si hay [ALERTA] confirmadas.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -50,6 +51,9 @@ def main() -> int:
         return 2
     print(f"Revisando {entrada.name}...")
     r = revisar_archivo(entrada)
+    if "--explicar" in sys.argv or os.environ.get("CHIP555_EXPLICAR", "") in ("1", "si", "sí", "true"):
+        from core.revision import agregar_explicacion
+        agregar_explicacion(r)
     if "--json" in sys.argv:  # lo usa el plugin de KiCad (corre con el Python del sistema, que lee PDFs)
         import json
         from core.traduccion import T, traducir

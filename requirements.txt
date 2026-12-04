@@ -9,3 +9,5 @@ pypdf>=4.0
 # Cargador: tablas de pinout (recomendado) y modo vision (imagen de la página del pinout)
 pdfplumber>=0.11
 pypdfium2>=4.0
+# Servidor para agentes de IA: chip555 mcp (Claude, Cursor...)
+mcp>=1.2

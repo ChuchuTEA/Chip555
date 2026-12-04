@@ -14,7 +14,7 @@ jobs:
           python-version: "3.12"
       - name: PyInstaller
         run: |
-          pip install pyinstaller
+          pip install pyinstaller "mcp>=1.2"
           python -m PyInstaller instalador/chip555.spec --distpath dist --workpath build --noconfirm
       - name: Prueba de humo del .exe
         shell: pwsh
