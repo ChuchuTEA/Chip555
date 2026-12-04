@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# La consola de Windows en CI es cp1252: sin esto un '✓' impreso por un script tira el paso
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   tests:
     # Windows (donde corre el proyecto) y Linux (donde lo usaría la comunidad)

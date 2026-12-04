@@ -7,6 +7,10 @@ on:
     tags: ["v*"]
 permissions:
   contents: write   # solo para crear el borrador del Release cuando hay tag
+# La consola de Windows en CI es cp1252: sin esto un '✓' impreso por un script tira el paso
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   windows:
     runs-on: windows-latest
