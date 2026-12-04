@@ -73,7 +73,10 @@ def main() -> int:
         destino.write_text(json.dumps({
             "entrada": str(r.entrada), "origen": r.origen, "alertas": r.alertas, "textos": textos,
             "reporte": str(r.reporte) if r.reporte else "",
-            "hallazgos": [{"nivel": h.nivel, "ref": h.ref, "pin": h.pin, "mensaje": traducir(h.mensaje),
+            # PCB de KiCad 5: la limitación va como primera fila, para que se vea en la ventana
+            "hallazgos": ([{"nivel": "INFO", "ref": "PCB", "pin": "", "evidencia": [], "oculto": False,
+                            "mensaje": T("kicad5", c=r.kicad5[0], t=r.kicad5[1]).replace("**", "")}] if r.kicad5 else [])
+                         + [{"nivel": h.nivel, "ref": h.ref, "pin": h.pin, "mensaje": traducir(h.mensaje),
                            "evidencia": [traducir(e) for e in h.evidencia],
                            "oculto": h.nivel == "INFO" and ("sin Chip Card" in h.mensaje
                                                             or h.mensaje.startswith("símbolo verificado"))}

@@ -3,6 +3,7 @@
 revisar_archivo(.kicad_sch | .kicad_pcb | .kicad_pro | netlist .xml) → Resultado con hallazgos y reportes.
 """
 import html
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,7 @@ class Resultado:
     markdown: str
     reporte: Path | None = None
     evidencias: dict | None = None  # id(hallazgo) → core.evidencia.Evidencia
+    kicad5: tuple = ()               # (chips con nombres de pin completados, chips en total) si es un PCB de KiCad 5
     explicacion: str = ""            # opcional (--explicar): texto de IA a partir de los hallazgos
     modelo_explicacion: str = ""
 
@@ -97,10 +99,16 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
     if not n:
         avisar("No encontré las librerías de símbolos de KiCad (KICAD8_SYMBOL_DIR en el .env): no se comparan tus "
                "símbolos contra los oficiales.")
+    kicad5 = ()
+    if origen.startswith("PCB") and not any(f for nodos in net.redes.values() for _, _, f in nodos):
+        from core.kicad_pcb import completar_pines
+        chips = sum(_es_chip(ref, c) for ref, c in net.componentes.items())
+        kicad5 = (completar_pines(net, oficial if n else None), chips)
     hallazgos, usadas = revisar(net, oficial if n else None)
     from core.traduccion import T
-    texto = reporte_md(hallazgos, usadas, f"{entrada.name} ({T(origen) if origen in _ORIGENES else origen})")
-    r = Resultado(entrada, origen, hallazgos, usadas, n, texto)
+    texto = reporte_md(hallazgos, usadas, f"{entrada.name} ({T(origen) if origen in _ORIGENES else origen})",
+                       aviso=T("kicad5", c=kicad5[0], t=kicad5[1]) if kicad5 else "")
+    r = Resultado(entrada, origen, hallazgos, usadas, n, texto, kicad5=kicad5)
     base = Path(carpeta_informe) / entrada.name if carpeta_informe else entrada
     if guardar and datasheets:
         from core.evidencia import evidencias
@@ -167,6 +175,9 @@ def reporte_html(r: Resultado) -> str:
                         f"{html.escape(tr(s))}</li>" for h, s in sugerencias)
     origen = T(r.origen, lang) if r.origen in _ORIGENES else r.origen
     nota = f"<p class=sub><i>{T('nota_traduccion', lang)}</i></p>" if lang not in ("es", "en") else ""
+    if r.kicad5:
+        aviso = html.escape(T("kicad5", lang, c=r.kicad5[0], t=r.kicad5[1]))
+        nota += "<div class=su>" + re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", aviso) + "</div>"
     explicacion = ""
     if r.explicacion:
         parrafos = "".join(f"<p>{html.escape(p)}</p>" for p in r.explicacion.split("\n") if p.strip())

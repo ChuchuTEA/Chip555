@@ -298,6 +298,41 @@ _T = {
               "（内部上拉、其他电路板）。Chip555 不能代替你自己的检查和 ERC。",
         "ja": "確定 = 接続（とレビュー済みの Card）から明らかなもの。要確認 = 可能性が高いが、別の方法で解決されている"
               "場合もある（内部プルアップ、別の基板など）。Chip555 はご自身の確認や ERC の代わりにはなりません。"},
+    "kicad5": {
+        "es": "**Placa de KiCad 5:** el PCB no guarda el nombre de cada pin, y las reglas que dependen de él (RESET, "
+              "alimentación, BOOT0, I2C, USB-C) lo necesitan. Se tomaron de los símbolos oficiales de KiCad para {c} de "
+              "{t} chips; el resto se revisó solo con lo que no depende del nombre del pin. Para revisar todo, abre el "
+              "proyecto en KiCad 6 o posterior, actualiza el PCB desde el esquemático (F8) y guárdalo.",
+        "en": "**KiCad 5 board:** the PCB does not store each pin's name, and the rules that depend on it (RESET, power, "
+              "BOOT0, I2C, USB-C) need it. Names were taken from KiCad's official symbols for {c} of {t} chips; the "
+              "rest were checked only with what does not depend on pin names. For a full review, open the project in "
+              "KiCad 6 or later, update the PCB from the schematic (F8) and save it.",
+        "pt": "**Placa do KiCad 5:** o PCB não guarda o nome de cada pino, e as regras que dependem dele (RESET, "
+              "alimentação, BOOT0, I2C, USB-C) precisam dele. Os nomes vieram dos símbolos oficiais do KiCad para {c} "
+              "de {t} chips; o resto foi revisado só com o que não depende do nome do pino. Para revisar tudo, abra o "
+              "projeto no KiCad 6 ou posterior, atualize o PCB a partir do esquemático (F8) e salve.",
+        "fr": "**Carte KiCad 5 :** le PCB n'enregistre pas le nom de chaque broche, et les règles qui en dépendent "
+              "(RESET, alimentation, BOOT0, I2C, USB-C) en ont besoin. Les noms viennent des symboles officiels de "
+              "KiCad pour {c} puces sur {t} ; les autres n'ont été vérifiées qu'avec ce qui ne dépend pas du nom des "
+              "broches. Pour tout vérifier, ouvrez le projet dans KiCad 6 ou plus récent, mettez à jour le PCB depuis "
+              "le schéma (F8) et enregistrez.",
+        "de": "**KiCad-5-Platine:** Die Platine speichert die Pin-Namen nicht, und die Regeln, die davon abhängen "
+              "(RESET, Versorgung, BOOT0, I2C, USB-C), brauchen sie. Für {c} von {t} Chips wurden sie aus den "
+              "offiziellen KiCad-Symbolen übernommen; der Rest wurde nur mit dem geprüft, was nicht vom Pin-Namen "
+              "abhängt. Für eine vollständige Prüfung das Projekt in KiCad 6 oder neuer öffnen, die Platine aus dem "
+              "Schaltplan aktualisieren (F8) und speichern.",
+        "ru": "**Плата KiCad 5:** в PCB не хранятся имена выводов, а правила, которые от них зависят (RESET, питание, "
+              "BOOT0, I2C, USB-C), без них не работают. Имена взяты из официальных символов KiCad для {c} из {t} "
+              "микросхем; остальные проверены только тем, что не зависит от имён выводов. Для полной проверки "
+              "откройте проект в KiCad 6 или новее, обновите PCB из схемы (F8) и сохраните.",
+        "zh": "**KiCad 5 电路板：**PCB 不保存每个引脚的名称，而依赖引脚名称的规则（RESET、电源、BOOT0、I2C、USB-C）"
+              "需要它。已从 KiCad 官方符号中为 {t} 个芯片中的 {c} 个补全了引脚名称；其余芯片只做了与引脚名称无关的检查。"
+              "要完整检查，请在 KiCad 6 或更高版本中打开项目，从原理图更新 PCB（F8）并保存。",
+        "ja": "**KiCad 5 の基板:** PCB には各ピンの名前が保存されておらず、それに依存するルール（RESET、電源、BOOT0、"
+              "I2C、USB-C）には名前が必要です。{t} 個のチップのうち {c} 個は KiCad 公式シンボルから名前を補いました。"
+              "残りはピン名に依存しない項目だけを確認しています。すべて確認するには、KiCad 6 以降でプロジェクトを開き、"
+              "回路図から PCB を更新（F8）して保存してください。",
+    },
     "sin_hallazgos": {"es": "Sin hallazgos.", "en": "No findings.", "pt": "Nenhum problema encontrado.",
                       "fr": "Aucun problème trouvé.", "de": "Keine Befunde.", "ru": "Замечаний нет.",
                       "zh": "未发现问题。", "ja": "指摘事項はありません。"},

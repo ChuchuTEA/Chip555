@@ -15,6 +15,12 @@ First public release.
 - Op-amp negative supply pins on negative rails are no longer reported as power pins on ground.
 - An AI-generated Chip Card that contradicts the user's symbol now gives one informational note instead of false
   alarms, and the part falls back to the general rules.
+- KiCad 5 boards: pin names are filled in from KiCad's official symbols, and the report says how many chips could
+  not be, since the rules that depend on pin names skip them.
+- Supply rail with no source: 0 Ω jumpers, net ties, internal regulator outputs, power entering through several
+  pins of a large connector and RC filters from another rail count as sources (8 → 0 notes on the test boards).
+  Values written with the footprint (`R_10k_0402`) and analog rails (`+5VA`) are understood.
+- Messages in Spanish use neutral Spanish instead of the Rioplatense voseo.
 
 ### Measured
 - 109 open-source boards: 98.4% of 1,452 seeded errors found, 0.07 confirmed false alarms per board.

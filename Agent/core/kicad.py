@@ -263,7 +263,9 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
     return hallazgos, usadas
 
 
-def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str, lang: str | None = None) -> str:
+def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str, lang: str | None = None,
+              aviso: str = "") -> str:
+    """aviso: una limitación de esta revisión en particular (p. ej. PCB de KiCad 5), va arriba de los hallazgos."""
     from core.traduccion import T, idioma, traducir
     lang = lang or idioma()
     tr = lambda x: traducir(x, lang)  # noqa: E731
@@ -280,6 +282,8 @@ def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str, lang: str |
     lineas = [f"# {T('titulo', lang, n=nombre)}", "",
               f"**{T('conteo', lang, c=cuenta['CONFIRMADO'], p=cuenta['PROBABLE'], i=cuenta['INFO'])}**", "",
               T("leyenda", lang), ""]
+    if aviso:
+        lineas += [f"> {aviso}", ""]
     if lang not in ("es", "en"):
         lineas += [f"_{T('nota_traduccion', lang)}_", ""]
     for nivel in NIVELES:
