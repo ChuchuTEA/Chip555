@@ -26,8 +26,13 @@ Para el que mantiene el proyecto. En orden; cada paso dice qué lo comprueba.
 8. Hacé públicos `Chip555` y `chip555-packs` si todavía no lo son (`chip555 actualizar` necesita el de packs).
 9. PCM oficial de KiCad: merge request a `gitlab.com/kicad/addons/metadata` con el `metadata.json` del zip y la
    `download_url`, `download_sha256` y tamaños que imprime `python dev/empaquetar_pcm.py`.
-10. Firma del instalador: con un release ya publicado, pedí el programa de SignPath Foundation
-    (https://signpath.org/apply). Piden licencia OSI, builds automáticos, MFA en GitHub y una política publicada:
-    es `docs/CODE_SIGNING.md`. Cuando aprueben, se suma el paso de firma al workflow.
+10. Firma del instalador (SignPath Foundation). Piden: licencia OSI, repo público, builds automáticos, MFA en
+    GitHub y SignPath, una política publicada (`docs/CODE_SIGNING.md`) y **un release ya publicado**. Entonces:
+    - pedir el programa en https://signpath.org/apply con el repo y el link a `docs/CODE_SIGNING.md`;
+    - cuando aprueben, en SignPath: proyecto `Chip555`, política `release-signing`, y dos configuraciones de
+      artefacto: `exe` (`<zip-file><pe-file path="chip555.exe"/></zip-file>`) e `instalador`
+      (`<zip-file><pe-file path="Chip555-instalador-*.exe"/></zip-file>`);
+    - en GitHub → Settings → Secrets and variables → Actions: el secreto `SIGNPATH_API_TOKEN` y la variable
+      `SIGNPATH_ORGANIZATION_ID`. El workflow firma solo cuando existen; hasta entonces sale sin firmar.
 11. Issues con la etiqueta `good first issue`: revisar las traducciones (una por idioma), revisar cards de los packs
     con menos revisiones, sumar casos a `evals/errores-reales.csv`.

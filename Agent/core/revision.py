@@ -79,7 +79,10 @@ def partes_y_datasheets(net, oficial) -> dict:
     return out
 
 
-def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheets: bool = True) -> Resultado:
+def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheets: bool = True,
+                    carpeta_informe: Path | None = None) -> Resultado:
+    """carpeta_informe: dónde dejar el .md/.html (por defecto, junto al proyecto). El modo pendrive los deja en el
+    pendrive, sin escribir nada en las carpetas de la otra PC."""
     entrada = Path(entrada)
     if entrada.suffix not in TIPOS:
         raise ValueError(f"No sé leer {entrada.suffix}. Usá uno de: {', '.join(TIPOS)}")
@@ -87,6 +90,8 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
         raise FileNotFoundError(f"No existe: {entrada}")
     sincronizar()
     net, origen = netlist_de(entrada, avisar)
+    if not net.componentes:  # un archivo vacío o dañado no puede salir como "sin errores"
+        raise ValueError(f"No encontré componentes en {entrada.name}: ¿está vacío, dañado o es de otra versión?")
     oficial = Indice.oficial()
     n = len(oficial)
     if not n:
@@ -96,15 +101,17 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
     from core.traduccion import T
     texto = reporte_md(hallazgos, usadas, f"{entrada.name} ({T(origen) if origen in _ORIGENES else origen})")
     r = Resultado(entrada, origen, hallazgos, usadas, n, texto)
+    base = Path(carpeta_informe) / entrada.name if carpeta_informe else entrada
     if guardar and datasheets:
         from core.evidencia import evidencias
-        carpeta = entrada.with_name(f"{entrada.stem}_revision_archivos")
+        carpeta = base.with_name(f"{entrada.stem}_revision_archivos")
         r.evidencias = evidencias(hallazgos, partes_y_datasheets(net, oficial if n else None), carpeta, avisar=avisar)
         r.markdown = texto = _md_con_evidencias(texto, r)
     if guardar:
-        r.reporte = entrada.with_name(f"{entrada.stem}_revision.md")
+        base.parent.mkdir(parents=True, exist_ok=True)
+        r.reporte = base.with_name(f"{entrada.stem}_revision.md")
         r.reporte.write_text(texto, encoding="utf-8")
-        entrada.with_name(f"{entrada.stem}_revision.html").write_text(reporte_html(r), encoding="utf-8")
+        base.with_name(f"{entrada.stem}_revision.html").write_text(reporte_html(r), encoding="utf-8")
     return r
 
 

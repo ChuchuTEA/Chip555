@@ -29,7 +29,7 @@ def carpeta_documentos() -> Path:
 
 
 def carpetas_kicad(base: Path | None = None) -> list[Path]:
-    """Documentos/KiCad/<versión> de las versiones con IPC API (9.0 en adelante)."""
+    """Documentos/KiCad/<versión> de KiCad 6 en adelante (el botón clásico anda de 6 a 10; el IPC, de 9)."""
     bases = [base] if base else [Path(os.environ["KICAD_DOCUMENTS_HOME"])] if os.environ.get("KICAD_DOCUMENTS_HOME") \
         else [carpeta_documentos() / "KiCad", Path.home() / "Documents" / "KiCad", Path.home() / "OneDrive" / "Documents" / "KiCad"]
     out = []
@@ -82,7 +82,7 @@ def main(argv) -> int:
                 print(f"✓ quitado de {d}")
         return 0
     if not versiones:
-        print("No encontré KiCad 9 o posterior en tus Documentos (Documentos\\KiCad\\9.0, 10.0...).")
+        print("No encontré KiCad en tus Documentos (Documentos\\KiCad\\9.0, 10.0...): abrilo una vez y volvé a probar.")
         print("Abrí KiCad una vez para que la cree, o indicá la carpeta con --donde.")
     fallidas = []
     for v in versiones:

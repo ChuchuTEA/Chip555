@@ -33,6 +33,9 @@ First public release.
   uninstall, works without Python.
 - The report opens by itself and ends with a one-line verdict. Reports in English and Spanish; the report frame and
   the installer in Portuguese, French, German, Russian, Chinese and Japanese too.
+- Portable version for a USB drive (`Chip555-portable-<version>.zip`): double-click "Revisar todo" to review every
+  KiCad project on a PC; nothing is installed or written outside the drive. Also `chip555 revisar-todo`.
+- An empty or damaged file is now an error instead of "no errors found".
 - A daily check for new versions (version number only; `CHIP555_SIN_INTERNET=1` turns it off).
 
 ### Community

@@ -10,6 +10,10 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # Firma con SignPath Foundation: se activa sola cuando existe el secreto SIGNPATH_API_TOKEN
+      # (y las variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT, SIGNPATH_POLICY). Sin eso, todo sale sin firmar.
+      FIRMAR: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - name: El tag coincide con VERSION
@@ -25,6 +29,24 @@ jobs:
         run: |
           pip install pyinstaller "mcp>=1.2"
           python -m PyInstaller instalador/chip555.spec --distpath dist --workpath build --noconfirm
+      - name: chip555.exe para firmar
+        if: env.FIRMAR == 'true'
+        id: exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: chip555-exe-sin-firmar
+          path: dist/chip555.exe
+      - name: Firmar chip555.exe (SignPath)
+        if: env.FIRMAR == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT || 'Chip555' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.exe.outputs.artifact-id }}
+          output-artifact-directory: dist
       - name: Prueba de humo del .exe
         shell: pwsh
         env:
@@ -41,8 +63,28 @@ jobs:
           choco install innosetup -y --no-progress
           $v = (Get-Content VERSION).Trim()
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DVersion=$v" "/DDonarURL=${{ vars.DONAR_URL }}" instalador\chip555.iss
-      - name: Paquete del Plugin and Content Manager
-        run: python dev/empaquetar_pcm.py
+      - name: Instalador para firmar
+        if: env.FIRMAR == 'true'
+        id: instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: chip555-instalador-sin-firmar
+          path: dist/Chip555-instalador-*.exe
+      - name: Firmar el instalador (SignPath)
+        if: env.FIRMAR == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT || 'Chip555' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
+          artifact-configuration-slug: instalador
+          github-artifact-id: ${{ steps.instalador.outputs.artifact-id }}
+          output-artifact-directory: dist
+      - name: Paquete del Plugin and Content Manager y versión para pendrive
+        run: |
+          python dev/empaquetar_pcm.py
+          python dev/armar_portable.py
       - uses: actions/upload-artifact@v4
         with:
           name: chip555-windows
@@ -50,6 +92,7 @@ jobs:
             dist/chip555.exe
             dist/Chip555-instalador-*.exe
             dist/chip555-pcm-*.zip
+            dist/Chip555-portable-*.zip
       - name: Borrador del Release (solo con tag)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
@@ -58,5 +101,5 @@ jobs:
         run: |
           python dev/notas_release.py ${{ github.ref_name }} > notas.md
           gh release create ${{ github.ref_name }} --draft --title "Chip555 ${{ github.ref_name }}" --notes-file notas.md `
-            (Get-ChildItem dist\Chip555-instalador-*.exe).FullName (Get-ChildItem dist\chip555-pcm-*.zip).FullName `
+            (Get-ChildItem dist\Chip555-instalador-*.exe).FullName (Get-ChildItem dist\chip555-pcm-*.zip).FullName (Get-ChildItem dist\Chip555-portable-*.zip).FullName `
             docs\Chip555_Validation_Report.pdf

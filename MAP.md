@@ -46,6 +46,16 @@ agente-hw/
 | `Agent/core/kicad.py` | Revisión de esquemáticos: netlist de KiCad × Chip Cards → hallazgos CONFIRMADO / PROBABLE / INFO. |
 | `Agent/core/reglas.py` | Reglas sin IA ni cards sobre la netlist: flotantes, alimentación cruzada, diodos, I2C, salidas, desacoplo. |
 | `Agent/core/kicad_pcb.py` | Netlist desde el `.kicad_pcb` (KiCad 6–10) sin kicad-cli. |
+| `Agent/core/kicad_sch.py` | Lector propio de `.kicad_sch` (KiCad 6–10): hojas jerárquicas, buses, varias hojas de primer nivel. |
+| `Agent/core/sugerencias.py` | Qué hacer con cada hallazgo (texto fijo por tipo de regla). |
+| `Agent/core/traduccion.py` | Idioma de los informes: armazón en 8 idiomas, hallazgos y sugerencias español → inglés por molde. |
+| `Agent/core/evidencia.py` | Busca en el datasheet la frase que respalda un hallazgo y recorta la página resaltada. |
+| `Agent/core/arreglar.py` | `chip555 arreglar`: corrige una librería `.kicad_sym` contra los símbolos oficiales. |
+| `Agent/core/netlist_json.py` | Diseño en JSON (componentes + redes) → Netlist. Lo usan el servidor MCP y la eval de HeyPCB. |
+| `Agent/core/servidor_mcp.py` | `chip555 mcp`: herramientas para agentes de IA (`review_kicad_project`, `review_design`, `check_symbol`). |
+| `Agent/core/revision_lote.py` | `chip555 revisar-todo`: busca los proyectos de la PC, revisa todos y arma un índice (modo pendrive). |
+| `Agent/core/explicacion.py` | `--explicar`: resumen en lenguaje simple con Ollama o una API compatible con OpenAI (opcional). |
+| `Agent/core/actualizaciones.py` | Aviso de versión nueva: una consulta por día al último release. |
 | `Agent/core/simbolos.py` | Librerías de símbolos de KiCad (.kicad_sym/.lib): búsqueda por número de parte, comparación pin por pin, pinout exacto para el cargador. |
 | `Agent/core/revision.py` | `revisar_archivo()`: el motor común de CLI, plugin y bot; reporte .md y .html. |
 | `Agent/core/pines.py` | `mismo_nombre()`: equivalencia de nombres de pin (la usan el eval y el lector de KiCad). |
@@ -66,7 +76,7 @@ agente-hw/
 | `skills/` | Reglas modulares en Markdown que se inyectan al prompt (Gemini y Ollama). |
 | `slack_bot.py` | Benny-HW: bot de Slack (Socket Mode) que usa `core/` + Ollama. Tokens en `.env`. |
 | `cargador_nocturno.py` | CLI del cargador: `--estado`, `--dry-run`, `--max N`, `--horas H`. El `.bat` lo lanza el Programador de tareas. |
-| `semillas.txt` | Qué buscar primero (`prioridad \| consulta`). Los MPN de `bom.csv` van antes que todo. |
+| `semillas.txt` | Qué buscar primero (`prioridad \| consulta`), personal y fuera de git; sin él se usa `semillas.ejemplo.txt`. Los MPN de `bom.csv` van antes que todo. |
 | `revisar_kicad.py` | `python revisar_kicad.py placa.kicad_sch` → `placa_revision.md`. Sale con código 1 si hay alertas confirmadas. |
 | `publicar_packs.py` | Arma `packs_out/` para el repo de datos `ChuchuTEA/chip555-packs`. |
 | `aprobar_card.py` | Pasa cards de `chip_cards_revisar/` (chips de más de 20 pines) a la base. |
@@ -111,7 +121,7 @@ Campos obligatorios: `schema_version`, `part_number`, `manufacturer`, `category`
 | Agregar un comando `/algo` | `ui/ui_chat.py` |
 | Cambiar el backend de IA | `core/llm.py` + `LLM_MODE` en `.env` (bot/eval); `ui/ai_worker.py` (app) |
 | Cambiar cómo se buscan las cards | `core/card_index.py` |
-| Agregar una regla de revisión de esquemáticos | `core/kicad.py` (`revisar`) + test en `tests/test_kicad.py` |
+| Agregar una regla de revisión de esquemáticos | `core/reglas.py` + su molde en `core/traduccion.py` + `core/sugerencias.py` + test (ver CONTRIBUTING.md) |
 | Agregar una referencia al eval | `evals/golden/<MPN>.json` verificada contra el datasheet, `revisado: true` |
 | Agregar una regla de comportamiento | nuevo `skills/<nombre>.md` |
 | Agregar un caso de prueba | `eval_runner.py` (`CASOS`) |
@@ -119,5 +129,4 @@ Campos obligatorios: `schema_version`, `part_number`, `manufacturer`, `category`
 | Tocar la mascota | `ui/mascot.py`, `ui/animations.py` |
 
 ## Pendientes
-- [ ] `REPO_BASE_URL` en `core/packs.py` sigue con `TU_USUARIO`.
-- [ ] Completar los packs (hoy solo existe `pack-basics/LM555.json`).
+- [ ] Hacer público `chip555-packs` (sin eso, `chip555 actualizar` solo le funciona al dueño).

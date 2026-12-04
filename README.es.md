@@ -15,10 +15,11 @@ No inventa: cada hallazgo dice de dónde sale (las conexiones, el símbolo ofici
 ```bat
 git clone https://github.com/ChuchuTEA/Chip555 && cd Chip555
 pip install -r requirements.txt
-chip555 plugin          :: agrega el botón "Revisar con Chip555" a KiCad 9/10
+chip555 plugin          :: agrega el botón "Revisar con Chip555" a KiCad 7 a 10
 chip555 revisar         :: o desde la terminal: te pide el archivo
 ```
 
+- **En un pendrive, sin instalar nada:** descomprimí `Chip555-portable-<versión>.zip` en el pendrive y en cualquier PC hacé doble clic en **Revisar todo**: busca los proyectos de KiCad, los revisa todos y abre un índice. Los informes quedan en el pendrive. (Windows no deja que un pendrive arranque programas solo, así que es un doble clic.) Con el programa instalado: `chip555 revisar-todo`.
 - **Desde KiCad (7 a 10):** botón *Revisar con Chip555* en el Editor de placas. Clic en un hallazgo → selecciona el componente. Se instala con `chip555 plugin`, o desde *Plugin and Content Manager → Instalar desde archivo* con el zip de los Releases (`chip555 --dev dev pcm` lo arma).
 - **Corregir tu librería:** `chip555 arreglar MiLibreria.kicad_sym` muestra qué pines tienen el tipo o el nombre mal contra el símbolo oficial; con `--aplicar` lo corrige (con respaldo).
 - **Desde el esquemático en cualquier versión (7+):** *Herramientas → Generar lista de materiales* con `kicad_plugin/chip555_bom.py` (el comando exacto lo muestra `chip555 plugin`).
@@ -83,7 +84,7 @@ flowchart LR
     CC --> C
 ```
 
-`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 201 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
+`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 203 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
 
 ## Licencias
 

@@ -26,6 +26,10 @@ raises 0.07 confirmed false alarms per board. Of 20 real mistakes that projects 
 2. Open the KiCad PCB editor (close and reopen it if it was open).
 3. Click the **Chip555** button (a chip with an orange dot, top right). Click a finding to select the part.
 
+**On a USB drive, without installing anything:** unzip `Chip555-portable-<version>.zip` on the drive and
+double-click **Revisar todo** on any PC: it finds the KiCad projects there, reviews them all and opens an index.
+Reports stay on the drive. (Windows does not let a USB drive start programs by itself, so it is one double-click.)
+
 Also on the KiCad **Plugin and Content Manager**: *Install from file* with `chip555-pcm-<version>.zip` from the
 same Release.
 
@@ -34,7 +38,7 @@ same Release.
 ```
 git clone https://github.com/ChuchuTEA/Chip555 && cd Chip555
 pip install -r requirements.txt
-python chip555.py plugin                       # adds the button to KiCad 9/10
+python chip555.py plugin                       # adds the button to KiCad 7 to 10
 python chip555.py revisar my_board.kicad_sch    # or from the command line
 ```
 
@@ -73,7 +77,7 @@ Reporting a false alarm, reviewing a Chip Card against its datasheet or reviewin
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). The code and comments are in
 Spanish; issues and pull requests are welcome in English or Spanish.
 
-`python -m pytest tests` runs 201 tests without network, GPU or KiCad, on Windows and Linux on every push. The
+`python -m pytest tests` runs 203 tests without network, GPU or KiCad, on Windows and Linux on every push. The
 architecture map is in [MAP.md](MAP.md).
 
 ## License

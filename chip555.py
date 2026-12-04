@@ -2,6 +2,8 @@
 
 Uso (usuario):
   chip555 revisar <archivo>      revisa un .kicad_sch / .kicad_pcb / .kicad_pro (sin archivo: te lo pide)
+  chip555 revisar-todo [carpetas] [--informes DIR]   todos los proyectos de la PC, con un índice
+  chip555 mcp [--config]         servidor para agentes de IA (Claude, Cursor...)
   chip555 arreglar <lib.kicad_sym>  corrige tu librería contra los símbolos oficiales (vista previa)
   chip555 plugin                 instala el botón "Revisar con Chip555" en KiCad
   chip555 actualizar             descarga/actualiza los packs de Chip Cards
@@ -18,9 +20,12 @@ from pathlib import Path
 
 
 def carpeta_datos() -> Path:
-    """Dónde vive la app instalada desde el .exe: %LOCALAPPDATA%\\Chip555 (o CHIP555_DATA)."""
+    """Dónde vive la app instalada desde el .exe: %LOCALAPPDATA%\\Chip555 (o CHIP555_DATA).
+    Modo pendrive: si junto al .exe hay un portable.txt, todo vive al lado del .exe y no se toca la PC."""
     if os.environ.get("CHIP555_DATA"):
         return Path(os.environ["CHIP555_DATA"])
+    if getattr(sys, "frozen", False) and (Path(sys.executable).parent / "portable.txt").exists():
+        return Path(sys.executable).parent / "datos"
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
     return Path(base) / "Chip555"
 
@@ -143,6 +148,8 @@ def main(argv) -> int:
         sys.path.insert(0, str(ROOT))
         servidor_mcp.main()
         return 0
+    if cmd == "revisar-todo":  # todos los proyectos de la PC (o de las carpetas dadas), con un índice
+        return revisar_todo(resto)
     if cmd == "revisar":
         return _script(ROOT / "revisar_kicad.py", resto)
     if cmd == "arreglar":
@@ -187,6 +194,28 @@ def main(argv) -> int:
         return _script(ROOT / "dev" / DEV[resto[0]][0], resto[1:])
     print(f"No conozco el comando '{cmd}'.\n" + ayuda(dev))
     return 2
+
+
+def revisar_todo(args) -> int:
+    from core.revision_lote import buscar_proyectos, carpetas_habituales, indice_html, revisar_todos
+    informes = None
+    if "--informes" in args:
+        i = args.index("--informes")
+        informes, args = Path(args[i + 1]), args[:i] + args[i + 2:]
+    raices = [Path(a) for a in args] or carpetas_habituales()
+    print("Buscando proyectos de KiCad en: " + ", ".join(str(r) for r in raices))
+    proyectos = buscar_proyectos(raices)
+    if not proyectos:
+        print("No encontré proyectos de KiCad (.kicad_pro o .kicad_pcb).")
+        return 1
+    filas = revisar_todos(proyectos, informes)
+    indice = indice_html(filas, (informes or Path.cwd()) / "chip555_indice.html")
+    con_errores = sum(1 for f in filas if f["confirmados"])
+    print(f"\n{len(filas)} proyectos revisados, {con_errores} con errores seguros. Índice: {indice}")
+    if os.environ.get("CHIP555_NO_ABRIR") != "1":
+        import webbrowser
+        webbrowser.open(indice.resolve().as_uri())
+    return 1 if con_errores else 0
 
 
 def _pedir_archivo(titulo: str, patron: str):

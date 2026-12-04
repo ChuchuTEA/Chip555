@@ -454,6 +454,8 @@ _T = {
                             "pt": "Esse componente não está no PCB", "fr": "Ce composant n'est pas sur le PCB",
                             "de": "Dieses Bauteil ist nicht auf der Platine", "ru": "Этого компонента нет на плате",
                             "zh": "PCB 中没有这个元件", "ja": "その部品は PCB 上にありません"},
+    "proyectos": {"es": "proyectos", "en": "projects", "pt": "projetos", "fr": "projets", "de": "Projekte",
+                  "ru": "проектов", "zh": "个项目", "ja": "件のプロジェクト"},
     "explicacion": {"es": "Explicación", "en": "Explanation", "pt": "Explicação", "fr": "Explication",
                     "de": "Erklärung", "ru": "Пояснение", "zh": "说明", "ja": "解説"},
     "explicacion_aviso": {

@@ -6,7 +6,7 @@
 ;   1. Licencia MIT, explicada en una línea.
 ;   2. "Instalar Chip555": qué hace, que funciona sin internet, dos casillas ya tildadas.
 ;   3. Barra de progreso (copia el .exe y agrega el botón a KiCad, sin abrir consolas).
-;   4. "Apoyá Chip555": botón Donar, opcional (se saltea si DonarURL está vacío).
+;   4. "Apoyar a Chip555": botón Donar, opcional (se saltea si DonarURL está vacío).
 ;   5. "Listo": dónde está el botón y una casilla "Revisar una placa ahora".
 ; En una esquina, la mascota: saluda (1-2), suelda mientras instala (3), toma un café (4) y prende su LED (5).
 ; Sin carpeta de destino, sin pantalla de resumen, sin permisos de administrador.
@@ -38,6 +38,8 @@ PrivilegesRequired=lowest
 OutputDir=..\dist
 OutputBaseFilename=Chip555-instalador-{#Version}
 SetupIconFile=chip555.ico
+; imagen lateral de la primera y la última pantalla: la mascota (dev/mascota_instalador.py la dibuja igual)
+WizardImageFile=lateral.bmp,lateral@2x.bmp
 UninstallDisplayIcon={app}\chip555.exe
 UninstallDisplayName=Chip555
 Compression=lzma2
@@ -68,7 +70,7 @@ de.WizardSelectTasks=Chip555 installieren
 ru.WizardSelectTasks=Установка Chip555
 zh.WizardSelectTasks=安装 Chip555
 ja.WizardSelectTasks=Chip555 のインストール
-es.SelectTasksDesc=Revisa tu placa de KiCad antes de mandarla a fabricar.
+es.SelectTasksDesc=Revisa la placa de KiCad antes de mandarla a fabricar.
 en.SelectTasksDesc=Checks your KiCad board before you send it to the fab.
 pt.SelectTasksDesc=Revisa sua placa do KiCad antes de mandá-la para fabricação.
 fr.SelectTasksDesc=Vérifie votre carte KiCad avant de l'envoyer en fabrication.
@@ -76,7 +78,7 @@ de.SelectTasksDesc=Prüft deine KiCad-Platine, bevor du sie fertigen lässt.
 ru.SelectTasksDesc=Проверяет плату KiCad перед отправкой на производство.
 zh.SelectTasksDesc=在送去打样之前检查你的 KiCad 电路板。
 ja.SelectTasksDesc=製造に出す前に KiCad の基板をチェックします。
-es.SelectTasksLabel2=Chip555 busca errores de conexión (diodos al revés, pines sin conectar, tensiones de más) y te dice cuáles son y por qué. Funciona sin internet: tus placas no salen de tu PC.%n%nYa está todo elegido. Tocá Instalar.
+es.SelectTasksLabel2=Chip555 busca errores de conexión (diodos al revés, pines sin conectar, tensiones de más) y explica cuáles son y por qué. Funciona sin internet: las placas no salen de esta PC.%n%nYa está todo elegido: solo falta Instalar.
 en.SelectTasksLabel2=Chip555 looks for wiring mistakes (reversed diodes, unconnected pins, over-voltage) and tells you which ones and why. It works offline: your boards never leave your PC.%n%nEverything is already selected. Click Install.
 pt.SelectTasksLabel2=O Chip555 procura erros de ligação (diodos invertidos, pinos desconectados, tensão acima do limite) e mostra quais são e por quê. Funciona sem internet: suas placas não saem do seu PC.%n%nJá está tudo selecionado. Clique em Instalar.
 fr.SelectTasksLabel2=Chip555 cherche les erreurs de câblage (diodes inversées, broches non connectées, surtensions) et vous dit lesquelles et pourquoi. Il fonctionne hors ligne : vos cartes ne quittent pas votre PC.%n%nTout est déjà sélectionné. Cliquez sur Installer.
@@ -84,7 +86,7 @@ de.SelectTasksLabel2=Chip555 sucht Verdrahtungsfehler (verpolte Dioden, offene P
 ru.SelectTasksLabel2=Chip555 ищет ошибки соединений (перевёрнутые диоды, неподключённые выводы, превышение напряжения) и объясняет, какие и почему. Работает без интернета: ваши платы не покидают компьютер.%n%nВсё уже выбрано. Нажмите «Установить».
 zh.SelectTasksLabel2=Chip555 会查找连接错误（二极管接反、引脚未连接、电压超限），并告诉你是哪些错误以及原因。它离线运行：你的电路板不会离开你的电脑。%n%n所有选项都已选好。点击“安装”。
 ja.SelectTasksLabel2=Chip555 は配線ミス（ダイオードの逆接続、未接続のピン、過電圧）を見つけ、どこが、なぜ問題なのかを示します。オフラインで動作し、基板データが PC の外に出ることはありません。%n%nすべて選択済みです。「インストール」をクリックしてください。
-es.LicenseLabel3=Chip555 es libre y gratis (licencia MIT): podés usarlo, copiarlo, modificarlo y compartirlo, también en trabajos comerciales.
+es.LicenseLabel3=Chip555 es libre y gratuito (licencia MIT): se puede usar, copiar, modificar y compartir, también en trabajos comerciales.
 en.LicenseLabel3=Chip555 is free and open source (MIT license): you can use, copy, modify and share it, including for commercial work.
 pt.LicenseLabel3=O Chip555 é livre e gratuito (licença MIT): você pode usar, copiar, modificar e compartilhar, inclusive em trabalhos comerciais.
 fr.LicenseLabel3=Chip555 est libre et gratuit (licence MIT) : vous pouvez l'utiliser, le copier, le modifier et le partager, y compris pour un usage commercial.
@@ -100,7 +102,7 @@ de.FinishedHeadingLabel=Fertig
 ru.FinishedHeadingLabel=Готово
 zh.FinishedHeadingLabel=完成
 ja.FinishedHeadingLabel=完了
-es.FinishedLabelNoIcons=Para revisar una placa, abrí el editor de placas de KiCad y tocá el botón de Chip555 (el chip con un punto naranja, arriba a la derecha).%n%nSi KiCad estaba abierto, cerralo y abrilo de nuevo para que aparezca.
+es.FinishedLabelNoIcons=Para revisar una placa: abrir el editor de placas de KiCad y hacer clic en el botón de Chip555 (el chip con un punto naranja, arriba a la derecha).%n%nSi KiCad estaba abierto, hay que cerrarlo y volver a abrirlo para que aparezca el botón.
 en.FinishedLabelNoIcons=To check a board, open the KiCad PCB editor and click the Chip555 button (the chip with an orange dot, top right).%n%nIf KiCad was open, close it and open it again so the button shows up.
 pt.FinishedLabelNoIcons=Para revisar uma placa, abra o editor de placas do KiCad e clique no botão do Chip555 (o chip com um ponto laranja, no canto superior direito).%n%nSe o KiCad estava aberto, feche e abra de novo para o botão aparecer.
 fr.FinishedLabelNoIcons=Pour vérifier une carte, ouvrez l'éditeur de PCB de KiCad et cliquez sur le bouton Chip555 (la puce avec un point orange, en haut à droite).%n%nSi KiCad était ouvert, fermez-le et rouvrez-le pour voir le bouton.
@@ -108,7 +110,7 @@ de.FinishedLabelNoIcons=Um eine Platine zu prüfen, öffne den Platineneditor vo
 ru.FinishedLabelNoIcons=Чтобы проверить плату, откройте редактор плат KiCad и нажмите кнопку Chip555 (микросхема с оранжевой точкой, вверху справа).%n%nЕсли KiCad был открыт, закройте и снова откройте его, чтобы кнопка появилась.
 zh.FinishedLabelNoIcons=要检查电路板，请打开 KiCad 的 PCB 编辑器，点击 Chip555 按钮（右上角带橙色圆点的芯片图标）。%n%n如果 KiCad 之前已打开，请关闭后重新打开，按钮才会出现。
 ja.FinishedLabelNoIcons=基板をチェックするには、KiCad の PCB エディターを開き、Chip555 ボタン（右上のオレンジの点がついたチップ）をクリックします。%n%nKiCad を開いていた場合は、一度閉じて開き直すとボタンが表示されます。
-es.FinishedLabel=Para revisar una placa, abrí el editor de placas de KiCad y tocá el botón de Chip555 (el chip con un punto naranja, arriba a la derecha). También podés usar "Chip555 - Revisar placa" en el escritorio.%n%nSi KiCad estaba abierto, cerralo y abrilo de nuevo para que aparezca.
+es.FinishedLabel=Para revisar una placa: abrir el editor de placas de KiCad y hacer clic en el botón de Chip555 (el chip con un punto naranja, arriba a la derecha). También está el acceso "Chip555 - Revisar placa" en el escritorio.%n%nSi KiCad estaba abierto, hay que cerrarlo y volver a abrirlo para que aparezca el botón.
 en.FinishedLabel=To check a board, open the KiCad PCB editor and click the Chip555 button (the chip with an orange dot, top right). You can also use "Chip555 - Check board" on your desktop.%n%nIf KiCad was open, close it and open it again so the button shows up.
 pt.FinishedLabel=Para revisar uma placa, abra o editor de placas do KiCad e clique no botão do Chip555 (o chip com um ponto laranja, no canto superior direito). Você também pode usar "Chip555 - Revisar placa" na área de trabalho.%n%nSe o KiCad estava aberto, feche e abra de novo para o botão aparecer.
 fr.FinishedLabel=Pour vérifier une carte, ouvrez l'éditeur de PCB de KiCad et cliquez sur le bouton Chip555 (la puce avec un point orange, en haut à droite). Vous pouvez aussi utiliser "Chip555 - Vérifier une carte" sur le bureau.%n%nSi KiCad était ouvert, fermez-le et rouvrez-le pour voir le bouton.
@@ -150,7 +152,7 @@ de.RevisarAhora=Jetzt eine Platine prüfen
 ru.RevisarAhora=Проверить плату сейчас
 zh.RevisarAhora=立即检查电路板
 ja.RevisarAhora=今すぐ基板をチェックする
-es.SinKiCad=%n%nNo encontramos KiCad en esta PC. Chip555 funciona igual (elegís el archivo de la placa), pero para tener el botón instalá KiCad desde kicad.org y después usá "Agregar el botón a KiCad" en el menú Inicio.
+es.SinKiCad=%n%nKiCad no está instalado en esta PC. Chip555 funciona igual (se elige el archivo de la placa), pero para tener el botón hay que instalar KiCad desde kicad.org y después usar "Agregar el botón a KiCad" en el menú Inicio.
 en.SinKiCad=%n%nKiCad was not found on this PC. Chip555 still works (you pick the board file), but to get the button install KiCad from kicad.org and then use "Add the button to KiCad" in the Start menu.
 pt.SinKiCad=%n%nO KiCad não foi encontrado neste PC. O Chip555 funciona mesmo assim (você escolhe o arquivo da placa), mas para ter o botão instale o KiCad em kicad.org e depois use "Adicionar o botão ao KiCad" no menu Iniciar.
 fr.SinKiCad=%n%nKiCad est introuvable sur ce PC. Chip555 fonctionne quand même (vous choisissez le fichier de la carte), mais pour avoir le bouton installez KiCad depuis kicad.org puis utilisez "Ajouter le bouton à KiCad" dans le menu Démarrer.
@@ -158,7 +160,7 @@ de.SinKiCad=%n%nKiCad wurde auf diesem PC nicht gefunden. Chip555 funktioniert t
 ru.SinKiCad=%n%nKiCad на этом компьютере не найден. Chip555 всё равно работает (вы выбираете файл платы), но для кнопки установите KiCad с kicad.org, а затем выберите «Добавить кнопку в KiCad» в меню «Пуск».
 zh.SinKiCad=%n%n此电脑上未找到 KiCad。Chip555 仍然可以使用（你选择电路板文件），但要获得按钮，请从 kicad.org 安装 KiCad，然后在开始菜单中使用“在 KiCad 中添加按钮”。
 ja.SinKiCad=%n%nこの PC に KiCad が見つかりません。Chip555 はそのまま使えます（基板ファイルを選択します）が、ボタンを使うには kicad.org から KiCad をインストールし、スタートメニューの「KiCad にボタンを追加」を実行してください。
-es.KiCadSinAbrir=%n%nKiCad está instalado pero nunca se abrió. Abrilo una vez y después usá "Agregar el botón a KiCad" en el menú Inicio.
+es.KiCadSinAbrir=%n%nKiCad está instalado pero nunca se abrió. Hay que abrirlo una vez y después usar "Agregar el botón a KiCad" en el menú Inicio.
 en.KiCadSinAbrir=%n%nKiCad is installed but has never been opened. Open it once, then use "Add the button to KiCad" in the Start menu.
 pt.KiCadSinAbrir=%n%nO KiCad está instalado mas nunca foi aberto. Abra-o uma vez e depois use "Adicionar o botão ao KiCad" no menu Iniciar.
 fr.KiCadSinAbrir=%n%nKiCad est installé mais n'a jamais été ouvert. Ouvrez-le une fois, puis utilisez "Ajouter le bouton à KiCad" dans le menu Démarrer.
@@ -198,7 +200,7 @@ de.Escritorio=Chip555 - Platine prüfen
 ru.Escritorio=Chip555 - Проверить плату
 zh.Escritorio=Chip555 - 检查电路板
 ja.Escritorio=Chip555 - 基板をチェック
-es.DonarTitulo=Apoyá Chip555
+es.DonarTitulo=Apoyar a Chip555
 en.DonarTitulo=Support Chip555
 pt.DonarTitulo=Apoie o Chip555
 fr.DonarTitulo=Soutenir Chip555
@@ -214,7 +216,7 @@ de.DonarDesc=Es ist kostenlos und bleibt es auch.
 ru.DonarDesc=Программа бесплатна и такой останется.
 zh.DonarDesc=它是免费的，并将一直免费。
 ja.DonarDesc=無料で、これからも無料です。
-es.DonarTexto=Chip555 lo hace una sola persona en su tiempo libre. Si te ahorró una placa mal fabricada, una donación ayuda a sumar reglas y a revisar más Chip Cards.%n%nEs opcional: tocá Siguiente para terminar.
+es.DonarTexto=Chip555 lo hace una sola persona en su tiempo libre. Si evitó una placa mal fabricada, una donación ayuda a sumar reglas y a revisar más Chip Cards.%n%nEs opcional: Siguiente para terminar.
 en.DonarTexto=Chip555 is made by one person in their spare time. If it saved you a bad board run, a donation helps add rules and review more Chip Cards.%n%nThis is optional: click Next to finish.
 pt.DonarTexto=O Chip555 é feito por uma pessoa no tempo livre. Se ele evitou uma placa mal fabricada, uma doação ajuda a adicionar regras e revisar mais Chip Cards.%n%nÉ opcional: clique em Avançar para terminar.
 fr.DonarTexto=Chip555 est fait par une seule personne sur son temps libre. S'il vous a évité une carte ratée, un don aide à ajouter des règles et à vérifier plus de Chip Cards.%n%nC'est facultatif : cliquez sur Suivant pour terminer.
