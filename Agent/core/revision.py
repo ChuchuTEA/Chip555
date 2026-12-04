@@ -130,7 +130,7 @@ def reporte_html(r: Resultado) -> str:
     from core.traduccion import T, idioma, traducir
     lang = idioma()
     tr = lambda x: traducir(x, lang)  # noqa: E731
-    pin = T("pin", lang)
+    pin, alt_pagina = T("pin", lang), T("pagina_datasheet", lang)
     filas, sugerencias = [], []
     for h in r.hallazgos:
         if h.nivel == "INFO" and ("sin Chip Card" in h.mensaje or h.mensaje.startswith("símbolo verificado")):
@@ -145,7 +145,7 @@ def reporte_html(r: Resultado) -> str:
             if h.nivel != "INFO":
                 sugerencias.append((h, su))
         if ev:
-            img = (f"<img src='{html.escape(ev.imagen.parent.name + '/' + ev.imagen.name)}' alt='{T("pagina_datasheet", lang)}'>"
+            img = (f"<img src='{html.escape(ev.imagen.parent.name + '/' + ev.imagen.name)}' alt='{alt_pagina}'>"
                    if ev.imagen else "")
             fuente = (f"<a href='{html.escape(ev.url)}'>{html.escape(ev.parte)}</a>" if ev.url else html.escape(ev.parte))
             bloque += (f"<details class=ds open><summary>{T('datasheet_pag', lang, p=fuente, n=ev.pagina)}: "
