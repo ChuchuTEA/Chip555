@@ -34,6 +34,31 @@ def ventana_propia() -> bool:
         return False
 
 
+def consola_visible(mostrar: bool):
+    """Doble clic o acceso directo: la consola negra no le sirve a nadie si todo sale bien (el informe se abre en el
+    navegador). Se esconde al arrancar y vuelve solo si hay un error que leer."""
+    try:
+        import ctypes
+        ventana = ctypes.windll.kernel32.GetConsoleWindow()
+        if ventana:
+            ctypes.windll.user32.ShowWindow(ventana, 5 if mostrar else 0)  # SW_SHOW / SW_HIDE
+    except Exception:
+        pass
+
+
+def avisar_en_ventana(texto: str):
+    """Con la consola escondida, el aviso de versión nueva va en una ventanita."""
+    try:
+        import tkinter
+        from tkinter import messagebox
+        raiz = tkinter.Tk()
+        raiz.withdraw()
+        messagebox.showinfo("Chip555", texto)
+        raiz.destroy()
+    except Exception:
+        print(texto)
+
+
 def pedir_archivo() -> Path | None:
     try:
         import tkinter
@@ -94,18 +119,19 @@ def main() -> int:
         if html.exists() and os.environ.get("CHIP555_NO_ABRIR") != "1":
             import webbrowser
             webbrowser.open(html.as_uri())
-        aviso_de_version()
+        aviso_de_version(en_ventana=ventana_propia())
     return 1 if r.alertas else 0
 
 
-def aviso_de_version():
+def aviso_de_version(en_ventana: bool = False):
     """Una línea al final si hay versión nueva (una consulta por día; sin internet, nada)."""
     from core.actualizaciones import URL_RELEASES, version_nueva
     from core.traduccion import T
     actual = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else ""
     nueva = version_nueva(actual)
     if nueva:
-        print("\n" + T("version_nueva", v=nueva, url=URL_RELEASES))
+        texto = T("version_nueva", v=nueva, url=URL_RELEASES)
+        avisar_en_ventana(texto) if en_ventana else print("\n" + texto)
 
 
 def veredicto(r) -> str:
@@ -121,15 +147,19 @@ def veredicto(r) -> str:
 
 if __name__ == "__main__":
     # --json = lo llama el botón de KiCad, sin ventana: nunca esperar un Enter
-    pausar = (ventana_propia() or "--pausa" in sys.argv) and "--json" not in sys.argv
+    propia = ventana_propia() and "--json" not in sys.argv
+    if propia and "--pausa" not in sys.argv:
+        consola_visible(False)  # se ve el selector de archivo y después el informe en el navegador, nada más
+    pausar = "--pausa" in sys.argv and "--json" not in sys.argv
     try:
         codigo = main()
     except (ValueError, FileNotFoundError, PermissionError) as e:  # errores esperables: el mensaje ya explica qué hacer
         print(f"\nERROR: {e}")
-        codigo = 3
+        codigo, pausar = 3, pausar or propia
     except Exception as e:  # que el error se pueda leer antes de que se cierre la ventana
         print(f"\nERROR: {type(e).__name__}: {e}")
-        codigo = 3
+        codigo, pausar = 3, pausar or propia
     if pausar:
+        consola_visible(True)
         input("\nPresiona Enter para cerrar...")
     sys.exit(codigo)

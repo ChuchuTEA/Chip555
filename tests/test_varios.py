@@ -186,3 +186,27 @@ def test_un_pack_no_puede_escribir_fuera_de_chip_cards(tmp_path, monkeypatch):
     assert ok and (tmp_path / "chip_cards" / "pack-x" / "bien.json").exists()
     assert not (tmp_path / "malo.json").exists() and not (tmp_path / "chip_cards" / "malo.json").exists()
     assert packs.instalar_pack("../x")[0] is False
+
+
+def test_desplegar_copia_de_nuevo_si_cambia_el_build_aunque_sea_la_misma_version(tmp_path):
+    import importlib.util
+    import sys
+    from pathlib import Path
+    viejo = sys.argv
+    sys.argv = ["chip555"]
+    try:
+        spec = importlib.util.spec_from_file_location("c555", Path(__file__).resolve().parents[1] / "chip555.py")
+        c = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(c)
+    finally:
+        sys.argv = viejo
+    o, d = tmp_path / "o", tmp_path / "d"
+    (o / "Agent").mkdir(parents=True)
+    (o / "VERSION").write_text("1.0.0-rc1")
+    (o / "Agent" / "a.py").write_text("1")
+    c.desplegar(o, d)
+    assert (d / "VERSION").read_text() == "1.0.0-rc1" and (d / ".build").exists()
+    (o / "Agent" / "a.py").write_text("2")
+    (d / ".build").write_text("1.0.0-rc1 otro build")
+    c.desplegar(o, d)
+    assert (d / "Agent" / "a.py").read_text() == "2"

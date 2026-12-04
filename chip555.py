@@ -42,12 +42,17 @@ def desplegar(origen: Path, destino: Path) -> Path:
     El código se reemplaza si cambió la versión; tus cards y tu .env nunca se pisan."""
     import shutil
     version = (origen / "VERSION").read_text(encoding="utf-8").strip()
-    marca = destino / "VERSION"
+    try:  # dos builds de la misma versión (1.0.0-rc1 rearmado) son distintos: cuenta el .exe, no solo el número
+        exe = Path(sys.executable).stat()
+        version += f" {exe.st_size} {int(exe.st_mtime)}"
+    except OSError:
+        pass
+    marca = destino / ".build"  # se escribe al terminar la copia: si falta, la copia quedó a medias
     if marca.exists() and marca.read_text(encoding="utf-8").strip() == version:
         return destino
     destino.mkdir(parents=True, exist_ok=True)
     marca.unlink(missing_ok=True)  # si se corta a la mitad (se cerró, se colgó la PC), la próxima vez copia de nuevo
-    for item in sorted(origen.iterdir(), key=lambda i: i.name == "VERSION"):  # VERSION al final: marca "copia completa"
+    for item in origen.iterdir():
         dst = destino / item.name
         if item.name == "chip_cards":  # solo agrega las que no tienes
             for f in item.rglob("*"):
@@ -59,6 +64,7 @@ def desplegar(origen: Path, destino: Path) -> Path:
             shutil.copytree(item, dst)
         else:
             shutil.copy2(item, dst)
+    marca.write_text(version, encoding="utf-8")  # la marca de "copia completa", con el build
     return destino
 
 

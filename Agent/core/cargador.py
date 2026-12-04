@@ -919,6 +919,9 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
                         (_rel(ruta), time.time(), fila["mpn_norm"]))
             hechas += 1
             log(f"   ✓ {fila['mpn']:22} {time.time() - t0:5.1f}s · {backend} · {modo} · {len(card['pinout'])} pines")
+            pausa = float(os.environ.get("CARGADOR_PAUSA", "0") or 0)
+            if pausa > 0:  # que la GPU se enfríe entre card y card (notebooks)
+                time.sleep(pausa)
         except Descartar as e:
             descartadas += 1
             con.execute("UPDATE cola SET estado='descartada', error=?, actualizado=? WHERE mpn_norm=?",

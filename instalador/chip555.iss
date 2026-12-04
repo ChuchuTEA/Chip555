@@ -6,19 +6,14 @@
 ;   1. Licencia MIT, explicada en una línea.
 ;   2. "Instalar Chip555": qué hace, que funciona sin internet, dos casillas ya tildadas.
 ;   3. Barra de progreso (copia el .exe y agrega el botón a KiCad, sin abrir consolas).
-;   4. "Apoyar a Chip555": botón Donar, opcional (se saltea si DonarURL está vacío).
-;   5. "Listo": dónde está el botón y una casilla "Revisar una placa ahora".
-; En una esquina, la mascota: saluda (1-2), suelda mientras instala (3), toma un café (4) y prende su LED (5).
+;   4. "Listo": dónde está el botón y una casilla "Revisar una placa ahora".
+; En una esquina, la mascota: saluda (1-2), suelda mientras instala (3) y prende su LED (4).
+; Sin pantalla de donar: eso va en la web de descarga, que lleva a GitHub.
 ; Sin carpeta de destino, sin pantalla de resumen, sin permisos de administrador.
 ; Los textos de los 8 idiomas se generaron juntos; conviene que un hablante nativo revise pt/fr/de/ru/zh/ja.
 
 #ifndef Version
   #define Version "0.0.0"
-#endif
-; página para donar (PayPal): el workflow la pasa desde la variable DONAR_URL del repo
-; (GitHub → Settings → Secrets and variables → Actions → Variables). Vacía = no se muestra la pantalla de donar.
-#ifndef DonarURL
-  #define DonarURL ""
 #endif
 
 [Setup]
@@ -200,38 +195,6 @@ de.Escritorio=Chip555 - Platine prüfen
 ru.Escritorio=Chip555 - Проверить плату
 zh.Escritorio=Chip555 - 检查电路板
 ja.Escritorio=Chip555 - 基板をチェック
-es.DonarTitulo=Apoyar a Chip555
-en.DonarTitulo=Support Chip555
-pt.DonarTitulo=Apoie o Chip555
-fr.DonarTitulo=Soutenir Chip555
-de.DonarTitulo=Chip555 unterstützen
-ru.DonarTitulo=Поддержать Chip555
-zh.DonarTitulo=支持 Chip555
-ja.DonarTitulo=Chip555 を支援する
-es.DonarDesc=Es gratis y lo va a seguir siendo.
-en.DonarDesc=It is free and will stay free.
-pt.DonarDesc=É gratuito e vai continuar sendo.
-fr.DonarDesc=Il est gratuit et le restera.
-de.DonarDesc=Es ist kostenlos und bleibt es auch.
-ru.DonarDesc=Программа бесплатна и такой останется.
-zh.DonarDesc=它是免费的，并将一直免费。
-ja.DonarDesc=無料で、これからも無料です。
-es.DonarTexto=Chip555 lo hace una sola persona en su tiempo libre. Si evitó una placa mal fabricada, una donación ayuda a sumar reglas y a revisar más Chip Cards.%n%nEs opcional: Siguiente para terminar.
-en.DonarTexto=Chip555 is made by one person in their spare time. If it saved you a bad board run, a donation helps add rules and review more Chip Cards.%n%nThis is optional: click Next to finish.
-pt.DonarTexto=O Chip555 é feito por uma pessoa no tempo livre. Se ele evitou uma placa mal fabricada, uma doação ajuda a adicionar regras e revisar mais Chip Cards.%n%nÉ opcional: clique em Avançar para terminar.
-fr.DonarTexto=Chip555 est fait par une seule personne sur son temps libre. S'il vous a évité une carte ratée, un don aide à ajouter des règles et à vérifier plus de Chip Cards.%n%nC'est facultatif : cliquez sur Suivant pour terminer.
-de.DonarTexto=Chip555 wird von einer einzelnen Person in ihrer Freizeit entwickelt. Wenn es dir eine fehlerhafte Platine erspart hat, hilft eine Spende, mehr Regeln und geprüfte Chip Cards hinzuzufügen.%n%nDas ist freiwillig: klicke auf Weiter, um abzuschließen.
-ru.DonarTexto=Chip555 делает один человек в свободное время. Если программа уберегла вас от неудачной платы, пожертвование поможет добавить новые правила и проверить больше Chip Cards.%n%nЭто необязательно: нажмите «Далее», чтобы завершить.
-zh.DonarTexto=Chip555 由一个人利用业余时间开发。如果它帮你避免了一次失败的打样，捐赠可以帮助增加更多规则、审核更多 Chip Cards。%n%n这是可选的：点击“下一步”完成安装。
-ja.DonarTexto=Chip555 は一人の開発者が空き時間に作っています。失敗した基板を防げたなら、寄付がルールの追加や Chip Cards のレビューの助けになります。%n%nこれは任意です。「次へ」をクリックして終了してください。
-es.DonarBoton=Donar
-en.DonarBoton=Donate
-pt.DonarBoton=Doar
-fr.DonarBoton=Faire un don
-de.DonarBoton=Spenden
-ru.DonarBoton=Пожертвовать
-zh.DonarBoton=捐赠
-ja.DonarBoton=寄付する
 es.BotonFallo=Windows no dejó agregar el botón a KiCad. Suele ser el "Acceso controlado a carpetas" de Seguridad de Windows.%n%nChip555 ya está instalado y funciona. Para tener el botón: en Seguridad de Windows → Protección contra ransomware → Permitir una aplicación, agregar chip555.exe, y después usar "Agregar el botón a KiCad" en el menú Inicio.
 en.BotonFallo=Windows did not let Chip555 add the button to KiCad. This is usually "Controlled folder access" in Windows Security.%n%nChip555 is installed and works. To get the button: in Windows Security → Ransomware protection → Allow an app, add chip555.exe, then use "Add the button to KiCad" in the Start menu.
 pt.BotonFallo=O Windows não deixou adicionar o botão ao KiCad. Normalmente é o "Acesso controlado a pastas" da Segurança do Windows.%n%nO Chip555 já está instalado e funciona. Para ter o botão: em Segurança do Windows → Proteção contra ransomware → Permitir um aplicativo, adicione chip555.exe e depois use "Adicionar o botão ao KiCad" no menu Iniciar.
@@ -277,7 +240,6 @@ Type: files; Name: "{app}\idioma.txt"
 
 [Code]
 var
-  PaginaDonar: TOutputMsgWizardPage;
   // mascota: un TBitmapImage por cuadro; se muestra uno solo por vez
   Cuadros: array of TBitmapImage;
   Escena: array of String;
@@ -326,10 +288,7 @@ begin
     wpInstalling: Result := 'trabajando';
     wpFinished: Result := 'listo';
   else
-    if (PaginaDonar <> nil) and (WizardForm.CurPageID = PaginaDonar.ID) then
-      Result := 'cafe'
-    else
-      Result := 'hola';
+    Result := 'hola';
   end;
 end;
 
@@ -365,7 +324,6 @@ begin
     WizardForm.WizardSmallBitmapImage.Visible := False;  // la mascota ocupa ese lugar
     CargarEscena('hola', 8, WizardForm.MainPanel);
     CargarEscena('trabajando', 8, WizardForm.MainPanel);
-    CargarEscena('cafe', 6, WizardForm.MainPanel);
     CargarEscena('listo', 8, WizardForm.FinishedPage);
     // que el título y la descripción de cada pantalla no pasen por debajo de la mascota
     WizardForm.PageNameLabel.Width := Cuadros[0].Left - WizardForm.PageNameLabel.Left - ScaleX(8);
@@ -383,30 +341,9 @@ begin
     KillTimer(0, IdTimer);
 end;
 
-procedure AbrirDonar(Sender: TObject);
-var
-  Codigo: Integer;
-begin
-  ShellExec('open', '{#DonarURL}', '', '', SW_SHOWNORMAL, ewNoWait, Codigo);
-end;
-
 procedure InitializeWizard;
-var
-  Boton: TNewButton;
 begin
   IniciarMascota;
-  if '{#DonarURL}' = '' then
-    Exit;
-  // después de instalar, antes de "Listo": como el "gracias" de WinRAR, pero sin obligar a nada
-  PaginaDonar := CreateOutputMsgPage(wpInstalling, CustomMessage('DonarTitulo'), CustomMessage('DonarDesc'),
-    CustomMessage('DonarTexto'));
-  Boton := TNewButton.Create(PaginaDonar);
-  Boton.Parent := PaginaDonar.Surface;
-  Boton.Caption := CustomMessage('DonarBoton');
-  Boton.Width := ScaleX(120);
-  Boton.Height := WizardForm.NextButton.Height;
-  Boton.Top := PaginaDonar.MsgLabel.Top + PaginaDonar.MsgLabel.Height + ScaleY(16);
-  Boton.OnClick := @AbrirDonar;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
