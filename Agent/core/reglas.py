@@ -5,6 +5,7 @@ pull-up, dos salidas peleándose, un pin de alimentación sin conectar. Si el ch
 hace además las reglas que necesitan datos del datasheet (máximos absolutos, pinout contra datasheet).
 """
 import re
+from collections import Counter
 
 from core.kicad import Hallazgo, Netlist, _es_chip, numero_de_parte, voltaje_de_red
 
@@ -343,7 +344,10 @@ def ohmios(valor: str) -> float | None:
     if m:
         return float(f"{m.group(1)}.{m.group(3)}") * _MULT[m.group(2)]
     m = re.match(r"^(\d+(?:\.\d+)?)\s*([RKMG]?)\b", v)
-    return float(m.group(1)) * _MULT[m.group(2)] if m else None
+    if m:
+        return float(m.group(1)) * _MULT[m.group(2)]
+    m = re.match(r"^R_([^_]+)_", v)  # librerías que ponen la huella en el valor: 'R_10k_0402', 'R_0R_22.4A_0603'
+    return ohmios(m.group(1)) if m else None
 
 
 def _resistencias_entre(net, red_a, red_b) -> list[float]:
@@ -595,11 +599,22 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
                         and _es_alim(base(pines_de(r).get(str(p), ("", ""))[0]), pines_de(r).get(str(p), ("", ""))[1])]
         if not consumidores:
             continue
+        # una sola pieza con sus capacitores en una red sin nombre: es la salida de su regulador interno (VDD_3V3, VCAP)
+        if (red.split("/")[-1].startswith("Net-(") and len({r for r, _ in consumidores}) == 1
+                and all(r in chips or r.startswith("C") for r, _, _ in nodos)):
+            continue
+        pines_en_red = Counter(r for r, _, _ in nodos)
+
         def fuente(r, p):
-            if r.startswith(("L", "F", "FB", "BT", "D", "Q", "TP", "PS", "K")) and not r.startswith(("DS", "LED")):
-                return True
-            if r.startswith("R") and (ohmios(comps.get(r, {}).get("value", "")) or 99) <= 10:
-                return True  # puente de 0 ohm o resistencia de filtro desde otro riel
+            if r.startswith(("L", "F", "FB", "BT", "D", "Q", "TP", "PS", "K", "NT", "JP", "SJ")) and not r.startswith(("DS", "LED")):
+                return True  # bobina, fusible, ferrita, batería, diodo, transistor, punto de prueba, net tie, puente
+            if r.startswith("R"):
+                valor = ohmios(comps.get(r, {}).get("value", ""))
+                if valor is not None and valor <= 10:
+                    return True  # puente de 0 ohm
+                otra = next((x for x, ns in net.redes.items() if x != red and any(rr == r for rr, _, _ in ns)), "")
+                if valor is not None and valor <= 1000 and _positiva(otra) and not _es_masa(otra):
+                    return True  # filtro RC desde otro riel (el VDD de un amplificador detrás de 100 Ω)
             nombre, tipo = pines_de(r).get(str(p), ("", ""))
             b = base(nombre)
             if r in chips and (tipo in ("power_out", "output") or
@@ -608,8 +623,10 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
                 return True
             if r.startswith(("J", "P", "CN", "USB", "X")):
                 pines_con = pines_de(r)
-                return len(pines_con) <= 4 or re.search(r"(?i)(usb|bat|jack|barrel|dc_?in|vin|supply|input)",
-                                                         comps.get(r, {}).get("value", "") + comps.get(r, {}).get("footprint", ""))
+                return (len(pines_con) <= 4 or pines_en_red[r] >= 2  # varios pines del conector en la red: entra corriente
+                        or re.search(r"(?i)bat", _red_base(red))
+                        or re.search(r"(?i)(usb|bat|jack|barrel|dc_?in|vin|supply|input)",
+                                     comps.get(r, {}).get("value", "") + comps.get(r, {}).get("footprint", "")))
             return False
         if not any(fuente(r, p) for r, p, _ in nodos):
             # INFO y no PROBABLE: en 110 placas que funcionan aparece ~0,1 por placa (rieles que entran por un conector

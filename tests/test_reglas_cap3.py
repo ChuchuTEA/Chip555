@@ -112,3 +112,39 @@ def test_capacitor_de_salida_del_ldo_por_valor():
     assert avisos("100n") and avisos("100n")[0].nivel == "PROBABLE"
     assert not avisos("1u") and not avisos("2.2uF")
     assert not avisos("raro")  # un valor que no se entiende: no opina
+
+
+def _sin_fuente(nodos_5v, comps_extra, pines_extra):
+    comps = {"U1": ("ATmega328P-AU", "TQFP-32"), "C1": ("100n", "C")} | comps_extra
+    pines = {"U1": {"4": ("VCC", "power_in"), "3": ("GND", "power_in")}, "C1": DOS} | pines_extra
+    redes = {"5V": [("U1", "4", "VCC"), ("C1", "1", "")] + nodos_5v, "GND": [("U1", "3", "GND"), ("C1", "2", "")]}
+    return redes, comps, pines
+
+
+def test_regla_11_puente_de_0_ohm_con_la_huella_en_el_valor_es_fuente():
+    redes, comps, pines = _sin_fuente([("R1", "2", "")], {"R1": ("R_0R_22.4A_0603", "R")}, {"R1": DOS})
+    redes["+5V_MAIN"] = [("R1", "1", "")]
+    assert not any("de dónde sale" in m for m in msgs(armar(comps, redes, pines)))
+
+
+def test_regla_11_filtro_rc_desde_un_riel_analogico_es_fuente():
+    redes, comps, pines = _sin_fuente([("R1", "2", "")], {"R1": ("100R", "R")}, {"R1": DOS})
+    redes["+5VA"] = [("R1", "1", "")]
+    assert not any("de dónde sale" in m for m in msgs(armar(comps, redes, pines)))
+
+
+def test_regla_11_varios_pines_de_un_conector_grande_son_una_entrada():
+    j = {str(i): ("", "passive") for i in range(1, 41)}
+    redes, comps, pines = _sin_fuente([("J1", "1", ""), ("J1", "2", "")], {"J1": ("SOM", "Conn_2x20")}, {"J1": j})
+    assert not any("de dónde sale" in m for m in msgs(armar(comps, redes, pines)))
+
+
+def test_regla_11_salida_del_regulador_interno_en_red_sin_nombre_no_avisa():
+    net = armar({"U1": ("USB3310C", "QFN"), "C1": ("4u7", "C")},
+                {"Net-(U1-VDD_3V3)": [("U1", "4", "VDD_3V3"), ("C1", "1", "")], "GND": [("C1", "2", "")]},
+                {"U1": {"4": ("VDD_3V3", "power_in")}, "C1": DOS})
+    assert not any("de dónde sale" in m for m in msgs(net))
+
+
+def test_ohmios_con_la_huella_en_el_valor():
+    assert (ohmios("R_10k_0402"), ohmios("R_0R_22.4A_0603"), ohmios("0R")) == (10000, 0, 0)

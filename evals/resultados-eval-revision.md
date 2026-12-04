@@ -115,3 +115,21 @@ LM1117 10 µF, AP2112/XC6206/MCP1700/ME6211/RT9013 1 µF). Solo PROBABLE: la tab
 En las placas del benchmark, 14 tienen alguno de esos LDO; marca 1: SdtElectronics Xassette-Asterisk, un XC6206
 con 0,1 µF en la salida de CSI-DVDD. No pudimos confirmar si es un error real o si funciona igual en esa placa.
 Si un capacitor tiene un valor que no se entiende, la regla no opina.
+
+## Regla 11 ("¿de dónde sale esta alimentación?") afinada (2026-12-04)
+
+En las 44 placas con esquemático que hay en esta máquina daba 8 avisos INFO en placas que funcionan. Ahora da 0,
+y la placa de Arduino hecha por IA lo sigue marcando (test). Las causas:
+
+- **Un puente de 0 Ω nunca contaba como fuente** (error de código: `0 or 99` da 99). Además Antmicro escribe la
+  huella en el valor (`R_0R_22.4A_0603`, `R_10k_0402`) y no se entendía el valor: 3 avisos. Ahora se entiende, y
+  eso también deja que la regla 10 mida los pull-up de esas placas.
+- **Salida del regulador interno de un chip** (`VDD_3V3` del USB3310C: solo el pin y su capacitor, en una red sin
+  nombre): no es una alimentación que falte. 1 aviso.
+- **Varios pines de un conector grande en la misma red** (el conector del SOM de la Kria): entra corriente por ahí. 1.
+- **Net tie** (`NT1` en la HackRF une dos nombres del mismo riel) y **batería por un conector** (VBAT). 2.
+- **Filtro RC desde un riel analógico** (`+5VA` → 100 Ω → VDD del amplificador): `+5VA` no se leía como 5 V. 1.
+
+Detección de errores sembrados sin cambios (588/597, 98,5 %; hay 3 casos más de diodo porque ahora `+5VA` cuenta
+como riel) y las alarmas CONFIRMADO en placas limpias, iguales. Falta repetirlo en las 110 con los símbolos oficiales
+de KiCad en la PC de Tomás.

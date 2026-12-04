@@ -104,9 +104,9 @@ def leer_netlist(xml: Path) -> Netlist:
 
 # ---------------- reglas ----------------
 def voltaje_de_red(nombre: str) -> float | None:
-    """'+3V3' → 3.3, '/+5V' → 5, 'VCC_3.3V' → 3.3, '12V_IN' → 12. 'GND'/'SDA' → None."""
+    """'+3V3' → 3.3, '/+5V' → 5, 'VCC_3.3V' → 3.3, '12V_IN' → 12, '+5VA' (analógica) → 5. 'GND'/'SDA' → None."""
     n = nombre.upper().split("/")[-1]
-    m = re.search(r"(?<![A-Z0-9])\+?(\d{1,2})V(\d{1,2})(?![0-9])", n) or re.search(r"(?<![A-Z0-9.])\+?(\d{1,2}(?:\.\d{1,2})?)V(?![A-Z0-9])", n)
+    m = re.search(r"(?<![A-Z0-9])\+?(\d{1,2})V(\d{1,2})(?![0-9])", n) or re.search(r"(?<![A-Z0-9.])\+?(\d{1,2}(?:\.\d{1,2})?)V[AD]?(?![A-Z0-9])", n)
     if not m:
         return None
     return float(f"{m.group(1)}.{m.group(2)}") if m.lastindex == 2 else float(m.group(1))
