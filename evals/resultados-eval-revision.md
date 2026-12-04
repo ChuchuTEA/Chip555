@@ -131,5 +131,10 @@ y la placa de Arduino hecha por IA lo sigue marcando (test). Las causas:
 - **Filtro RC desde un riel analógico** (`+5VA` → 100 Ω → VDD del amplificador): `+5VA` no se leía como 5 V. 1.
 
 Detección de errores sembrados sin cambios (588/597, 98,5 %; hay 3 casos más de diodo porque ahora `+5VA` cuenta
-como riel) y las alarmas CONFIRMADO en placas limpias, iguales. Falta repetirlo en las 110 con los símbolos oficiales
-de KiCad en la PC de Tomás.
+como riel) y las alarmas CONFIRMADO en placas limpias, iguales.
+
+**Repetido con las 113 placas y los 22.589 símbolos oficiales de KiCad 10:** 13 avisos → 0. Esa medición encontró
+una regresión que la chica no veía: contar "2 pines de un conector" como entrada borraba el aviso del Arduino hecho
+por IA (el shield trae 5 V en IOREF y en 5V). Ahora hacen falta 3 pines, más `PWR*` (el conector Eurorack del VCO).
+Detección 1488/1521 (97,8 %), alarmas CONFIRMADO en placas que funcionan: 9 → 8 (el DS3231 alimentado desde VBAT
+con VCC a masa, que es un modo válido de ese RTC, pasó a PROBABLE).

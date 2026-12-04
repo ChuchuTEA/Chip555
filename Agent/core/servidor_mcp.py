@@ -148,7 +148,10 @@ def _sin_stdout(f):
     @functools.wraps(f)
     def envuelta(*a, **kw):
         with contextlib.redirect_stdout(sys.stderr):
-            return f(*a, **kw)
+            try:
+                return f(*a, **kw)
+            except (ValueError, OSError) as e:  # archivo que no existe, dañado o de otro tipo: que el agente lo lea
+                return {"error": str(e)}
     return envuelta
 
 

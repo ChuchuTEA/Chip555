@@ -53,7 +53,11 @@ def main() -> int:
     args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--json"]
     entrada = Path(args[0]).resolve() if args else pedir_archivo()
     if not entrada:
-        print(__doc__)
+        if getattr(sys, "frozen", False) or os.environ.get("CHIP555_EXE"):  # instalado: no hay "python ..." que valga
+            print("Uso:  chip555 revisar mi_placa.kicad_pro   (o .kicad_sch, .kicad_pcb, netlist .xml)\n"
+                  "      chip555 revisar-todo                  (todos los proyectos de Documentos, Escritorio y Descargas)")
+        else:
+            print(__doc__)
         return 2
     print(f"Revisando {entrada.name}...")
     r = revisar_archivo(entrada)
@@ -120,9 +124,12 @@ if __name__ == "__main__":
     pausar = (ventana_propia() or "--pausa" in sys.argv) and "--json" not in sys.argv
     try:
         codigo = main()
+    except (ValueError, FileNotFoundError, PermissionError) as e:  # errores esperables: el mensaje ya explica qué hacer
+        print(f"\nERROR: {e}")
+        codigo = 3
     except Exception as e:  # que el error se pueda leer antes de que se cierre la ventana
         print(f"\nERROR: {type(e).__name__}: {e}")
         codigo = 3
     if pausar:
-        input("\nApretá Enter para cerrar...")
+        input("\nPresiona Enter para cerrar...")
     sys.exit(codigo)

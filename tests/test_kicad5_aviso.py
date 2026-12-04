@@ -41,3 +41,15 @@ def test_pcb_de_kicad_6_no_avisa(tmp_path, monkeypatch):
     monkeypatch.setenv("CHIP555_LANG", "es")
     r = _revisar(tmp_path, nombres=True)
     assert not r.kicad5 and "KiCad 5" not in r.markdown
+
+
+def test_carpeta_de_solo_lectura_deja_el_informe_en_la_carpeta_personal(tmp_path, monkeypatch):
+    import core.revision as rev
+    monkeypatch.setenv("HOME", str(tmp_path / "casa"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "casa"))
+    f = tmp_path / "placa.kicad_pcb"
+    f.write_text(PCB.format(pf1="", pf4="", pf8="", pc=""), encoding="utf-8")
+    real = rev._se_puede_escribir
+    monkeypatch.setattr(rev, "_se_puede_escribir", lambda c: c != tmp_path and real(c))
+    r = revisar_archivo(f, avisar=lambda *_: None, datasheets=False)
+    assert r.reporte.parent == tmp_path / "casa" / "Chip555 informes" and r.reporte.exists()

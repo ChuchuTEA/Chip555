@@ -13,7 +13,6 @@ Resultados en evals/resultados/<fecha>.json para ver si mejora con el tiempo.
 import argparse
 import json
 import os
-import re
 import sys
 import time
 from datetime import datetime

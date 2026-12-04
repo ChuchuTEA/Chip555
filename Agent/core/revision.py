@@ -51,7 +51,12 @@ def netlist_de(entrada: Path, avisar=print):
         except Exception as e:
             avisar(f"No pude leer el esquemático por mi cuenta ({type(e).__name__}: {e}); pruebo con kicad-cli.")
         if buscar_kicad_cli():
-            xml = exportar_netlist(entrada, Path(tempfile.gettempdir()) / f"{entrada.stem}_netlist.xml")
+            import subprocess
+            try:
+                xml = exportar_netlist(entrada, Path(tempfile.gettempdir()) / f"{entrada.stem}_netlist.xml")
+            except subprocess.CalledProcessError:
+                raise ValueError(f"Ni Chip555 ni kicad-cli pudieron leer {entrada.name}: ¿está vacío, dañado o es de "
+                                 "una versión de KiCad más nueva que la instalada?") from None
             return leer_netlist(xml), "esquemático"
         pcb = entrada.with_suffix(".kicad_pcb")
         if pcb.exists():
@@ -86,6 +91,8 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
     """carpeta_informe: dónde dejar el .md/.html (por defecto, junto al proyecto). El modo pendrive los deja en el
     pendrive, sin escribir nada en las carpetas de la otra PC."""
     entrada = Path(entrada)
+    if entrada.is_dir():
+        raise ValueError(f"{entrada} es una carpeta: para revisar todos sus proyectos usa  chip555 revisar-todo \"{entrada}\"")
     if entrada.suffix not in TIPOS:
         raise ValueError(f"No sé leer {entrada.suffix}. Usa uno de: {', '.join(TIPOS)}")
     if not entrada.exists():
@@ -110,6 +117,11 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
                        aviso=T("kicad5", c=kicad5[0], t=kicad5[1]) if kicad5 else "")
     r = Resultado(entrada, origen, hallazgos, usadas, n, texto, kicad5=kicad5)
     base = Path(carpeta_informe) / entrada.name if carpeta_informe else entrada
+    if guardar and not _se_puede_escribir(base.parent):
+        # los demos de KiCad en Archivos de programa, un pendrive bloqueado, una carpeta compartida de solo lectura
+        alternativa = Path.home() / "Chip555 informes"
+        avisar(f"No puedo escribir en {base.parent}: dejo el informe en {alternativa}")
+        base = alternativa / entrada.name
     if guardar and datasheets:
         from core.evidencia import evidencias
         carpeta = base.with_name(f"{entrada.stem}_revision_archivos")
@@ -121,6 +133,17 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
         r.reporte.write_text(texto, encoding="utf-8")
         base.with_name(f"{entrada.stem}_revision.html").write_text(reporte_html(r), encoding="utf-8")
     return r
+
+
+def _se_puede_escribir(carpeta: Path) -> bool:
+    try:
+        carpeta.mkdir(parents=True, exist_ok=True)
+        prueba = carpeta / ".chip555_prueba"
+        prueba.write_text("", encoding="utf-8")
+        prueba.unlink()
+        return True
+    except OSError:
+        return False
 
 
 _ORIGENES = ("esquemático", "PCB", "PCB, sin kicad-cli", "netlist exportada")

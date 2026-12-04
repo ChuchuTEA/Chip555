@@ -1,7 +1,7 @@
 import os
 import json
 from pathlib import Path
-from core.locales import detectar_idioma_sistema, SUPPORTED_LANGS, t
+from core.locales import detectar_idioma_sistema, SUPPORTED_LANGS
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # agente-hw/
 CONFIG_FILE = BASE_DIR / "config.json"

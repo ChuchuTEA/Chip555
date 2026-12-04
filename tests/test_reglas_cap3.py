@@ -135,7 +135,8 @@ def test_regla_11_filtro_rc_desde_un_riel_analogico_es_fuente():
 
 def test_regla_11_varios_pines_de_un_conector_grande_son_una_entrada():
     j = {str(i): ("", "passive") for i in range(1, 41)}
-    redes, comps, pines = _sin_fuente([("J1", "1", ""), ("J1", "2", "")], {"J1": ("SOM", "Conn_2x20")}, {"J1": j})
+    redes, comps, pines = _sin_fuente([("J1", "1", ""), ("J1", "2", ""), ("J1", "3", "")], {"J1": ("SOM", "Conn_2x20")},
+                                      {"J1": j})
     assert not any("de dónde sale" in m for m in msgs(armar(comps, redes, pines)))
 
 
@@ -148,3 +149,26 @@ def test_regla_11_salida_del_regulador_interno_en_red_sin_nombre_no_avisa():
 
 def test_ohmios_con_la_huella_en_el_valor():
     assert (ohmios("R_10k_0402"), ohmios("R_0R_22.4A_0603"), ohmios("0R")) == (10000, 0, 0)
+
+
+def test_rtc_alimentado_desde_vbat_con_vcc_a_masa_no_es_alerta_confirmada():
+    pines = {"U1": {"2": ("VCC", "power_in"), "5": ("GND", "power_in"), "6": ("VBAT", "power_in")}, "C1": DOS}
+    net = armar({"U1": ("DS3231MZ", "SOIC-8"), "C1": ("100n", "C")},
+                {"GND": [("U1", "2", "VCC"), ("U1", "5", "GND"), ("C1", "2", "")],
+                 "3V3": [("U1", "6", "VBAT"), ("C1", "1", "")]}, pines)
+    m = msgs(net)
+    assert not any(x.startswith("CONFIRMADO") for x in m)
+    assert any("se alimenta solo desde VBAT" in x for x in m)
+
+
+def test_vcc_a_masa_sin_otra_alimentacion_sigue_siendo_alerta():
+    pines = {"U1": {"2": ("VCC", "power_in"), "5": ("GND", "power_in")}, "C1": DOS}
+    net = armar({"U1": ("ATtiny85", "SOIC-8"), "C1": ("100n", "C")},
+                {"GND": [("U1", "2", "VCC"), ("U1", "5", "GND"), ("C1", "2", "")], "3V3": [("C1", "1", "")]}, pines)
+    assert any(x.startswith("CONFIRMADO") and "VCC está en GND" in x for x in msgs(net))
+
+
+def test_regla_11_arduino_hecho_por_ia_con_el_5v_en_dos_pines_del_shield_sigue_avisando():
+    j = {str(i): ("", "passive") for i in range(1, 9)}
+    redes, comps, pines = _sin_fuente([("J4", "2", ""), ("J4", "5", "")], {"J4": ("Power", "PinHeader_1x08")}, {"J4": j})
+    assert any("de dónde sale 5V" in m for m in msgs(armar(comps, redes, pines)))

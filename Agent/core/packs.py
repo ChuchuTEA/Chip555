@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import urllib.request
 import urllib.error
@@ -82,6 +83,8 @@ def remover_pack(nombre: str) -> tuple[bool, str]:
 def instalar_pack(nombre: str) -> tuple[bool, str]:
     """Descarga pack-<nombre> a chip_cards/. Sin Qt: la UI lo corre en ui/pack_thread.py."""
     nombre = nombre.lower().strip()
+    if not re.fullmatch(r"[a-z0-9-]+", nombre):
+        return False, f"Nombre de pack inválido: `{nombre}`"
     cat = catalogo()
     if nombre not in cat:
         disponibles = ", ".join(f"`{k}`" for k in cat)
@@ -104,6 +107,8 @@ def instalar_pack(nombre: str) -> tuple[bool, str]:
     # 2. Descargar cada Chip Card del pack
     descargados = []
     for fname in archivos:
+        if not re.fullmatch(r"[A-Za-z0-9._-]+\.json", str(fname)) or fname.startswith("."):
+            continue  # un index.json con "../" no puede escribir fuera de chip_cards/
         url_file = f"{REPO_BASE_URL}/pack-{nombre}/{fname}"
         try:
             with urllib.request.urlopen(url_file, timeout=8) as resp:
@@ -127,5 +132,5 @@ def instalar_pack(nombre: str) -> tuple[bool, str]:
         return (
             False,
             f"No se pudo descargar `pack-{nombre}` desde `{REPO_BASE_URL}`.\n"
-            f"Verifica tu conexión o publica el repo `chip555-packs` en GitHub."
+            f"Revisa la conexión a internet y vuelve a probar con `chip555 actualizar`."
         )

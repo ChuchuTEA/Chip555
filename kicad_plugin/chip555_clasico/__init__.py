@@ -73,7 +73,9 @@ def revisar_afuera(home: Path, proyecto: Path):
         comando = [py, str(script)]
     else:
         return None
-    salida = Path(tempfile.gettempdir()) / "chip555_resultado.json"
+    fd, nombre = tempfile.mkstemp(prefix="chip555_", suffix=".json")  # uno por revisión: dos KiCad abiertos no se pisan
+    os.close(fd)
+    salida = Path(nombre)
     salida.unlink(missing_ok=True)
     flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW: sin ventana negra
     entorno = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}  # que no herede el de KiCad
@@ -82,6 +84,7 @@ def revisar_afuera(home: Path, proyecto: Path):
     if not salida.exists():
         return None
     d = json.loads(salida.read_text(encoding="utf-8"))
+    salida.unlink(missing_ok=True)
     hallazgos = [SimpleNamespace(**h) for h in d["hallazgos"]]
     return SimpleNamespace(entrada=Path(d["entrada"]), origen=d["origen"], alertas=d["alertas"], textos=d.get("textos"),
                            reporte=Path(d["reporte"]) if d["reporte"] else None, hallazgos=hallazgos)
@@ -154,7 +157,17 @@ class RevisarConChip555(pcbnew.ActionPlugin):
     def Run(self):
         try:
             board = pcbnew.GetBoard()
+            if not board.GetFileName():
+                wx.MessageBox("Guarda la placa primero: Chip555 revisa los archivos del proyecto.", "Chip555")
+                return
             pcb = Path(board.GetFileName())
+            try:
+                sin_guardar = board.IsModified()  # no está en todas las versiones de KiCad
+            except Exception:
+                sin_guardar = False
+            if sin_guardar and wx.MessageBox("La placa tiene cambios sin guardar y Chip555 revisa lo guardado. "
+                                             "¿Revisar igual?", "Chip555", wx.YES_NO | wx.ICON_QUESTION) != wx.YES:
+                return
             home = home_chip555()
             pro = pcb.with_suffix(".kicad_pro")
             wx.BeginBusyCursor()

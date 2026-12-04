@@ -149,3 +149,40 @@ def test_publicar_packs_respeta_las_revisiones():
     local = dict(ia, confianza={"revisores": ["Tomas", "ANA"], "historial": [{"revisor": "Tomas", "fecha": "x"}]})
     junta = pp.combinar(local, revisada)
     assert junta["abs_max_ratings"]["vcc_max_v"] == 5.5 and junta["confianza"]["revisores"] == ["ana", "Tomas"]
+
+
+def test_un_candidato_ve_la_version_final_como_nueva():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Agent"))
+    from core.actualizaciones import _tupla
+    assert _tupla("1.0.0-rc1") < _tupla("v1.0.0") < _tupla("1.0.1")
+    assert _tupla("1.0.0-rc1") < _tupla("1.0.0-rc2") and not _tupla("1.0.0") < _tupla("1.0.0-rc9")
+
+
+def test_un_pack_no_puede_escribir_fuera_de_chip_cards(tmp_path, monkeypatch):
+    import json
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Agent"))
+    import core.packs as packs
+    monkeypatch.setattr(packs, "CARDS_DIR", tmp_path / "chip_cards")
+    monkeypatch.setattr(packs, "catalogo", lambda: {"x": {"files": ["../../malo.json", "bien.json"]}})
+
+    class R:
+        def __init__(self, url):
+            self.url = url
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self):
+            if self.url.endswith("pack.json"):
+                raise OSError("sin pack.json")
+            return json.dumps({"part_number": "X"}).encode()
+    monkeypatch.setattr(packs.urllib.request, "urlopen", lambda url, timeout=0: R(url))
+    monkeypatch.setattr(packs, "marcar_sucio", lambda: None)
+    ok, _ = packs.instalar_pack("x")
+    assert ok and (tmp_path / "chip_cards" / "pack-x" / "bien.json").exists()
+    assert not (tmp_path / "malo.json").exists() and not (tmp_path / "chip_cards" / "malo.json").exists()
+    assert packs.instalar_pack("../x")[0] is False

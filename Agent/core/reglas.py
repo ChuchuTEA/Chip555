@@ -11,6 +11,7 @@ from core.kicad import Hallazgo, Netlist, _es_chip, numero_de_parte, voltaje_de_
 
 _CONTROL_DURO = re.compile(r"^(N?RESET(B|_N|N|_B)?|N?RST(B|_N|N|_B)?|MCLR|NMCLR|BOOT0?|N?MR)$")
 _CONTROL_BLANDO = re.compile(r"^(EN|ENABLE|CE|N?SHDN|SHUTDOWN|N?CS|CSB|NSS|PWDN|N?OE)$")  # muchos traen pull interno
+_RESPALDO = re.compile(r"^(VBAT\w*|VBACK\w*|VBACKUP|VSTBY|VRTC|V_?BAT)$")  # alimentación de respaldo
 _ALIM = re.compile(r"^(\+?VCC\w*|VDD\w*|VIN|AVCC|AVDD|PVIN|VBAT|VIO|VS|V\+|VBUS)$")
 _NO_ES_ENTRADA = re.compile(r"(RF|OUT|_O$|ANT)")  # VCC_RF del GPS, VDD_OUT: alimentan a otro, no al chip
 _PROTECCION = re.compile(r"(?i)^(USBLC|TPD\d|PESD|ESD|SP0\d|TVS|SMAJ|SMBJ|PRTR|RCLAMP|IP4|SRV|CDSOT|TPD)")
@@ -181,8 +182,17 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                                                      "de esa alimentación", num))
             elif (_es_alim(b, tipo_pin or pines.tipo(ref, num)) and not _MASA.match(b) and not _TERMICO.match(b)
                   and not re.search(r"(-$|NEG|VEE|VSS|GND)", re.sub(r"[~{}]", "", nombre or "").upper()) and _es_masa(red)):
-                h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de alimentación {nombre} está en {red}: el chip "
-                                                     "no se alimenta", num))
+                otra = next((n for nu, (n, _) in pines_de(ref).items() if nu != num and _RESPALDO.match(base(n))
+                             and _positiva(por_pin.get((ref, nu), ""))), "")
+                if _RESPALDO.match(b):  # la batería de respaldo a masa: muchos RTC lo piden si no se usa
+                    h.append(Hallazgo("PROBABLE", ref, f"{nombre} (respaldo) está en {red}: sin batería de respaldo; "
+                                                       "si el chip no lo admite, no arranca", num))
+                elif otra:  # DS3231 alimentado solo desde VBAT, con VCC a masa: es un modo válido de algunos RTC
+                    h.append(Hallazgo("PROBABLE", ref, f"{nombre} está en {red} y el chip se alimenta solo desde "
+                                                       f"{otra}: revisa que el datasheet lo permita", num))
+                else:
+                    h.append(Hallazgo("CONFIRMADO", ref, f"[ALERTA] el pin de alimentación {nombre} está en {red}: el chip "
+                                                         "no se alimenta", num))
             if re.match(r"^DNC$", b) and len(net.redes.get(red, [])) > 1:
                 h.append(Hallazgo("PROBABLE", ref, f"{nombre} es 'no conectar' según el símbolo y está en {red}", num))
 
@@ -621,9 +631,11 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
                                (tipo in ("passive", "unspecified", "") and not _es_alim(b, "")) or
                                re.match(r"^(V?OUT\w*|VO\d?|VREG\w*|SW\d?|LX\d?|VCCOUT|V3|3V3OUT|VDDOUT|LDO\w*|REGOUT|VBUS\w*|VDD?CR\w*|VCAP\w*|DEC\d?|VCORE\w*)$", b)):
                 return True
+            if r.startswith("PWR"):  # el conector de alimentación (Eurorack: PWR1)
+                return True
             if r.startswith(("J", "P", "CN", "USB", "X")):
                 pines_con = pines_de(r)
-                return (len(pines_con) <= 4 or pines_en_red[r] >= 2  # varios pines del conector en la red: entra corriente
+                return (len(pines_con) <= 4 or pines_en_red[r] >= 3  # 3+ pines del conector en la red: entra corriente (2 = el IOREF y 5V de un shield)
                         or re.search(r"(?i)bat", _red_base(red))
                         or re.search(r"(?i)(usb|bat|jack|barrel|dc_?in|vin|supply|input)",
                                      comps.get(r, {}).get("value", "") + comps.get(r, {}).get("footprint", "")))

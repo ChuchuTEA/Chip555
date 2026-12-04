@@ -11,8 +11,7 @@ from PyQt6.QtWidgets import (
 from google.genai import types
 
 from core.config import (
-    MODELO, SYSTEM_PROMPT, DATASHEETS_DIR, BOM_FILE,
-    guardar_api_key, cargar_idioma, guardar_idioma
+    MODELO, SYSTEM_PROMPT, DATASHEETS_DIR, guardar_api_key, cargar_idioma, guardar_idioma
 )
 from core.locales import SUPPORTED_LANGS, t
 from core.chip_cards import CARD_EXTRACT_PROMPT, guardar_chip_card_desde_respuesta
@@ -367,7 +366,7 @@ class ConsoleApp(QWidget):
                     self.iniciar_carga()
                 return True
 
-            self.agregar_bloque("↳ System", "Usá `/model ollama [modelo]` o `/model gemini`.")
+            self.agregar_bloque("↳ System", "Usa `/model ollama [modelo]` o `/model gemini`.")
             return True
         if c == "/pin":
             self.always_on_top = not self.always_on_top

@@ -80,8 +80,9 @@ class Datasheets:
 
     def __init__(self, permitir_red: bool = True, cache: Path | None = None):
         self.cache = cache or CACHE  # se lee al usar, no al importar
-        self.red = permitir_red and not os.environ.get("CHIP555_SIN_RED")
-        self.descargas, self._pdfs = 0, {}
+        sin_internet = os.environ.get("CHIP555_SIN_INTERNET", "").lower() in ("1", "true", "si", "sí")
+        self.red = permitir_red and not os.environ.get("CHIP555_SIN_RED") and not sin_internet
+        self.descargas, self._intentos, self._pdfs = 0, 0, {}
 
     def pdf(self, parte: str, urls: list[str]) -> tuple[Path | None, str]:
         if parte in self._pdfs:
@@ -90,11 +91,16 @@ class Datasheets:
         local = self.cache / f"{nombre}.pdf"
         res = (local, "") if local.exists() else (None, "")
         if not res[0] and self.red:
-            for url in [u for u in urls if u and u.startswith("http")]:
-                if self.descargas >= MAX_DESCARGAS:
+            # primero https (también los http viejos de las librerías de KiCad, que casi siempre lo aceptan)
+            candidatos = [u for u in urls if u and u.startswith("https://")]
+            candidatos += [("https://" + u[7:]) for u in urls if u and u.startswith("http://")]
+            candidatos += [u for u in urls if u and u.startswith("http://")]
+            for url in dict.fromkeys(candidatos):
+                if self._intentos >= MAX_DESCARGAS:
                     break
-                self.descargas += 1
+                self._intentos += 1
                 if _descargar(url, local):
+                    self.descargas += 1  # el aviso cuenta las que bajaron de verdad, no los intentos
                     res = (local, url)
                     break
         if res[0] and not res[1]:

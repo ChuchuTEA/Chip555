@@ -55,7 +55,7 @@ STRINGS = {
         "alert_detected": "● Alerta detectada",
         "analyzing": "↳ Analizando datasheets...",
         "adding_files": "↳ Agregando archivos...",
-        "placeholder": "Escribí tu consulta técnica o /help para ver comandos...",
+        "placeholder": "Escribe tu consulta técnica o /help para ver comandos...",
         "status_bar": "/help comandos │ /capture │ /pin{pin} │ /lang │ {n} docs │ Arrastra PDF/CSV aquí",
         "img_attached": "  ↳ [📷 Captura de pantalla adjunta]",
         "sys_loaded": "Datasheets cargados: `{files}`",
@@ -63,10 +63,10 @@ STRINGS = {
         "sys_added": "Archivo agregado",
         "sys_pin_on": "Ventana fijada encima de todo.",
         "sys_pin_off": "Ventana en modo normal.",
-        "sys_unknown_cmd": "Comando desconocido: `{cmd}`. Escribí `/help`.",
+        "sys_unknown_cmd": "Comando desconocido: `{cmd}`. Escribe `/help`.",
         "sys_lang_changed": "Idioma cambiado a **{name}** (`{code}`).",
         "sys_lang_usage": "Idiomas disponibles: {list}\nUso: `/lang es` o `/lang en`",
-        "default_img_prompt": "Analizá esta captura de pantalla. ¿Qué ves y hay algún error técnico o de diseño?",
+        "default_img_prompt": "Analiza esta captura de pantalla. ¿Qué ves y hay algún error técnico o de diseño?",
         "help_title": "● Comandos disponibles",
         "help_table": (
             "| Comando | Acción |\n"
@@ -80,7 +80,7 @@ STRINGS = {
             "| `/exit` | Cerrar CHIP-555 |"
         ),
         "key_title": "Configurar API Key — CHIP-555",
-        "key_label": "Pegá tu API Key gratuita de Google AI Studio (aistudio.google.com):",
+        "key_label": "Pega tu API Key gratuita de Google AI Studio (aistudio.google.com):",
         "btn_cancel": "Cancelar",
         "btn_save": "Guardar",
     },

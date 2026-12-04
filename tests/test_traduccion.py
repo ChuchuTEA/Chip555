@@ -15,7 +15,7 @@ def test_cada_regla_tiene_su_traduccion():
     # si agregas una regla nueva, suma su molde en core/traduccion.py y sube este número
     n = sum(len(re.findall(r'Hallazgo\("', (RAIZ / "Agent" / "core" / f).read_text(encoding="utf-8")))
             for f in ("reglas.py", "kicad.py"))
-    assert n == 46, f"hay {n} mensajes de reglas: ¿agregaste la traducción del nuevo?"
+    assert n == 48, f"hay {n} mensajes de reglas: ¿agregaste la traducción del nuevo?"
 
 
 def test_todas_las_sugerencias_tienen_ingles():

@@ -140,6 +140,7 @@ def carpetas_oficiales() -> list[Path]:
                  if os.environ.get(v)] + [Path("/usr/share/kicad"), Path("/Applications/KiCad")]:
         try:
             out += sorted(base.glob("*/share/kicad/symbols"), reverse=True) + [base / "symbols"]
+            out += sorted(base.glob("*.app/Contents/SharedSupport/symbols"))  # macOS: dentro de KiCad.app
         except OSError:
             pass
 

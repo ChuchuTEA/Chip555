@@ -16,8 +16,13 @@ UN_DIA = 24 * 3600
 
 
 def _tupla(v: str):
-    nums = re.findall(r"\d+", v or "")
-    return tuple(int(n) for n in nums[:3]) if nums else None
+    """'1.0.0' → (1, 0, 0, 1, 0) · '1.0.0-rc1' → (1, 0, 0, 0, 1): un candidato es anterior a su versión final."""
+    v = (v or "").lstrip("vV")
+    m = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-[A-Za-z]*\.?(\d+)?)?", v)
+    if not m:
+        return None
+    pre = "-" in v.split("+")[0]
+    return (int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0), 0 if pre else 1, int(m.group(4) or 0))
 
 
 def _cache() -> Path:

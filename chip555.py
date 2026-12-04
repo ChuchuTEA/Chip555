@@ -46,7 +46,8 @@ def desplegar(origen: Path, destino: Path) -> Path:
     if marca.exists() and marca.read_text(encoding="utf-8").strip() == version:
         return destino
     destino.mkdir(parents=True, exist_ok=True)
-    for item in origen.iterdir():
+    marca.unlink(missing_ok=True)  # si se corta a la mitad (se cerró, se colgó la PC), la próxima vez copia de nuevo
+    for item in sorted(origen.iterdir(), key=lambda i: i.name == "VERSION"):  # VERSION al final: marca "copia completa"
         dst = destino / item.name
         if item.name == "chip_cards":  # solo agrega las que no tienes
             for f in item.rglob("*"):
@@ -73,6 +74,7 @@ if getattr(sys, "frozen", False):
     if idioma_del_instalador(Path(sys.executable).parent):
         os.environ.setdefault("CHIP555_LANG", idioma_del_instalador(Path(sys.executable).parent))
     ROOT = desplegar(Path(sys._MEIPASS) / "app", carpeta_datos())
+    os.environ.setdefault("CHIP555_DATA", str(ROOT))  # todo lo que se guarde (aviso de versión, cache) va ahí, también en el pendrive
 else:
     ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "Agent"))
@@ -212,6 +214,9 @@ def revisar_todo(args) -> int:
     informes = None
     if "--informes" in args:
         i = args.index("--informes")
+        if i + 1 >= len(args):
+            print("Falta la carpeta después de --informes.")
+            return 2
         informes, args = Path(args[i + 1]), args[:i] + args[i + 2:]
     raices = [Path(a) for a in args] or carpetas_habituales()
     print("Buscando proyectos de KiCad en: " + ", ".join(str(r) for r in raices))
@@ -220,7 +225,11 @@ def revisar_todo(args) -> int:
         print("No encontré proyectos de KiCad (.kicad_pro o .kicad_pcb).")
         return 1
     filas = revisar_todos(proyectos, informes)
-    indice = indice_html(filas, (informes or Path.cwd()) / "chip555_indice.html")
+    from core.revision import _se_puede_escribir
+    carpeta = informes or Path.cwd()
+    if not _se_puede_escribir(carpeta):  # desde el menú Inicio la carpeta actual puede ser la del programa
+        carpeta = Path.home() / "Chip555 informes"
+    indice = indice_html(filas, carpeta / "chip555_indice.html")
     con_errores = sum(1 for f in filas if f["confirmados"])
     print(f"\n{len(filas)} proyectos revisados, {con_errores} con errores seguros. Índice: {indice}")
     if os.environ.get("CHIP555_NO_ABRIR") != "1":
@@ -260,5 +269,5 @@ if __name__ == "__main__":
     pausa = "--pausa" in sys.argv
     codigo = main([a for a in sys.argv[1:] if a != "--pausa"] if pausa else sys.argv[1:])
     if pausa:
-        input("\nApretá Enter para cerrar...")
+        input("\nPresiona Enter para cerrar...")
     sys.exit(codigo)
