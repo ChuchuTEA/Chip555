@@ -18,7 +18,7 @@ jobs:
             nombre: linux-x64
           - os: macos-latest
             nombre: macos-arm64
-          - os: macos-13
+          - os: macos-15-intel
             nombre: macos-x64
     runs-on: ${{ matrix.os }}
     steps:
@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Dependencias
-        run: pip install pyinstaller "mcp>=1.2" pytest
+        run: pip install pyinstaller "mcp>=1.2" pytest pypdf pdfplumber pypdfium2 pillow
       - name: Tests
         run: python -m pytest -q tests
       - name: Ejecutable

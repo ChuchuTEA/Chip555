@@ -17,6 +17,12 @@ import runpy
 import sys
 from pathlib import Path
 
+for _flujo in (sys.stdout, sys.stderr):  # en Windows, con stdout a un pipe (botón de KiCad, CI) un "Ω" rompía todo
+    try:
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 
 def carpeta_datos() -> Path:

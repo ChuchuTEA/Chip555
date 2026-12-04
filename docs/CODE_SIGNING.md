@@ -25,6 +25,8 @@ claimed as Chip555's code.
 
 ## Privacy
 
-Chip555 reviews designs locally and sends nothing about them anywhere. The only network request it makes on its
-own is a daily check of the latest version number on GitHub (turn it off with `CHIP555_SIN_INTERNET=1`). The optional
-`--explicar` feature sends the text of the findings to the AI service the user configures, and only when asked.
+Chip555 reviews designs locally and sends nothing about them anywhere. On its own it makes two kinds of network
+request: a daily check of the latest version number on GitHub, and downloading the manufacturer's datasheet PDF of
+a part that has a Chip Card, to show the page that backs a finding (it is cached afterwards). Both are plain
+downloads that send no design data, and `CHIP555_SIN_INTERNET=1` turns both off. The optional `--explicar` feature
+sends the text of the findings to the AI service the user configures, and only when asked.

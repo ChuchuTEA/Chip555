@@ -58,6 +58,10 @@ def _pin_del_hallazgo(h) -> list[str]:
 
 
 def _descargar(url: str, destino: Path) -> Path | None:
+    """Baja el PDF del fabricante (solo el datasheet de una parte con Chip Card; nada de la placa sale de la PC).
+    Con CHIP555_SIN_INTERNET=1 no baja nada: se usan solo los datasheets que ya están en la cache."""
+    if os.environ.get("CHIP555_SIN_INTERNET", "").lower() in ("1", "true", "si", "sí"):
+        return None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf,*/*"})
         with urllib.request.urlopen(req, timeout=30) as r:

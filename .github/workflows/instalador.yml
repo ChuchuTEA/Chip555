@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
       - name: PyInstaller
         run: |
-          pip install pyinstaller "mcp>=1.2"
+          pip install pyinstaller "mcp>=1.2" pypdfium2 pillow
           python -m PyInstaller instalador/chip555.spec --distpath dist --workpath build --noconfirm
       - name: chip555.exe para firmar
         if: env.FIRMAR == 'true'

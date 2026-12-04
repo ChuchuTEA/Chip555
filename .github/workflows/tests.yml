@@ -17,8 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Dependencias (sin PyQt6 ni Slack: los tests no las necesitan)
-        run: pip install pypdf pdfplumber pypdfium2 pillow pytest
+      - name: "Dependencias (sin PyQt6 ni Slack: los tests no las necesitan)"
+        run: pip install pypdf pdfplumber pypdfium2 pillow pytest "mcp>=1.2"
       - name: Arquitectura y Chip Cards
         run: python check_arch.py
       - name: Tests

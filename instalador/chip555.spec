@@ -43,10 +43,27 @@ def mcp_completo():
         return []
 
 
-a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos(),
+def pdf_para_evidencia():
+    """La evidencia del datasheet (la página con el texto resaltado) usa pypdfium2 y Pillow: van con sus binarios."""
+    datos_pdf, binarios, ocultos = [], [], ["PIL.Image", "PIL.ImageDraw"]
+    try:
+        from PyInstaller.utils.hooks import collect_all
+        for paquete in ("pypdfium2", "pypdfium2_raw"):
+            try:
+                d, b, h = collect_all(paquete)
+                datos_pdf, binarios, ocultos = datos_pdf + d, binarios + b, ocultos + h
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return datos_pdf, binarios, ocultos
+
+
+PDF_DATOS, PDF_BINARIOS, PDF_OCULTOS = pdf_para_evidencia()
+a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos() + PDF_DATOS, binaries=PDF_BINARIOS,
              hiddenimports=stdlib_usada(CODIGO) + ["sqlite3", "tkinter", "tkinter.filedialog", "tkinter.ttk"]
-             + mcp_completo(),
-             excludes=["core", "PyQt6", "google", "slack_bolt", "pypdf", "pdfplumber", "pypdfium2"],
+             + mcp_completo() + PDF_OCULTOS,
+             excludes=["core", "PyQt6", "google", "slack_bolt", "pypdf", "pdfplumber"],
              noarchive=False)
 pyz = PYZ(a.pure)
 import sys  # noqa: E402

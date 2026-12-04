@@ -11,6 +11,12 @@ import os
 import sys
 from pathlib import Path
 
+for _flujo in (sys.stdout, sys.stderr):  # en Windows, con stdout a un pipe (botón de KiCad, CI) un "Ω" rompía todo
+    try:
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "Agent"))
 
