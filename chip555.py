@@ -50,7 +50,17 @@ def desplegar(origen: Path, destino: Path) -> Path:
     return destino
 
 
+def idioma_del_instalador(carpeta_exe: Path) -> str:
+    """El idioma que eligió la persona en el instalador (idioma.txt junto al .exe), o vacío."""
+    try:
+        return (carpeta_exe / "idioma.txt").read_text(encoding="utf-8").strip()[:5]
+    except OSError:
+        return ""
+
+
 if getattr(sys, "frozen", False):
+    if idioma_del_instalador(Path(sys.executable).parent):
+        os.environ.setdefault("CHIP555_LANG", idioma_del_instalador(Path(sys.executable).parent))
     ROOT = desplegar(Path(sys._MEIPASS) / "app", carpeta_datos())
 else:
     ROOT = Path(__file__).resolve().parent

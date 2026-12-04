@@ -122,3 +122,14 @@ def test_veredicto_de_una_linea():
     assert rk.veredicto(N(alertas=0, hallazgos=[])).startswith("✓")
     assert rk.veredicto(N(alertas=0, hallazgos=[h("PROBABLE"), h("INFO")])).startswith("⚠ Sin errores seguros; 1")
     assert "2 error" in rk.veredicto(N(alertas=2, hallazgos=[h("CONFIRMADO")] * 2))
+
+
+def test_idioma_del_instalador(tmp_path):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("c5", Path(__file__).resolve().parents[1] / "chip555.py")
+    c5 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(c5)
+    assert c5.idioma_del_instalador(tmp_path) == ""
+    (tmp_path / "idioma.txt").write_text("ja\n", encoding="utf-8")
+    assert c5.idioma_del_instalador(tmp_path) == "ja"
