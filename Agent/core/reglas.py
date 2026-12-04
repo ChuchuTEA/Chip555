@@ -135,7 +135,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                     h.append(Hallazgo("PROBABLE", ref, f"{nombre} sin conectar: si el chip no trae pull-up/pull-down "
                                                        "interno, causa reinicios o que no arranque", num))
                 elif _CONTROL_BLANDO.match(b):
-                    h.append(Hallazgo("PROBABLE", ref, f"{nombre} sin conectar: revisá si el chip trae pull interno; "
+                    h.append(Hallazgo("PROBABLE", ref, f"{nombre} sin conectar: revisa si el chip trae pull interno; "
                                                        "si no, queda indefinido", num))
                 elif _TERMICO.match(b):
                     h.append(Hallazgo("PROBABLE", ref, f"pad térmico {nombre} sin conectar (suele ir a masa)", num))
@@ -211,7 +211,7 @@ def revisar_reglas(net: Netlist, oficial=None, cubiertos: set | None = None) -> 
                           and not _OPEN_DRAIN.search(base(pines_de(r).get(str(p), (f, ""))[0] or f))})  # flags open-drain y eFuses en paralelo: válido
         if len(salidas) >= 2:
             h.append(Hallazgo("PROBABLE", salidas[0], f"la red {red} tiene dos salidas ({', '.join(salidas)}): "
-                                                      "se pelean (usá diodos, un OR-ing o un mux)", ""))
+                                                      "se pelean (usa diodos, un OR-ing o un mux)", ""))
 
     for ref, redes in sorted(etiquetas_sueltas.items()):
         h.append(Hallazgo("INFO", ref, f"{len(redes)} pin(es) con etiqueta que no va a ningún otro componente "
@@ -515,7 +515,7 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
                 continue
             if esperado and str(num) not in esperado:
                 h.append(Hallazgo("PROBABLE", ref, f"{base(nombre)} del USB-C está en el pad {num}; según el estándar va "
-                                                   f"en {'/'.join(sorted(esperado))}: revisá el símbolo o la huella",
+                                                   f"en {'/'.join(sorted(esperado))}: revisa el símbolo o la huella",
                                   str(num)))
     # 9) divisor de realimentación de un regulador ajustable contra la tensión que dice la red de salida
     for ref in sorted(chips):
@@ -545,7 +545,7 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
         esperada = voltaje_de_red(salida)
         if esperada and abs(vout - esperada) / esperada > 0.08:  # hay quien sube 5 % a propósito
             h.append(Hallazgo("PROBABLE", ref, f"el divisor de {base(pines[fb][0])} da {vout:.2f} V, pero la salida se "
-                                               f"llama {_red_base(salida)} ({esperada} V): revisá las resistencias "
+                                               f"llama {_red_base(salida)} ({esperada} V): revisa las resistencias "
                                                f"(referencia {v} V)", fb))
     # 12) capacitor de salida de un LDO por valor, contra el mínimo que pide su datasheet
     for ref in sorted(chips):

@@ -24,7 +24,7 @@ def armar_system_prompt(consulta: str | None = None, incluir_bom: bool = True,
 
     sys_full += (f"\n\n### CHIP CARD INDEX:\nHay {total_cards()} Chip Cards en el índice local. "
                  "Solo se adjuntan las relevantes a la consulta. Si un componente no aparece en "
-                 "`### LOCAL CHIP CARDS`, tratalo como no cargado (NO_DATOS / SIN CARD).")
+                 "`### LOCAL CHIP CARDS`, trátalo como no cargado (NO_DATOS / SIN CARD).")
 
     cards_n = []
     if consulta:

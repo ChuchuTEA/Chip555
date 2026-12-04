@@ -92,7 +92,7 @@ def ventana(resultado, board):
     arriba = ttk.Label(raiz, padding=8, text=(
         f"Confirmados: {resultado.alertas} · "
         f"Para revisar: {sum(h.nivel == 'PROBABLE' for h in resultado.hallazgos)} · Fuente: {resultado.origen}"
-        + ("" if board else " · abrí el PCB para poder seleccionar componentes con un clic")))
+        + ("" if board else " · abre el PCB para poder seleccionar componentes con un clic")))
     arriba.pack(fill="x")
     tabla = ttk.Treeview(raiz, columns=("nivel", "ref", "pin", "mensaje"), show="headings")
     for col, ancho in (("nivel", 100), ("ref", 110), ("pin", 50), ("mensaje", 700)):

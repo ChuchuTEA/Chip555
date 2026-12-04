@@ -1,6 +1,6 @@
 """Chip555 desde el esquemático de KiCad 7/8/9/10, como "generador de BOM" (sin IPC API ni kicad-cli).
 
-En Eeschema: Herramientas → Generar lista de materiales (legado) → "+" → elegí este archivo. Línea de comando:
+En Eeschema: Herramientas → Generar lista de materiales (legado) → "+" → elige este archivo. Línea de comando:
     python "C:\\ruta\\agente-hw\\kicad_plugin\\chip555_bom.py" "%I" "%O"
 KiCad le pasa la netlist del esquemático (%I); deja <proyecto>_revision.md/.html y muestra el resumen ahí mismo.
 """

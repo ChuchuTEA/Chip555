@@ -3,7 +3,7 @@
 La búsqueda NO trae el link al datasheet: se guarda el código LCSC ("lcsc:C6186") y el link real
 (result.pdfUrl de wmsc.lcsc.com) se pide recién cuando el cargador va a generar ESA card:
 una consulta por card, no cientos de golpe. Se activa con LCSC_JLCSEARCH=1 en el .env.
-La API oficial de LCSC (lcsc.com/agent) requiere solicitar acceso; cuando la tengas se agrega acá.
+La API oficial de LCSC (lcsc.com/agent) requiere solicitar acceso; cuando la tengas se agrega aquí.
 """
 import urllib.parse
 
@@ -17,7 +17,7 @@ class LCSC(Proveedor):
     env_vars = ("LCSC_JLCSEARCH",)
     limite_diario = 500
     pausa_seg = 3.0
-    como_obtener = "sin key: poné LCSC_JLCSEARCH=1 en el .env"
+    como_obtener = "sin key: pon LCSC_JLCSEARCH=1 en el .env"
 
     def _buscar(self, consulta, limite):
         q = urllib.parse.urlencode({"q": consulta, "limit": min(limite, 50), "full": "true"})

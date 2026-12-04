@@ -34,7 +34,7 @@ def _m(es: str, en: str):
 _HALLAZGOS = [_m(*p) for p in [
     ("{n} sin conectar: si el chip no trae pull-up/pull-down interno, causa reinicios o que no arranque",
      "{n} not connected: unless the chip has an internal pull-up/pull-down, it causes resets or fails to start"),
-    ("{n} sin conectar: revisá si el chip trae pull interno; si no, queda indefinido",
+    ("{n} sin conectar: revisa si el chip trae pull interno; si no, queda indefinido",
      "{n} not connected: check whether the chip has an internal pull; otherwise it floats"),
     ("pad térmico {n} sin conectar (suele ir a masa)", "thermal pad {n} not connected (it usually goes to ground)"),
     ("[ALERTA] pin de alimentación {n} sin conectar", "[ALERT] power pin {n} not connected"),
@@ -56,7 +56,7 @@ _HALLAZGOS = [_m(*p) for p in [
     ("{f} ({red}) sin resistencia de pull-up en este esquema (¿está del otro lado de {v}?)",
      "{f} ({red}) has no pull-up resistor in this schematic (is it on the other side of {v}?)"),
     ("{f} ({red}) sin resistencia de pull-up en este esquema", "{f} ({red}) has no pull-up resistor in this schematic"),
-    ("la red {red} tiene dos salidas ({s}): se pelean (usá diodos, un OR-ing o un mux)",
+    ("la red {red} tiene dos salidas ({s}): se pelean (usa diodos, un OR-ing o un mux)",
      "net {red} has two outputs ({s}): they fight each other (use diodes, OR-ing or a mux)"),
     ("{k} pin(es) con etiqueta que no va a ningún otro componente ({l}): si son señales sin usar, está bien",
      "{k} labeled pin(s) that go to no other component ({l}): fine if they are unused signals"),
@@ -112,9 +112,9 @@ _HALLAZGOS = [_m(*p) for p in [
     ("la red {red} llega al pad {num} del USB-C; CC va en A5/B5 (A8/B8 son SBU): sin eso el cargador no entrega VBUS",
      "net {red} reaches pad {num} of the USB-C connector; CC belongs on A5/B5 (A8/B8 are SBU): otherwise the "
      "charger will not supply VBUS"),
-    ("{n} del USB-C está en el pad {num}; según el estándar va en {e}: revisá el símbolo o la huella",
+    ("{n} del USB-C está en el pad {num}; según el estándar va en {e}: revisa el símbolo o la huella",
      "USB-C {n} is on pad {num}; the standard puts it on {e}: check the symbol or the footprint"),
-    ("el divisor de {fb} da {vout} V, pero la salida se llama {s} ({esp} V): revisá las resistencias (referencia "
+    ("el divisor de {fb} da {vout} V, pero la salida se llama {s} ({esp} V): revisa las resistencias (referencia "
      "{v} V)",
      "the {fb} divider gives {vout} V, but the output is named {s} ({esp} V): check the resistors (reference {v} V)"),
     ("pull-up de {red} de {val}: con {vb} V pide más de 3 mA para bajar la línea (mínimo ≈ {m} kΩ)",
@@ -128,7 +128,7 @@ _HALLAZGOS = [_m(*p) for p in [
      "where does {red} come from? It supplies {q} but no regulator, USB, battery or power connector feeds it (fine "
      "if it comes in through an expansion connector)"),
     # kicad.py (símbolos oficiales y Chip Cards)
-    ("el símbolo {s} no coincide con el oficial {o} en {k} pin(es): revisalo contra el datasheet antes de fabricar",
+    ("el símbolo {s} no coincide con el oficial {o} en {k} pin(es): revísalo contra el datasheet antes de fabricar",
      "symbol {s} does not match the official {o} on {k} pin(s): check it against the datasheet before fabrication"),
     ("símbolo verificado: {a} = {b} ({k} pines)", "verified symbol: {a} = {b} ({k} pins)"),
     ("{p}: sin Chip Card", "{p}: no Chip Card"),
@@ -144,7 +144,7 @@ _HALLAZGOS = [_m(*p) for p in [
     ("la red de {n} ({red}) no tiene ningún capacitor: falta desacoplo",
      "the {n} net ({red}) has no capacitor: decoupling is missing"),
     ("la card de {p} (generada por IA, sin revisar) no coincide con tu símbolo en {k} pin(es); reviso con las reglas "
-     "generales. Revisá la card contra el datasheet.",
+     "generales. Revisa la card contra el datasheet.",
      "the {p} card (AI-generated, not reviewed) does not match your symbol on {k} pin(s); the general rules are used "
      "instead. Check the card against the datasheet."),
     # evidencia
@@ -157,7 +157,7 @@ _HALLAZGOS = [_m(*p) for p in [
 
 # las sugerencias de sugerencias.py son fijas: traducción directa
 _SUGERENCIAS = {
-    "Corregí el símbolo en tu librería contra la tabla de pines del datasheet. `chip555 arreglar <librería>.kicad_sym "
+    "Corrige el símbolo en tu librería contra la tabla de pines del datasheet. `chip555 arreglar <librería>.kicad_sym "
     "--nombres` te muestra el cambio y con --aplicar lo hace (con respaldo).":
         "Fix the symbol in your library against the datasheet pin table. `chip555 arreglar <library>.kicad_sym "
         "--nombres` shows the change and --aplicar applies it (with a backup).",
@@ -165,70 +165,70 @@ _SUGERENCIAS = {
     "y 100 nF a masa para el reset.":
         "If the datasheet says it has an internal pull-up (see the evidence), it is fine. Otherwise: 10 kΩ to the "
         "right rail and 100 nF to ground for the reset.",
-    "Definí el pin con una resistencia (10–100 kΩ) al estado que lo deja habilitado/deshabilitado, salvo que el "
+    "Define el pin con una resistencia (10–100 kΩ) al estado que lo deja habilitado/deshabilitado, salvo que el "
     "datasheet diga que tiene pull interno.":
         "Tie the pin with a resistor (10–100 kΩ) to the state that enables or disables it, unless the datasheet says "
         "it has an internal pull.",
-    "Conectá el pad expuesto a masa con varias vías térmicas (además disipa el calor).":
+    "Conecta el pad expuesto a masa con varias vías térmicas (además disipa el calor).":
         "Connect the exposed pad to ground with several thermal vias (it also spreads the heat).",
-    "Conectalo a su alimentación con su capacitor de desacoplo; si el datasheet dice que es opcional, dejalo y "
-    "marcalo con un símbolo No Connect.":
+    "Conectalo a su alimentación con su capacitor de desacoplo; si el datasheet dice que es opcional, déjalo y "
+    "márcalo con un símbolo No Connect.":
         "Connect it to its supply with its decoupling capacitor; if the datasheet says it is optional, leave it and "
         "mark it with a No Connect flag.",
-    "Es un corto: revisá la etiqueta de esa red o el símbolo (pin de masa mal asignado).":
+    "Es un corto: revisa la etiqueta de esa red o el símbolo (pin de masa mal asignado).":
         "It is a short: check that net's label or the symbol (ground pin assigned wrong).",
-    "El chip no se alimenta: revisá la etiqueta o el símbolo de ese pin.":
+    "El chip no se alimenta: revisa la etiqueta o el símbolo de ese pin.":
         "The chip gets no supply: check the label or the symbol of that pin.",
-    "Agregá 100 nF por pin de alimentación (y 1–10 µF por chip si el datasheet lo pide), lo más cerca posible del pin "
+    "Agrega 100 nF por pin de alimentación (y 1–10 µF por chip si el datasheet lo pide), lo más cerca posible del pin "
     "y con vía directa a masa.":
         "Add 100 nF per power pin (and 1–10 µF per chip if the datasheet asks for it), as close to the pin as "
         "possible with a direct via to ground.",
-    "Agregá el capacitor de salida que pide el datasheet (valor y tipo/ESR en la sección de aplicación): sin él "
+    "Agrega el capacitor de salida que pide el datasheet (valor y tipo/ESR en la sección de aplicación): sin él "
     "muchos reguladores oscilan.":
         "Add the output capacitor the datasheet asks for (value and type/ESR in the application section): without it "
         "many regulators oscillate.",
-    "Poné una resistencia de 2,2–4,7 kΩ a la tensión del bus en SDA y otra en SCL (un solo juego por bus).":
+    "Pon una resistencia de 2,2–4,7 kΩ a la tensión del bus en SDA y otra en SCL (un solo juego por bus).":
         "Put a 2.2–4.7 kΩ resistor to the bus voltage on SDA and another on SCL (one pair per bus).",
-    "Dos salidas en la misma red se pelean: separalas, o usá diodos/OR-ing si es a propósito.":
+    "Dos salidas en la misma red se pelean: sepáralas, o usa diodos/OR-ing si es a propósito.":
         "Two outputs on the same net fight each other: split them, or use diodes/OR-ing if it is on purpose.",
-    "Girá el diodo: el cátodo (la banda) va al nodo de conmutación (SW) y el ánodo a masa.":
+    "Gira el diodo: el cátodo (la banda) va al nodo de conmutación (SW) y el ánodo a masa.":
         "Flip the diode: the cathode (the band) goes to the switching node (SW) and the anode to ground.",
-    "Girá el diodo: el cátodo (la banda) va al positivo.": "Flip the diode: the cathode (the band) goes to the "
+    "Gira el diodo: el cátodo (la banda) va al positivo.": "Flip the diode: the cathode (the band) goes to the "
                                                            "positive rail.",
-    "Fijate en el datasheet si es uni o bidireccional; si es unidireccional, giralo (cátodo al positivo).":
+    "Fíjate en el datasheet si es uni o bidireccional; si es unidireccional, gíralo (cátodo al positivo).":
         "Check the datasheet for uni- or bidirectional; if it is unidirectional, flip it (cathode to the positive "
         "rail).",
-    "Revisá la orientación: con el cátodo a masa, esa red queda limitada a ~0,7 V.":
+    "Revisa la orientación: con el cátodo a masa, esa red queda limitada a ~0,7 V.":
         "Check the orientation: with the cathode to ground, that net is clamped to about 0.7 V.",
-    "Revisá que la etiqueta esté escrita igual en las dos puntas (mayúsculas, guiones) o agregá la que falta.":
+    "Revisa que la etiqueta esté escrita igual en las dos puntas (mayúsculas, guiones) o agrega la que falta.":
         "Check that the label is spelled the same at both ends (case, dashes) or add the missing one.",
-    "Cambiá el tipo eléctrico de los pines en tu librería (alimentación = Power input, salidas = Output...). "
+    "Cambia el tipo eléctrico de los pines en tu librería (alimentación = Power input, salidas = Output...). "
     "`chip555 arreglar` lo hace con los tipos del símbolo oficial.":
         "Change the pins' electrical type in your library (supply = Power input, outputs = Output...). "
         "`chip555 arreglar` does it using the official symbol's types.",
-    "Bajá la tensión de esa red o cambiá el componente: por encima del máximo absoluto se daña aunque funcione al "
+    "Baja la tensión de esa red o cambia el componente: por encima del máximo absoluto se daña aunque funcione al "
     "principio.":
         "Lower that net's voltage or change the part: above the absolute maximum it gets damaged even if it works at "
         "first.",
-    "Ajustá la tensión al rango de operación del datasheet.": "Bring the voltage into the datasheet's operating range.",
+    "Ajusta la tensión al rango de operación del datasheet.": "Bring the voltage into the datasheet's operating range.",
     "Si son señales sin usar, no hace falta nada.": "If they are unused signals, nothing to do.",
-    "Agregá los dos capacitores de carga a masa (C = 2×(CL − Cparásita); con CL de 12 pF suelen ser 18–22 pF). "
-    "Revisá en el datasheet del micro si los trae internos.":
+    "Agrega los dos capacitores de carga a masa (C = 2×(CL − Cparásita); con CL de 12 pF suelen ser 18–22 pF). "
+    "Revisa en el datasheet del micro si los trae internos.":
         "Add the two load capacitors to ground (C = 2×(CL − Cstray); with a 12 pF CL they are usually 18–22 pF). "
         "Check the MCU datasheet in case it has them built in.",
-    "Poné una resistencia de 5,1 kΩ de cada CC (CC1 y CC2, por separado) a masa.":
+    "Pon una resistencia de 5,1 kΩ de cada CC (CC1 y CC2, por separado) a masa.":
         "Put a 5.1 kΩ resistor from each CC pin (CC1 and CC2, separately) to ground.",
-    "Poné BOOT0 a masa con 10 kΩ y dejá el pulsador hacia VDD solo para entrar al bootloader.":
+    "Pon BOOT0 a masa con 10 kΩ y deja el pulsador hacia VDD solo para entrar al bootloader.":
         "Pull BOOT0 to ground with 10 kΩ and keep the button to VDD only for entering the bootloader.",
-    "Agregá 10 kΩ de BOOT0 a masa para que arranque siempre tu programa.":
+    "Agrega 10 kΩ de BOOT0 a masa para que arranque siempre tu programa.":
         "Add 10 kΩ from BOOT0 to ground so your program always boots.",
-    "Subí el capacitor de salida al valor que pide el datasheet (y del tipo que pide: algunos LDO viejos quieren "
+    "Sube el capacitor de salida al valor que pide el datasheet (y del tipo que pide: algunos LDO viejos quieren "
     "tantalio o una ESR mínima). Ponelo pegado al pin de salida.":
         "Raise the output capacitor to the value the datasheet asks for (and the type: some older LDOs want tantalum "
         "or a minimum ESR). Place it right at the output pin.",
     "Un TVS/ESD de baja capacidad (USBLC6, TPD2E2U06, PESD2CAN) pegado al conector.":
         "A low-capacitance TVS/ESD part (USBLC6, TPD2E2U06, PESD2CAN) right at the connector.",
-    "Revisá en el datasheet si el pin de 3,3 V es tolerante a 5 V (\"5 V tolerant\", FT). Si no: divisor resistivo, "
+    "Revisa en el datasheet si el pin de 3,3 V es tolerante a 5 V (\"5 V tolerant\", FT). Si no: divisor resistivo, "
     "una resistencia serie o un conversor de nivel.":
         "Check the datasheet for whether the 3.3 V pin is 5 V tolerant (\"5 V tolerant\", FT). If not: a resistor "
         "divider, a series resistor or a level shifter.",

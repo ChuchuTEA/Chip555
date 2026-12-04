@@ -38,7 +38,7 @@ def test_revisa_un_pcb_y_sube_el_reporte(proyecto, tmp_path):
     archivos, bajar = subir(tmp_path, "placa.kicad_pcb", PLACA.encode())
     slack = SlackFalso()
     texto = br.revisar_en_slack(slack, "xoxb-x", "C1", "123", archivos, bajar_fn=bajar)
-    assert "confirmados: 1" in texto and "D1" in texto and "Girá el diodo" in texto
+    assert "confirmados: 1" in texto and "D1" in texto and "Gira el diodo" in texto
     assert slack.subidas and slack.subidas[0]["file"].endswith("placa_revision.html")
 
 

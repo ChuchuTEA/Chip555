@@ -101,8 +101,8 @@ def main(argv) -> int:
                 print(f"✓ quitado de {d}")
         return 0
     if not versiones:
-        print("No encontré KiCad en tus Documentos (Documentos\\KiCad\\9.0, 10.0...): abrilo una vez y volvé a probar.")
-        print("Abrí KiCad una vez para que la cree, o indicá la carpeta con --donde.")
+        print("No encontré KiCad en tus Documentos (Documentos\\KiCad\\9.0, 10.0...): ábrelo una vez y vuelve a probar.")
+        print("Abre KiCad una vez para que la cree, o indica la carpeta con --donde.")
     fallidas = []
     for v in versiones:
         try:
@@ -110,10 +110,10 @@ def main(argv) -> int:
         except OSError as e:  # típico: "Acceso controlado a carpetas" de Windows o Python de la Microsoft Store
             fallidas.append(v)
             print(f"✗ Windows no dejó escribir en {v / 'plugins'}: {e}")
-            print(f"  Copiá a mano la carpeta {ORIGEN} a {v / 'plugins' / 'chip555'} y creá ahí chip555_home.txt "
+            print(f"  Copia a mano la carpeta {ORIGEN} a {v / 'plugins' / 'chip555'} y crea ahí chip555_home.txt "
                   f"con esta línea: {ROOT}")
-            print("  (Si tenés activado Seguridad de Windows → Protección contra ransomware → Acceso controlado a "
-                  "carpetas, permití Python o desactivalo un momento.)")
+            print("  (Si tienes activado Seguridad de Windows → Protección contra ransomware → Acceso controlado a "
+                  "carpetas, permite Python o desactívalo un momento.)")
     versiones = [v for v in versiones if v not in fallidas]
     if versiones:
         print("\nEn el Editor de placas: Herramientas → Complementos externos → Refrescar complementos.")

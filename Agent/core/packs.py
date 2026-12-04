@@ -127,5 +127,5 @@ def instalar_pack(nombre: str) -> tuple[bool, str]:
         return (
             False,
             f"No se pudo descargar `pack-{nombre}` desde `{REPO_BASE_URL}`.\n"
-            f"Verificá tu conexión o publicá el repo `chip555-packs` en GitHub."
+            f"Verifica tu conexión o publica el repo `chip555-packs` en GitHub."
         )

@@ -98,7 +98,7 @@ class Ventana(wx.Frame):
         self.resultado, self.board = resultado, board
         panel = wx.Panel(self)
         probables = sum(h.nivel == "PROBABLE" for h in resultado.hallazgos)
-        # textos en el idioma de Chip555 (vienen en el JSON); en español si es una revisión vieja o hecha acá adentro
+        # textos en el idioma de Chip555 (vienen en el JSON); en español si es una revisión vieja o hecha aquí adentro
         self.t = getattr(resultado, "textos", None) or {
             "estado": f"Confirmados: {resultado.alertas} · Para revisar: {probables} · Fuente: "
                       f"{resultado.origen} · clic en una fila para ver el componente",

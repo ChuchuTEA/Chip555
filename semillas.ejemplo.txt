@@ -1,5 +1,5 @@
 # Qué buscar primero, en orden. Formato: "prioridad | consulta" (menor número = antes) o solo la consulta.
-# Copiá este archivo como semillas.txt (no se sube a git) y poné tus chips; dev/semillas_desde_kicad.py los agrega solo.
+# Copia este archivo como semillas.txt (no se sube a git) y pon tus chips; dev/semillas_desde_kicad.py los agrega solo.
 # Si no hay semillas.txt, el cargador usa este ejemplo.
 0 | AP2112K-3.3
 0 | Ai-Thinker-Ra-02

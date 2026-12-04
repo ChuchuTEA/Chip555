@@ -1,4 +1,4 @@
-"""Registro de distribuidores. Para sumar uno nuevo: crear <nombre>.py con una clase Proveedor y agregarla acá."""
+"""Registro de distribuidores. Para sumar uno nuevo: crear <nombre>.py con una clase Proveedor y agregarla aquí."""
 from core.proveedores.base import Candidato, Proveedor, ProveedorError
 from core.proveedores.digikey import DigiKey
 from core.proveedores.farnell import Farnell

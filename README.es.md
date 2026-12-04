@@ -2,7 +2,7 @@
 
 ![tests](https://github.com/ChuchuTEA/Chip555/actions/workflows/tests.yml/badge.svg)
 
-**Revisá tu placa de KiCad antes de mandarla a fabricar.** Chip555 lee tu esquemático o tu PCB y encuentra los errores que cuestan una placa: un RESET flotante, un diodo al revés, un pin de alimentación sin conectar, un I2C sin pull-ups, un chip alimentado por encima de su máximo absoluto, un símbolo casero con pines cruzados.
+**Revisa tu placa de KiCad antes de mandarla a fabricar.** Chip555 lee tu esquemático o tu PCB y encuentra los errores que cuestan una placa: un RESET flotante, un diodo al revés, un pin de alimentación sin conectar, un I2C sin pull-ups, un chip alimentado por encima de su máximo absoluto, un símbolo casero con pines cruzados.
 
 No inventa: cada hallazgo dice de dónde sale (las conexiones, el símbolo oficial de KiCad o una *Chip Card* sacada del datasheet), qué tan seguro es, **qué hacer**, y si encuentra el datasheet te muestra la página con el texto que lo justifica resaltado.
 
@@ -23,11 +23,11 @@ chip555 plugin          :: agrega el botón "Revisar con Chip555" a KiCad 7 a 10
 chip555 revisar         :: o desde la terminal: te pide el archivo
 ```
 
-- **En un pendrive, sin instalar nada:** descomprimí `Chip555-portable-<versión>.zip` en el pendrive y en cualquier PC hacé doble clic en **Revisar todo**: busca los proyectos de KiCad, los revisa todos y abre un índice. Los informes quedan en el pendrive. (Windows no deja que un pendrive arranque programas solo, así que es un doble clic.) Con el programa instalado: `chip555 revisar-todo`.
+- **En un pendrive, sin instalar nada:** descomprime `Chip555-portable-<versión>.zip` en el pendrive y en cualquier PC haz doble clic en **Revisar todo**: busca los proyectos de KiCad, los revisa todos y abre un índice. Los informes quedan en el pendrive. (Windows no deja que un pendrive arranque programas solo, así que es un doble clic.) Con el programa instalado: `chip555 revisar-todo`.
 - **Desde KiCad (7 a 10):** botón *Revisar con Chip555* en el Editor de placas. Clic en un hallazgo → selecciona el componente. Se instala con `chip555 plugin`, o desde *Plugin and Content Manager → Instalar desde archivo* con el zip de los Releases (`chip555 --dev dev pcm` lo arma).
 - **Corregir tu librería:** `chip555 arreglar MiLibreria.kicad_sym` muestra qué pines tienen el tipo o el nombre mal contra el símbolo oficial; con `--aplicar` lo corrige (con respaldo).
 - **Desde el esquemático en cualquier versión (7+):** *Herramientas → Generar lista de materiales* con `kicad_plugin/chip555_bom.py` (el comando exacto lo muestra `chip555 plugin`).
-- **Doble clic en `revisar.bat`** o arrastrá el `.kicad_sch` / `.kicad_pcb` encima.
+- **Doble clic en `revisar.bat`** o arrastra el `.kicad_sch` / `.kicad_pcb` encima.
 
 Deja `<proyecto>_revision.html` (para leer) y `.md` (para versionar) junto a tu proyecto. Con `--explicar` le suma una explicación en lenguaje simple escrita por un modelo de IA (Ollama local o tu propia clave); la revisión en sí nunca usa IA.
 
@@ -45,7 +45,7 @@ Deja `<proyecto>_revision.html` (para leer) y `.md` (para versionar) junto a tu 
 
 ### Chip Cards y confianza
 
-Las cards vienen en packs ([Chip555-packs](https://github.com/ChuchuTEA/Chip555-packs)) y se actualizan con `chip555 actualizar`. Cada una muestra su nivel: `generada` (IA) → `revisada` (una persona la comparó con el datasheet) → `verificada` (dos personas distintas). `chip555 estado` muestra qué tenés.
+Las cards vienen en packs ([Chip555-packs](https://github.com/ChuchuTEA/Chip555-packs)) y se actualizan con `chip555 actualizar`. Cada una muestra su nivel: `generada` (IA) → `revisada` (una persona la comparó con el datasheet) → `verificada` (dos personas distintas). `chip555 estado` muestra qué tienes.
 
 El pinout, cuando KiCad tiene el símbolo, sale de **tu instalación de KiCad** (exacto y sin redistribuir sus librerías); el modelo de IA solo aporta voltajes y notas.
 
@@ -57,14 +57,14 @@ Generar cards necesita Ollama y una GPU (o una API key). Nada de esto aparece en
 set CHIP555_DEV=1
 chip555 dev semillas "C:\ruta\a\tus\proyectos"   :: tus chips primero en la cola
 chip555 dev cargador --max 20                    :: baja datasheets y genera cards
-chip555 dev aprobar                               :: revisás cards contra el datasheet (suma confianza)
+chip555 dev aprobar                               :: revisas cards contra el datasheet (suma confianza)
 chip555 dev eval-cards                            :: precisión de extracción contra referencias
 chip555 dev publicar                              :: arma packs_out/ → PR a Chip555-packs
 ```
 
 | Herramienta (`dev/`) | Qué hace |
 |---|---|
-| `cargador_nocturno.py` | Busca en 6 distribuidores (DigiKey, Mouser, Nexar, Farnell, TME, LCSC), baja el datasheet, genera la card, toma el pinout de KiCad si existe, valida e indexa. Libera la GPU si abrís un juego. |
+| `cargador_nocturno.py` | Busca en 6 distribuidores (DigiKey, Mouser, Nexar, Farnell, TME, LCSC), baja el datasheet, genera la card, toma el pinout de KiCad si existe, valida e indexa. Libera la GPU si abres un juego. |
 | `aprobar_card.py` | Revisión humana: `generada → revisada → verificada`. |
 | `eval_cards.py` · `eval_runner.py` | Evals de extracción (14 referencias, pin por pin) y de comportamiento del asistente. |
 | `semillas_desde_kicad.py` | Lee tus `.kicad_sch` y prioriza sus chips. |
@@ -94,6 +94,6 @@ flowchart LR
 
 Código: MIT ([`LICENSE`](LICENSE)). Chip Cards: CC BY 4.0. Los datasheets son de sus fabricantes y **no** se redistribuyen: las cards guardan datos técnicos y el link a la fuente. Las librerías de KiCad se leen de tu instalación, no se copian. Todo lo de terceros, en [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
-¿Querés ayudar? [CONTRIBUTING.md](CONTRIBUTING.md): reportar una falsa alarma, revisar una Chip Card contra su datasheet o revisar una traducción no requiere programar. [Código de conducta](CODE_OF_CONDUCT.md).
+¿Quieres ayudar? [CONTRIBUTING.md](CONTRIBUTING.md): reportar una falsa alarma, revisar una Chip Card contra su datasheet o revisar una traducción no requiere programar. [Código de conducta](CODE_OF_CONDUCT.md).
 
 Hecho en San Luis, Argentina, por [Tomás Arancibia](https://linkedin.com/in/chuchutea20).

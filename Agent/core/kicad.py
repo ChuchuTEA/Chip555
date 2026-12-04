@@ -71,8 +71,8 @@ def buscar_kicad_cli() -> str | None:
 def exportar_netlist(esquematico: Path, destino: Path) -> Path:
     cli = buscar_kicad_cli()
     if not cli:
-        raise RuntimeError("No encontré kicad-cli. Buscalo con:  where /r C:\\ kicad-cli.exe  y poné la ruta en el .env "
-                           "como KICAD_CLI=..., o exportá la netlist a mano: "
+        raise RuntimeError("No encontré kicad-cli. Búscalo con:  where /r C:\\ kicad-cli.exe  y pon la ruta en el .env "
+                           "como KICAD_CLI=..., o exporta la netlist a mano: "
                            "Eeschema → File → Export → Netlist → KiCad (XML).")
     subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadxml", "-o", str(destino), str(esquematico)],
                    check=True, capture_output=True, text=True)
@@ -154,7 +154,7 @@ def revisar_simbolos(net: Netlist, oficial) -> list[Hallazgo]:
         if dif:
             hallazgos.append(Hallazgo("PROBABLE", ", ".join(refs),
                                       f"el símbolo {lib}:{part} no coincide con el oficial {o.libreria}:{o.nombre} "
-                                      f"en {len(dif)} pin(es): revisalo contra el datasheet antes de fabricar",
+                                      f"en {len(dif)} pin(es): revísalo contra el datasheet antes de fabricar",
                                       evidencia=dif[:10]))
         else:
             hallazgos.append(Hallazgo("INFO", ", ".join(refs), f"símbolo verificado: {lib}:{part} = "
@@ -245,7 +245,7 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
             del hallazgos[desde:]
             hallazgos.append(Hallazgo("INFO", ref, f"la card de {card['part_number']} (generada por IA, sin revisar) "
                                       f"no coincide con tu símbolo en {len(dudosos)} pin(es); reviso con las reglas "
-                                      "generales. Revisá la card contra el datasheet.", "", dudosos[:6]))
+                                      "generales. Revisa la card contra el datasheet.", "", dudosos[:6]))
             usadas[ref] += " · pinout de KiCad"  # que lo cubran las reglas generales con tu símbolo
             continue
         if confianza == "generada":  # lo que dice una card que nadie revisó no puede ser una alerta confirmada
@@ -253,7 +253,7 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
                 if h.nivel == "CONFIRMADO":
                     h.nivel = "PROBABLE"
                     h.mensaje = h.mensaje.replace("[ALERTA] ", "")
-                h.mensaje += " [según una card generada por IA sin revisar: confirmalo en el datasheet]"
+                h.mensaje += " [según una card generada por IA sin revisar: confírmalo en el datasheet]"
     from core.reglas import revisar_reglas
     cubiertos = {r for r, u in usadas.items() if "pinout de KiCad" not in u}
     vistos = {(h.ref, h.pin, h.mensaje) for h in hallazgos}

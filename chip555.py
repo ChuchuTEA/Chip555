@@ -1,4 +1,4 @@
-"""Chip555: revisá tus placas de KiCad contra datasheets, símbolos oficiales y reglas de diseño.
+"""Chip555: revisa tus placas de KiCad contra datasheets, símbolos oficiales y reglas de diseño.
 
 Uso (usuario):
   chip555 revisar <archivo>      revisa un .kicad_sch / .kicad_pcb / .kicad_pro (sin archivo: te lo pide)
@@ -48,7 +48,7 @@ def desplegar(origen: Path, destino: Path) -> Path:
     destino.mkdir(parents=True, exist_ok=True)
     for item in origen.iterdir():
         dst = destino / item.name
-        if item.name == "chip_cards":  # solo agrega las que no tenés
+        if item.name == "chip_cards":  # solo agrega las que no tienes
             for f in item.rglob("*"):
                 if f.is_file() and not (dst / f.relative_to(item)).exists():
                     (dst / f.relative_to(item)).parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +80,7 @@ sys.path.insert(0, str(ROOT / "Agent"))
 DEV = {  # comando → (script en dev/, qué hace)
     "cargador": ("cargador_nocturno.py", "busca datasheets y genera cards (Ollama/GPU)"),
     "semillas": ("semillas_desde_kicad.py", "pone primero en la cola los chips de tus proyectos"),
-    "aprobar": ("aprobar_card.py", "revisás una card contra el datasheet y sube su confianza"),
+    "aprobar": ("aprobar_card.py", "revisas una card contra el datasheet y sube su confianza"),
     "eval": ("eval_runner.py", "eval de comportamiento del asistente"),
     "eval-cards": ("eval_cards.py", "eval de cards contra las referencias"),
     "eval-revision": ("eval_revision.py", "falsas alarmas y detección con placas reales (bajar-placas primero)"),
@@ -123,7 +123,7 @@ def estado() -> int:
     print(f"kicad-cli: {cli or 'no encontrado (se revisa el .kicad_pcb directo)'}")
     carpetas = carpetas_oficiales()
     print(f"Símbolos oficiales de KiCad: {len(Indice.oficial(carpetas)) if carpetas else 0}"
-          + (f" en {carpetas[0]}" if carpetas else " (poné KICAD8_SYMBOL_DIR en el .env si tenés KiCad)"))
+          + (f" en {carpetas[0]}" if carpetas else " (pon KICAD8_SYMBOL_DIR en el .env si tienes KiCad)"))
     print(f"Asistente IA: LLM_MODE={os.environ.get('LLM_MODE', 'local')} (opcional; revisar no lo usa)")
     return 0
 
@@ -165,7 +165,7 @@ def main(argv) -> int:
         return _script(ROOT / "revisar_kicad.py", resto)
     if cmd == "arreglar":
         if not [a for a in resto if not a.startswith("--")]:  # desde el menú Inicio: pedir el archivo
-            elegido = _pedir_archivo("Elegí tu librería de símbolos", "*.kicad_sym")
+            elegido = _pedir_archivo("Elige tu librería de símbolos", "*.kicad_sym")
             if not elegido:
                 return 2
             resto = [str(elegido), *resto]
@@ -189,7 +189,7 @@ def main(argv) -> int:
     if cmd == "chat":
         if getattr(sys, "frozen", False):
             print("El asistente con IA no viene en el instalador (necesita PyQt6 y Ollama o una API key).\n"
-                  "Para usarlo: instalá desde el código (README, modo contribuidor).")
+                  "Para usarlo: instala desde el código (README, modo contribuidor).")
             return 2
         return _script(ROOT / "Agent" / "main.py", resto)
     if cmd == "dev":

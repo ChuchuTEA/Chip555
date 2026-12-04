@@ -85,7 +85,7 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
     pendrive, sin escribir nada en las carpetas de la otra PC."""
     entrada = Path(entrada)
     if entrada.suffix not in TIPOS:
-        raise ValueError(f"No sé leer {entrada.suffix}. Usá uno de: {', '.join(TIPOS)}")
+        raise ValueError(f"No sé leer {entrada.suffix}. Usa uno de: {', '.join(TIPOS)}")
     if not entrada.exists():
         raise FileNotFoundError(f"No existe: {entrada}")
     sincronizar()

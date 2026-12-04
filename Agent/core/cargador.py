@@ -224,7 +224,7 @@ def descargar_pdf(url: str) -> bytes:
     with urllib.request.urlopen(req, timeout=60) as r:
         datos = r.read(MAX_PDF_BYTES + 1)
     if len(datos) > MAX_PDF_BYTES:
-        raise Descartar(f"PDF demasiado grande (>{MAX_PDF_BYTES // 1048576} MB; subí CARGADOR_MAX_PDF_MB)")
+        raise Descartar(f"PDF demasiado grande (>{MAX_PDF_BYTES // 1048576} MB; sube CARGADOR_MAX_PDF_MB)")
     if not datos.lstrip()[:5].startswith(b"%PDF"):
         raise Descartar("el link no devuelve un PDF (probablemente una página web)")
     return datos
@@ -934,7 +934,7 @@ def procesar_cola(log, max_cards: int = 0, hasta: float | None = None,
             log(f"   ✗ {fila['mpn']:22} {msg}")
             if isinstance(e, LLMError) and "conectar" in str(e):
                 con.commit()
-                log("✗ el modelo no responde: corto acá para no quemar la cola")
+                log("✗ el modelo no responde: corto aquí para no quemar la cola")
                 break
         con.commit()
     con.close()

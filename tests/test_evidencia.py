@@ -45,7 +45,7 @@ def test_reporte_con_evidencia_y_sugerencias(proyecto, tmp_path):
     html = (tmp_path / "gps_revision.html").read_text(encoding="utf-8")
     assert "Datasheet de STM32F030F4P6, pág. 2" in html and "Internal pull-up" in html
     assert "<img src='gps_revision_archivos/" in html
-    assert "<h2>Sugerencias</h2>" in html and "Girá el diodo" in html
+    assert "<h2>Sugerencias</h2>" in html and "Gira el diodo" in html
     assert "## Sugerencias y evidencia" in r.markdown
 
 

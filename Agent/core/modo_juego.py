@@ -1,7 +1,7 @@
 """Modo juego: si hay un juego abierto, o estás usando la PC, el cargador libera la GPU y espera.
 
 CARGADOR_REPOSO_MIN (en .env) = minutos sin tocar teclado ni mouse para que el cargador use la GPU (defecto 5;
-0 = no esperar). Así no te come la memoria de video mientras trabajás.
+0 = no esperar). Así no te come la memoria de video mientras trabajas.
 
 CARGADOR_JUEGOS (en .env) = procesos a vigilar, separados por coma. Por defecto: CS2/CS:GO, Minecraft
 (Java usa javaw.exe: OJO, otras apps Java también lo usan) y Project Zomboid.

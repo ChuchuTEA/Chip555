@@ -34,9 +34,9 @@ def test_con_clave_usa_la_api_compatible(monkeypatch):
 
     def abrir(pedido, timeout):
         vistos.append((pedido.full_url, pedido.headers["Authorization"], json.loads(pedido.data)["model"]))
-        return _Resp(json.dumps({"choices": [{"message": {"content": " Girá D1. "}}]}).encode())
+        return _Resp(json.dumps({"choices": [{"message": {"content": " Gira D1. "}}]}).encode())
 
-    assert ex.explicar(H, "placa", "es", abrir=abrir) == ("Girá D1.", "modelo-x")
+    assert ex.explicar(H, "placa", "es", abrir=abrir) == ("Gira D1.", "modelo-x")
     assert vistos == [("https://ejemplo.test/v1/chat/completions", "Bearer clave-de-prueba", "modelo-x")]
 
 

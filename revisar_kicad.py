@@ -4,7 +4,7 @@ Uso:  python revisar_kicad.py mi_placa.kicad_sch     (exporta la netlist con kic
       python revisar_kicad.py mi_placa.kicad_pcb     (no necesita kicad-cli: lee el PCB directo)
       python revisar_kicad.py mi_placa.kicad_pro     (usa el esquemático, o el PCB si no hay kicad-cli)
       python revisar_kicad.py netlist.xml            (File → Export → Netlist → KiCad XML)
-      revisar.bat  (doble clic: te pide el archivo; o arrastrá el archivo encima)
+      revisar.bat  (doble clic: te pide el archivo; o arrastra el archivo encima)
 Deja <nombre>_revision.md y .html junto al archivo. Sale con código 1 si hay [ALERTA] confirmadas.
 """
 import os
@@ -40,7 +40,7 @@ def pedir_archivo() -> Path | None:
         from tkinter import filedialog
         raiz = tkinter.Tk()
         raiz.withdraw()
-        ruta = filedialog.askopenfilename(title="Elegí el esquemático o PCB de KiCad",
+        ruta = filedialog.askopenfilename(title="Elige el esquemático o PCB de KiCad",
                                           filetypes=[("KiCad", " ".join(f"*{t}" for t in TIPOS))])
         raiz.destroy()
         return Path(ruta) if ruta else None

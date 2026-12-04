@@ -1,4 +1,4 @@
-"""Corrige tu librería de símbolos contra los oficiales de KiCad: tipos eléctricos (y, si querés, nombres) de pines.
+"""Corrige tu librería de símbolos contra los oficiales de KiCad: tipos eléctricos (y, si quieres, nombres) de pines.
 
 Nunca cambia números de pin (las conexiones del esquemático van por número): solo el tipo (power_in, output...) y,
 con nombres=True, el nombre. Si tu símbolo tiene otros números de pin que el oficial (otro encapsulado), no lo toca.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from core.simbolos import Indice, _iguales
 
-# símbolos genéricos: no saben qué parte real usás (un "Buzzer" no sabe dónde está tu +)
+# símbolos genéricos: no saben qué parte real usas (un "Buzzer" no sabe dónde está tu +)
 _GENERICAS = re.compile(r"^(Device|Mechanical|Connector\w*|Switch|Jumper|power|Graphic|Simulation_SPICE)$")
 _PIN = re.compile(r'\(pin\s+(\w+)\s+(\w+)(.*?)\(name\s+"((?:[^"\\]|\\.)*)"(.*?)\(number\s+"((?:[^"\\]|\\.)*)"', re.S)
 

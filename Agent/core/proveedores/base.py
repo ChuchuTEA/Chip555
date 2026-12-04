@@ -26,7 +26,7 @@ class ProveedorError(Exception):
 
 
 class Proveedor:
-    """Cada distribuidor hereda de acá y define `nombre`, `env_vars`, `limite_diario` y `_buscar`."""
+    """Cada distribuidor hereda de aquí y define `nombre`, `env_vars`, `limite_diario` y `_buscar`."""
     nombre = "base"
     env_vars: tuple[str, ...] = ()      # todas tienen que estar en el .env para que se active
     limite_diario = 1000                # consultas por día (se respeta en el cargador)

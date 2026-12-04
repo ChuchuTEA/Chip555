@@ -3,7 +3,7 @@
 Uso:  chip555 arreglar MiLibreria.kicad_sym              muestra qué cambiaría (no toca nada)
       chip555 arreglar MiLibreria.kicad_sym --nombres    también corrige nombres de pin (ej. el MAX-M10S)
       chip555 arreglar MiLibreria.kicad_sym --aplicar    lo hace, dejando un respaldo al lado
-Cerrá el editor de símbolos de KiCad antes de aplicar, y después actualizá el esquemático
+Cierra el editor de símbolos de KiCad antes de aplicar, y después actualiza el esquemático
 (Herramientas → Actualizar símbolos desde la librería).
 """
 import sys
@@ -46,7 +46,7 @@ def main(argv) -> int:
         return 0
     print(f"\n{len(plan.cambios)} cambios en {len(por_simbolo)} símbolos.")
     if "--aplicar" not in argv:
-        print("Es una vista previa: no cambié nada. Para hacerlo: agregá --aplicar (deja un respaldo).")
+        print("Es una vista previa: no cambié nada. Para hacerlo: agrega --aplicar (deja un respaldo).")
         return 0
     respaldo = aplicar(ruta, plan)
     print(f"✓ Listo. Respaldo: {respaldo.name}. En KiCad: Herramientas → Actualizar símbolos desde la librería.")
