@@ -37,3 +37,6 @@ datasheets/cache/
 evals/errores_reales/
 # tu lista de chips (dev/semillas_desde_kicad.py): personal
 semillas.txt
+
+# copia local de semillas.txt
+_respaldo_semillas/
