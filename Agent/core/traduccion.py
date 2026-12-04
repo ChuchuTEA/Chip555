@@ -175,7 +175,7 @@ _SUGERENCIAS = {
         "it has an internal pull.",
     "Conecta el pad expuesto a masa con varias vías térmicas (además disipa el calor).":
         "Connect the exposed pad to ground with several thermal vias (it also spreads the heat).",
-    "Conectalo a su alimentación con su capacitor de desacoplo; si el datasheet dice que es opcional, déjalo y "
+    "Conéctalo a su alimentación con su capacitor de desacoplo; si el datasheet dice que es opcional, déjalo y "
     "márcalo con un símbolo No Connect.":
         "Connect it to its supply with its decoupling capacitor; if the datasheet says it is optional, leave it and "
         "mark it with a No Connect flag.",
@@ -191,6 +191,8 @@ _SUGERENCIAS = {
     "muchos reguladores oscilan.":
         "Add the output capacitor the datasheet asks for (value and type/ESR in the application section): without it "
         "many regulators oscillate.",
+    "Usa una pull-up más grande: por lo menos el mínimo del aviso (2,2–4,7 kΩ suele andar).":
+        "Use a larger pull-up: at least the minimum in the finding (2.2–4.7 kΩ usually works).",
     "Pon una resistencia de 2,2–4,7 kΩ a la tensión del bus en SDA y otra en SCL (un solo juego por bus).":
         "Put a 2.2–4.7 kΩ resistor to the bus voltage on SDA and another on SCL (one pair per bus).",
     "Dos salidas en la misma red se pelean: sepáralas, o usa diodos/OR-ing si es a propósito.":
@@ -227,7 +229,7 @@ _SUGERENCIAS = {
     "Agrega 10 kΩ de BOOT0 a masa para que arranque siempre tu programa.":
         "Add 10 kΩ from BOOT0 to ground so your program always boots.",
     "Sube el capacitor de salida al valor que pide el datasheet (y del tipo que pide: algunos LDO viejos quieren "
-    "tantalio o una ESR mínima). Ponelo pegado al pin de salida.":
+    "tantalio o una ESR mínima). Ponlo pegado al pin de salida.":
         "Raise the output capacitor to the value the datasheet asks for (and the type: some older LDOs want tantalum "
         "or a minimum ESR). Place it right at the output pin.",
     "Un TVS/ESD de baja capacidad (USBLC6, TPD2E2U06, PESD2CAN) pegado al conector.":
@@ -337,6 +339,46 @@ _T = {
               "残りはピン名に依存しない項目だけを確認しています。すべて確認するには、KiCad 6 以降でプロジェクトを開き、"
               "回路図から PCB を更新（F8）して保存してください。",
     },
+    "ui_todos": {"es": "Todos", "en": "All", "pt": "Todos", "fr": "Tous", "de": "Alle", "ru": "Все", "zh": "全部",
+                 "ja": "すべて"},
+    "ui_buscar": {"es": "Buscar por referencia o texto (U1, VCC, I2C...)", "en": "Search by reference or text (U1, VCC, I2C...)",
+                  "pt": "Buscar por referência ou texto (U1, VCC, I2C...)", "fr": "Chercher par référence ou texte (U1, VCC, I2C...)",
+                  "de": "Nach Referenz oder Text suchen (U1, VCC, I2C...)", "ru": "Поиск по обозначению или тексту (U1, VCC, I2C...)",
+                  "zh": "按位号或文字搜索（U1、VCC、I2C...）", "ja": "部品番号や文字で検索（U1、VCC、I2C...）"},
+    "ui_revisado": {"es": "Ya lo miré", "en": "Checked", "pt": "Já conferi", "fr": "Vérifié", "de": "Geprüft",
+                    "ru": "Проверено", "zh": "已查看", "ja": "確認済み"},
+    "ui_progreso": {"es": "{a} de {b} revisados", "en": "{a} of {b} checked", "pt": "{a} de {b} conferidos",
+                    "fr": "{a} sur {b} vérifiés", "de": "{a} von {b} geprüft", "ru": "Проверено {a} из {b}",
+                    "zh": "已查看 {a}/{b}", "ja": "{b} 件中 {a} 件確認済み"},
+    "ui_copiar": {"es": "Copiar referencia (para buscarla en KiCad con Ctrl+F)",
+                  "en": "Copy reference (to find it in KiCad with Ctrl+F)",
+                  "pt": "Copiar referência (para achar no KiCad com Ctrl+F)",
+                  "fr": "Copier la référence (pour la trouver dans KiCad avec Ctrl+F)",
+                  "de": "Referenz kopieren (in KiCad mit Strg+F suchen)", "ru": "Скопировать обозначение (найти в KiCad через Ctrl+F)",
+                  "zh": "复制位号（在 KiCad 中用 Ctrl+F 查找）", "ja": "部品番号をコピー（KiCad で Ctrl+F 検索用）"},
+    "ui_sin_datos": {"es": "Por qué algunos chips no tienen datasheet resaltado",
+                     "en": "Why some chips have no highlighted datasheet",
+                     "pt": "Por que alguns chips não têm datasheet destacado",
+                     "fr": "Pourquoi certaines puces n'ont pas de datasheet surlignée",
+                     "de": "Warum manche Chips kein markiertes Datenblatt haben",
+                     "ru": "Почему у некоторых микросхем нет выделенного даташита",
+                     "zh": "为什么有些芯片没有高亮的数据手册", "ja": "一部のチップでデータシートが強調表示されない理由"},
+    "ui_sin_datos_texto": {
+        "es": "Chip555 resalta la página del datasheet cuando el chip tiene Chip Card o símbolo oficial de KiCad con el "
+              "link. Estos chips no lo tienen (muchas veces el valor es un código de LCSC, como C14877):",
+        "en": "Chip555 highlights the datasheet page when the chip has a Chip Card or an official KiCad symbol with the "
+              "link. These chips have neither (often the value is an LCSC code, such as C14877):",
+        "pt": "O Chip555 destaca a página do datasheet quando o chip tem Chip Card ou símbolo oficial do KiCad com o "
+              "link. Estes chips não têm (muitas vezes o valor é um código da LCSC, como C14877):",
+        "fr": "Chip555 surligne la page de la datasheet quand la puce a une Chip Card ou un symbole KiCad officiel avec "
+              "le lien. Ces puces n'en ont pas (souvent la valeur est un code LCSC, comme C14877) :",
+        "de": "Chip555 markiert die Datenblattseite, wenn der Chip eine Chip Card oder ein offizielles KiCad-Symbol mit "
+              "Link hat. Diese Chips haben das nicht (oft ist der Wert ein LCSC-Code wie C14877):",
+        "ru": "Chip555 выделяет страницу даташита, если у микросхемы есть Chip Card или официальный символ KiCad со "
+              "ссылкой. У этих микросхем их нет (часто значение — код LCSC, например C14877):",
+        "zh": "当芯片有 Chip Card 或带链接的 KiCad 官方符号时，Chip555 会高亮数据手册页面。这些芯片都没有（值常常是 LCSC 编号，如 C14877）：",
+        "ja": "チップに Chip Card かリンク付きの KiCad 公式シンボルがあると、Chip555 はデータシートのページを強調表示します。"
+              "これらのチップにはどちらもありません（値が C14877 のような LCSC 番号であることが多いです）："},
     "sin_hallazgos": {"es": "Sin hallazgos.", "en": "No findings.", "pt": "Nenhum problema encontrado.",
                       "fr": "Aucun problème trouvé.", "de": "Keine Befunde.", "ru": "Замечаний нет.",
                       "zh": "未发现问题。", "ja": "指摘事項はありません。"},

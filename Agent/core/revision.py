@@ -3,6 +3,7 @@
 revisar_archivo(.kicad_sch | .kicad_pcb | .kicad_pro | netlist .xml) → Resultado con hallazgos y reportes.
 """
 import html
+import json
 import re
 import tempfile
 from dataclasses import dataclass
@@ -165,66 +166,176 @@ _COLOR = {"CONFIRMADO": "#c62828", "PROBABLE": "#ef6c00", "INFO": "#546e7a"}
 
 
 def reporte_html(r: Resultado) -> str:
-    """El mismo reporte para leer con doble clic: cada hallazgo con su sugerencia y, si se encontró, la página del
-    datasheet que lo justifica con el texto resaltado y subrayado."""
+    """El informe para abrir con doble clic, en un solo archivo y sin internet: filtros por nivel, búsqueda, "ya lo
+    miré" por hallazgo (queda guardado en ese navegador), la página del datasheet que lo justifica con el texto
+    resaltado (clic para agrandar) y por qué algunos chips no tienen datasheet."""
+    import hashlib
     from core.traduccion import T, idioma, traducir
     lang = idioma()
     tr = lambda x: traducir(x, lang)  # noqa: E731
+    e = html.escape
     pin, alt_pagina = T("pin", lang), T("pagina_datasheet", lang)
-    filas, sugerencias = [], []
+    tarjetas, sin_card, verificados = [], {}, []
     for h in r.hallazgos:
-        if h.nivel == "INFO" and ("sin Chip Card" in h.mensaje or h.mensaje.startswith("símbolo verificado")):
+        if h.nivel == "INFO" and "sin Chip Card" in h.mensaje:
+            sin_card.setdefault(h.mensaje.split(":")[0], []).append(h.ref)
+            continue
+        if h.nivel == "INFO" and h.mensaje.startswith("símbolo verificado"):
+            verificados.append(h)
             continue
         ev = (r.evidencias or {}).get(id(h))
         su = sugerencia(h)
         bloque = ""
         if h.evidencia:
-            bloque += f"<div class=ev>{html.escape('; '.join(tr(e) for e in h.evidencia))}</div>"
+            bloque += f"<div class=ev>{e('; '.join(tr(x) for x in h.evidencia))}</div>"
         if su:
-            bloque += f"<div class=su><b>{T('que_hacer', lang)}</b> {html.escape(tr(su))}</div>"
-            if h.nivel != "INFO":
-                sugerencias.append((h, su))
+            bloque += f"<div class=su><b>{T('que_hacer', lang)}</b> {e(tr(su))}</div>"
         if ev:
-            img = (f"<img src='{html.escape(ev.imagen.parent.name + '/' + ev.imagen.name)}' alt='{alt_pagina}'>"
+            img = (f"<img loading=lazy src='{e(ev.imagen.parent.name + '/' + ev.imagen.name)}' alt='{alt_pagina}'>"
                    if ev.imagen else "")
-            fuente = (f"<a href='{html.escape(ev.url)}'>{html.escape(ev.parte)}</a>" if ev.url else html.escape(ev.parte))
-            bloque += (f"<details class=ds open><summary>{T('datasheet_pag', lang, p=fuente, n=ev.pagina)}: "
-                       f"<span class=cita>«{html.escape(ev.frase)}»</span></summary>{img}</details>")
-        filas.append(f"<tr><td><span class=n style='background:{_COLOR[h.nivel]}'>{T(h.nivel, lang)}</span></td>"
-                     f"<td><b>{html.escape(h.ref)}</b></td><td>{html.escape(h.pin)}</td>"
-                     f"<td>{html.escape(tr(h.mensaje))}{bloque}</td></tr>")
-    cuenta = {n: sum(h.nivel == n for h in r.hallazgos) for n in NIVELES}
-    lista_sug = "".join(f"<li><b>{html.escape(h.ref)}</b>{f' {pin} {html.escape(h.pin)}' if h.pin else ''}: "
-                        f"{html.escape(tr(s))}</li>" for h, s in sugerencias)
+            fuente = f"<a href='{e(ev.url)}'>{e(ev.parte)}</a>" if ev.url else e(ev.parte)
+            bloque += (f"<details class=ds{' open' if h.nivel == 'CONFIRMADO' else ''}><summary>"
+                       f"{T('datasheet_pag', lang, p=fuente, n=ev.pagina)}: <span class=cita>«{e(ev.frase)}»</span>"
+                       f"</summary>{img}</details>")
+        clave = hashlib.sha1(f"{h.ref}|{h.pin}|{h.mensaje}".encode("utf-8")).hexdigest()[:10]
+        busqueda = e(f"{h.ref} {h.pin} {tr(h.mensaje)} {h.mensaje}".lower())
+        tarjetas.append(
+            f"<article class='h {h.nivel}' data-nivel={h.nivel} data-id={clave} data-q=\"{busqueda}\">"
+            f"<div class=cab><span class=n>{T(h.nivel, lang)}</span>"
+            f"<button class=ref title='{e(T('ui_copiar', lang))}'>{e(h.ref)}</button>"
+            f"{f'<span class=pin>{pin} {e(h.pin)}</span>' if h.pin else ''}"
+            f"<label class=ok><input type=checkbox> {T('ui_revisado', lang)}</label></div>"
+            f"<div class=msg>{e(tr(h.mensaje))}</div>{bloque}</article>")
+    cuenta = {n: sum(1 for h in r.hallazgos if h.nivel == n and not (n == "INFO" and (
+        "sin Chip Card" in h.mensaje or h.mensaje.startswith("símbolo verificado")))) for n in NIVELES}
+    probables = cuenta["PROBABLE"]
+    if r.alertas:
+        veredicto = T("ver_errores", lang, n=r.alertas) + (T("ver_ademas", lang, n=probables) if probables else "")
+        tono = "CONFIRMADO"
+    elif probables:
+        veredicto, tono = T("ver_probables", lang, n=probables), "PROBABLE"
+    else:
+        veredicto, tono = T("ver_ok", lang), "OK"
     origen = T(r.origen, lang) if r.origen in _ORIGENES else r.origen
     nota = f"<p class=sub><i>{T('nota_traduccion', lang)}</i></p>" if lang not in ("es", "en") else ""
     if r.kicad5:
-        aviso = html.escape(T("kicad5", lang, c=r.kicad5[0], t=r.kicad5[1]))
+        aviso = e(T("kicad5", lang, c=r.kicad5[0], t=r.kicad5[1]))
         nota += "<div class=su>" + re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", aviso) + "</div>"
     explicacion = ""
     if r.explicacion:
-        parrafos = "".join(f"<p>{html.escape(p)}</p>" for p in r.explicacion.split("\n") if p.strip())
+        parrafos = "".join(f"<p>{e(x)}</p>" for x in r.explicacion.split("\n") if x.strip())
         explicacion = (f"<div class=su><b>{T('explicacion', lang)}</b>{parrafos}"
-                       f"<p class=sub>{html.escape(T('explicacion_aviso', lang, m=r.modelo_explicacion))}</p></div>")
+                       f"<p class=sub>{e(T('explicacion_aviso', lang, m=r.modelo_explicacion))}</p></div>")
     con_ev = sum(1 for h in r.hallazgos if (r.evidencias or {}).get(id(h)))
-    return f"""<!DOCTYPE html><html lang={lang}><meta charset=utf-8><title>Chip555 · {html.escape(r.entrada.name)}</title>
-<style>body{{font:15px/1.45 system-ui,sans-serif;max-width:1150px;margin:32px auto;padding:0 16px;color:#1b1b1b}}
-h1{{font-size:22px;margin:0 0 4px}}h2{{font-size:17px;margin:28px 0 8px}}.sub{{color:#666;margin-bottom:20px}}
-table{{border-collapse:collapse;width:100%}}td{{border-bottom:1px solid #eee;padding:9px 6px;vertical-align:top}}
-.n{{color:#fff;border-radius:4px;padding:2px 6px;font-size:12px;font-weight:600}}.ev{{color:#666;font-size:13px;margin-top:4px}}
-.su{{margin-top:6px;padding:6px 9px;background:#f1f8e9;border-left:3px solid #7cb342;font-size:14px}}
-.ds{{margin-top:8px;font-size:13px}}.ds img{{display:block;max-width:100%;margin-top:6px;border:1px solid #ddd}}
-.cita{{background:#fff3b0;text-decoration:underline;text-decoration-color:#d32f2f;text-underline-offset:3px}}
-.k{{display:inline-block;margin-right:18px}}ol li{{margin:4px 0}}</style>
-<h1>{html.escape(T("titulo", lang, n=r.entrada.name))}</h1>
-<div class=sub>{T("fuente", lang)}: {html.escape(origen)} · {T("simbolos_oficiales", lang)}: {r.simbolos_oficiales} ·
+    filtros = "".join(f"<button data-f={n} class='f {n}'>{T(k, lang)} <b>{cuenta[n]}</b></button>"
+                      for n, k in (("CONFIRMADO", "confirmadas"), ("PROBABLE", "para_revisar"), ("INFO", "INFO"))
+                      if cuenta[n])
+    extra = ""
+    if sin_card:
+        extra += (f"<details class=sec><summary>{T('ui_sin_datos', lang)} ({len(sin_card)})</summary>"
+                  f"<p>{T('ui_sin_datos_texto', lang)}</p><ul>"
+                  + "".join(f"<li><code>{e(p)}</code> ({e(', '.join(refs))})</li>" for p, refs in sorted(sin_card.items()))
+                  + f"</ul><p class=sub>{e(T('generar_cards', lang))}</p></details>")
+    if verificados:
+        extra += (f"<details class=sec><summary>{T('verificados', lang)} ({len(verificados)})</summary><ul>"
+                  + "".join(f"<li><b>{e(h.ref)}</b>: {e(tr(h.mensaje).split(': ', 1)[-1])}</li>" for h in verificados)
+                  + "</ul></details>")
+    return f"""<!DOCTYPE html><html lang={lang}><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Chip555 · {e(r.entrada.name)}</title>
+<style>
+:root{{--fondo:#fff;--texto:#1b1b1b;--suave:#666;--linea:#e6e6e6;--tarjeta:#fafafa;--su:#f1f8e9;--cita:#fff3b0}}
+@media(prefers-color-scheme:dark){{:root{{--fondo:#16181b;--texto:#e8e8e8;--suave:#9aa0a6;--linea:#2c3035;
+--tarjeta:#1e2125;--su:#1f2a1c;--cita:#5c4f00}}}}
+body{{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:28px auto;padding:0 16px;background:var(--fondo);
+color:var(--texto)}}a{{color:inherit}}h1{{font-size:22px;margin:0 0 4px}}h2{{font-size:17px;margin:28px 0 8px}}
+.sub{{color:var(--suave)}}.ver{{font-size:18px;font-weight:600;padding:12px 14px;border-radius:8px;margin:16px 0}}
+.ver.CONFIRMADO{{background:#c6282818;color:#c62828}}.ver.PROBABLE{{background:#ef6c0018;color:#ef6c00}}
+.ver.OK{{background:#2e7d3218;color:#2e7d32}}
+.barra{{position:sticky;top:0;background:var(--fondo);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;
+align-items:center;border-bottom:1px solid var(--linea);z-index:2}}
+.barra input{{flex:1;min-width:220px;padding:7px 10px;border:1px solid var(--linea);border-radius:6px;
+background:var(--tarjeta);color:var(--texto)}}
+button{{font:inherit;cursor:pointer;border:1px solid var(--linea);background:var(--tarjeta);color:var(--texto);
+border-radius:6px;padding:5px 10px}}button.activo{{outline:2px solid currentColor}}
+.f.CONFIRMADO{{color:#c62828}}.f.PROBABLE{{color:#ef6c00}}.f.INFO{{color:#546e7a}}
+.prog{{flex-basis:100%;height:5px;background:var(--linea);border-radius:3px;overflow:hidden}}
+.prog i{{display:block;height:100%;width:0;background:#2e7d32;transition:width .2s}}
+.h{{border:1px solid var(--linea);border-left:4px solid;border-radius:8px;padding:10px 12px;margin:10px 0;
+background:var(--tarjeta)}}.h.CONFIRMADO{{border-left-color:#c62828}}.h.PROBABLE{{border-left-color:#ef6c00}}
+.h.INFO{{border-left-color:#546e7a}}.h.hecho{{opacity:.45}}.h.hecho .msg{{text-decoration:line-through}}
+.cab{{display:flex;gap:10px;align-items:center;flex-wrap:wrap}}
+.n{{color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}}
+.CONFIRMADO .n{{background:#c62828}}.PROBABLE .n{{background:#ef6c00}}.INFO .n{{background:#546e7a}}
+.ref{{font-weight:700;padding:1px 8px}}.pin{{color:var(--suave)}}.ok{{margin-left:auto;font-size:13px;color:var(--suave)}}
+.msg{{margin-top:6px}}.ev{{color:var(--suave);font-size:13px;margin-top:4px}}
+.su{{margin-top:8px;padding:6px 9px;background:var(--su);border-left:3px solid #7cb342;font-size:14px}}
+.ds{{margin-top:8px;font-size:13px}}.ds img{{display:block;max-width:100%;margin-top:6px;border:1px solid var(--linea);
+cursor:zoom-in}}.cita{{background:var(--cita);text-decoration:underline;text-decoration-color:#d32f2f;
+text-underline-offset:3px}}.sec{{margin:14px 0}}.sec summary{{cursor:pointer;font-weight:600}}
+#zoom{{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:9;
+cursor:zoom-out}}#zoom img{{max-width:96vw;max-height:94vh;background:#fff}}
+.oculto{{display:none}}ol li{{margin:4px 0}}
+@media print{{.barra,.ok,#zoom{{display:none!important}}.h{{break-inside:avoid}}details{{display:block}}}}
+</style>
+<h1>{e(T("titulo", lang, n=r.entrada.name))}</h1>
+<div class=sub>{T("fuente", lang)}: {e(origen)} · {T("simbolos_oficiales", lang)}: {r.simbolos_oficiales} ·
 {T("con_evidencia", lang)}: {con_ev}</div>{nota}
-<p><span class=k>{T("confirmadas", lang)}: <b style='color:{_COLOR["CONFIRMADO"]}'>{cuenta["CONFIRMADO"]}</b></span>
-<span class=k>{T("para_revisar", lang)}: <b style='color:{_COLOR["PROBABLE"]}'>{cuenta["PROBABLE"]}</b></span></p>
-{explicacion}
-<table>{"".join(filas) or f"<tr><td>{T('sin_hallazgos', lang)}</td></tr>"}</table>
-{f"<h2>{T('sugerencias', lang)}</h2><ol>{lista_sug}</ol>" if lista_sug else ""}
-<p class=sub>{T("leyenda", lang)} {T("pie", lang)}</p></html>"""
+<div class='ver {tono}'>{e(veredicto)}</div>{explicacion}
+<div class=barra data-progreso="{e(T('ui_progreso', lang, a='{a}', b='{b}'))}">
+<button data-f=todos class='f activo'>{T("ui_todos", lang)}</button>{filtros}
+<input type=search placeholder="{e(T('ui_buscar', lang))}"><span class=sub id=cuantos></span>
+<div class=prog><i></i></div></div>
+<main>{"".join(tarjetas) or f"<p>{T('sin_hallazgos', lang)}</p>"}</main>
+{extra}
+<p class=sub>{e(" ".join(x for x in re.split(r"(?<=[.。])\s*", T("leyenda", lang)) if x and "ERC" not in x))}
+{T("pie", lang)}</p>
+<div id=zoom><img alt=""></div>
+<script>
+(function(){{
+var tarjetas=[].slice.call(document.querySelectorAll('.h')),barra=document.querySelector('.barra'),
+    busca=barra.querySelector('input'),filtro='todos',clave='chip555:'+{json.dumps(r.entrada.name)}+':';
+function leer(k){{try{{return localStorage.getItem(clave+k)}}catch(e){{return null}}}}
+function guardar(k,v){{try{{v?localStorage.setItem(clave+k,'1'):localStorage.removeItem(clave+k)}}catch(e){{}}}}
+function progreso(){{
+  var importantes=tarjetas.filter(function(t){{return t.dataset.nivel!=='INFO'}}),
+      hechos=importantes.filter(function(t){{return t.classList.contains('hecho')}}).length;
+  document.getElementById('cuantos').textContent=importantes.length?
+    barra.dataset.progreso.replace('{{a}}',hechos).replace('{{b}}',importantes.length):'';
+  barra.querySelector('.prog i').style.width=importantes.length?(100*hechos/importantes.length)+'%':'0';
+}}
+function aplicar(){{
+  var q=busca.value.trim().toLowerCase();
+  tarjetas.forEach(function(t){{
+    var ok=(filtro==='todos'||t.dataset.nivel===filtro)&&(!q||t.dataset.q.indexOf(q)>=0);
+    t.classList.toggle('oculto',!ok);
+  }});
+}}
+tarjetas.forEach(function(t){{
+  var c=t.querySelector('input');
+  if(leer(t.dataset.id)){{c.checked=true;t.classList.add('hecho')}}
+  c.addEventListener('change',function(){{t.classList.toggle('hecho',c.checked);guardar(t.dataset.id,c.checked);progreso()}});
+  t.querySelector('.ref').addEventListener('click',function(){{
+    var b=this,texto=b.textContent;
+    try{{navigator.clipboard.writeText(texto).then(function(){{b.textContent='✓ '+texto;
+      setTimeout(function(){{b.textContent=texto}},1200)}})}}catch(e){{}}
+  }});
+}});
+[].forEach.call(barra.querySelectorAll('button'),function(b){{
+  b.addEventListener('click',function(){{
+    [].forEach.call(barra.querySelectorAll('button'),function(x){{x.classList.remove('activo')}});
+    b.classList.add('activo');filtro=b.dataset.f;aplicar();
+  }});
+}});
+busca.addEventListener('input',aplicar);
+var zoom=document.getElementById('zoom');
+[].forEach.call(document.querySelectorAll('.ds img'),function(i){{
+  i.addEventListener('click',function(){{zoom.querySelector('img').src=i.src;zoom.style.display='flex'}});
+}});
+zoom.addEventListener('click',function(){{zoom.style.display='none'}});
+document.addEventListener('keydown',function(ev){{if(ev.key==='Escape')zoom.style.display='none'}});
+progreso();
+}})();
+</script></html>"""
 
 
 EXT_KICAD = (".kicad_pcb", ".kicad_sch", ".kicad_pro", ".zip", ".xml", ".net")

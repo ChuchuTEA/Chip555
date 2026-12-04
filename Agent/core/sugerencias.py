@@ -4,17 +4,17 @@ import re
 _REGLAS = [
     (r"su datasheet pide al menos .* µF para que sea estable", "Sube el capacitor de salida al valor que pide el "
                                                                "datasheet (y del tipo que pide: algunos LDO viejos quieren "
-                                                               "tantalio o una ESR mínima). Ponelo pegado al pin de salida."),
+                                                               "tantalio o una ESR mínima). Ponlo pegado al pin de salida."),
     (r"no coincide con el oficial", "Corrige el símbolo en tu librería contra la tabla de pines del datasheet. "
                                     "`chip555 arreglar <librería>.kicad_sym --nombres` te muestra el cambio y con --aplicar lo hace (con respaldo)."),
-    (r"(RESET|RST|MCLR|BOOT)\w* sin conectar", "Si el datasheet dice que trae pull-up interno (ver la evidencia), "
+    (r"(RESET|RST|MCLR|BOOT)[\w}]* sin conectar", "Si el datasheet dice que trae pull-up interno (ver la evidencia), "
                                                "está bien. Si no: 10 kΩ al pull que corresponda y 100 nF a masa "
                                                "para el reset."),
     (r"sin conectar: revisa si el chip trae pull", "Define el pin con una resistencia (10–100 kΩ) al estado que lo "
                                                    "deja habilitado/deshabilitado, salvo que el datasheet diga que "
                                                    "tiene pull interno."),
     (r"pad térmico", "Conecta el pad expuesto a masa con varias vías térmicas (además disipa el calor)."),
-    (r"pin de alimentación .* sin conectar", "Conectalo a su alimentación con su capacitor de desacoplo; si el "
+    (r"pin de alimentación .* sin conectar", "Conéctalo a su alimentación con su capacitor de desacoplo; si el "
                                              "datasheet dice que es opcional, déjalo y márcalo con un símbolo No Connect."),
     (r"pin de masa .* está en", "Es un corto: revisa la etiqueta de esa red o el símbolo (pin de masa mal asignado)."),
     (r"pin de alimentación .* está en GND|alimentación .* está en", "El chip no se alimenta: revisa la etiqueta o el "
@@ -23,7 +23,8 @@ _REGLAS = [
                          "cerca posible del pin y con vía directa a masa."),
     (r"salida .* sin capacitor", "Agrega el capacitor de salida que pide el datasheet (valor y tipo/ESR en la "
                                  "sección de aplicación): sin él muchos reguladores oscilan."),
-    (r"pull-up", "Pon una resistencia de 2,2–4,7 kΩ a la tensión del bus en SDA y otra en SCL (un solo juego por bus)."),
+    (r"pide más de 3 mA", "Usa una pull-up más grande: por lo menos el mínimo del aviso (2,2–4,7 kΩ suele andar)."),
+    (r"sin resistencia de pull-up", "Pon una resistencia de 2,2–4,7 kΩ a la tensión del bus en SDA y otra en SCL (un solo juego por bus)."),
     (r"dos salidas", "Dos salidas en la misma red se pelean: sepáralas, o usa diodos/OR-ing si es a propósito."),
     (r"diodo al revés.*conmutación", "Gira el diodo: el cátodo (la banda) va al nodo de conmutación (SW) y el ánodo "
                                     "a masa."),

@@ -210,3 +210,13 @@ def test_desplegar_copia_de_nuevo_si_cambia_el_build_aunque_sea_la_misma_version
     (d / ".build").write_text("1.0.0-rc1 otro build")
     c.desplegar(o, d)
     assert (d / "Agent" / "a.py").read_text() == "2"
+
+
+def test_reset_con_nombre_de_kicad_recibe_la_sugerencia_del_reset_y_no_la_del_i2c():
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace as N
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Agent"))
+    from core.sugerencias import sugerencia
+    m = "~{RST} sin conectar: si el chip no trae pull-up/pull-down interno, causa reinicios o que no arranque"
+    assert "reset" in sugerencia(N(mensaje=m)) and "SDA" not in sugerencia(N(mensaje=m))

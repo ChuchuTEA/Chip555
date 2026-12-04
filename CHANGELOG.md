@@ -21,6 +21,9 @@ First public release.
   pins of a large connector and RC filters from another rail count as sources (8 → 0 notes on the test boards).
   Values written with the footprint (`R_10k_0402`) and analog rails (`+5VA`) are understood.
 - Messages in Spanish use neutral Spanish instead of the Rioplatense voseo.
+- Interactive HTML report, still one offline file: filter by level, search, "checked" per finding (remembered by
+  the browser) with a progress bar, click a reference to copy it, click a datasheet page to zoom, dark mode, and
+  why some chips have no highlighted datasheet.
 
 ### Measured
 - 109 open-source boards: 98.4% of 1,452 seeded errors found, 0.07 confirmed false alarms per board.
