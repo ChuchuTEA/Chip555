@@ -232,6 +232,14 @@ de.DonarBoton=Spenden
 ru.DonarBoton=Пожертвовать
 zh.DonarBoton=捐赠
 ja.DonarBoton=寄付する
+es.BotonFallo=Windows no dejó agregar el botón a KiCad. Suele ser el "Acceso controlado a carpetas" de Seguridad de Windows.%n%nChip555 ya está instalado y funciona. Para tener el botón: en Seguridad de Windows → Protección contra ransomware → Permitir una aplicación, agregar chip555.exe, y después usar "Agregar el botón a KiCad" en el menú Inicio.
+en.BotonFallo=Windows did not let Chip555 add the button to KiCad. This is usually "Controlled folder access" in Windows Security.%n%nChip555 is installed and works. To get the button: in Windows Security → Ransomware protection → Allow an app, add chip555.exe, then use "Add the button to KiCad" in the Start menu.
+pt.BotonFallo=O Windows não deixou adicionar o botão ao KiCad. Normalmente é o "Acesso controlado a pastas" da Segurança do Windows.%n%nO Chip555 já está instalado e funciona. Para ter o botão: em Segurança do Windows → Proteção contra ransomware → Permitir um aplicativo, adicione chip555.exe e depois use "Adicionar o botão ao KiCad" no menu Iniciar.
+fr.BotonFallo=Windows n'a pas laissé Chip555 ajouter le bouton à KiCad. C'est souvent « Dossiers contrôlés » de la Sécurité Windows.%n%nChip555 est installé et fonctionne. Pour avoir le bouton : Sécurité Windows → Protection contre les ransomware → Autoriser une application, ajoutez chip555.exe, puis utilisez « Ajouter le bouton à KiCad » dans le menu Démarrer.
+de.BotonFallo=Windows hat das Hinzufügen der Schaltfläche zu KiCad blockiert. Meist ist das der „überwachte Ordnerzugriff“ der Windows-Sicherheit.%n%nChip555 ist installiert und funktioniert. Für die Schaltfläche: Windows-Sicherheit → Ransomware-Schutz → App zulassen, chip555.exe hinzufügen und dann „Schaltfläche zu KiCad hinzufügen“ im Startmenü verwenden.
+ru.BotonFallo=Windows не позволила добавить кнопку в KiCad. Обычно это «Контролируемый доступ к папкам» в Безопасности Windows.%n%nChip555 установлен и работает. Чтобы получить кнопку: Безопасность Windows → Защита от программ-шантажистов → Разрешить работу приложения, добавьте chip555.exe и затем используйте «Добавить кнопку в KiCad» в меню «Пуск».
+zh.BotonFallo=Windows 阻止了向 KiCad 添加按钮，通常是 Windows 安全中心的“受控文件夹访问”。%n%nChip555 已安装并可正常使用。要获得按钮：在 Windows 安全中心 → 勒索软件防护 → 允许应用，添加 chip555.exe，然后在开始菜单中使用“向 KiCad 添加按钮”。
+ja.BotonFallo=Windows によって KiCad へのボタン追加がブロックされました。多くの場合、Windows セキュリティの「コントロールされたフォルダー アクセス」が原因です。%n%nChip555 はインストール済みで使用できます。ボタンを使うには、Windows セキュリティ → ランサムウェア防止 → アプリを許可 で chip555.exe を追加し、スタートメニューの「KiCad にボタンを追加」を実行してください。
 
 
 [Tasks]
@@ -254,8 +262,7 @@ Name: "{group}\{cm:UninstallProgram,Chip555}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{cm:Escritorio}"; Filename: "{app}\chip555.exe"; Parameters: "revisar"; IconFilename: "{app}\chip555.ico"; Tasks: escritorio
 
 [Run]
-; durante la instalación, sin ventana: el usuario solo ve la barra de progreso
-Filename: "{app}\chip555.exe"; Parameters: "plugin"; StatusMsg: "{cm:AgregandoBoton}"; Flags: runhidden waituntilterminated; Tasks: kicad
+; el botón de KiCad se agrega en CurStepChanged: así se ve si Windows lo bloqueó y se explica qué hacer
 ; pantalla final
 Filename: "{app}\chip555.exe"; Parameters: "revisar"; Description: "{cm:RevisarAhora}"; Flags: postinstall nowait skipifsilent
 
@@ -403,10 +410,22 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  CodigoBoton: Integer;
 begin
   // el idioma elegido acá es el que usa Chip555 para sus mensajes e informes
   if CurStep = ssPostInstall then
+  begin
     SaveStringToFile(ExpandConstant('{app}\idioma.txt'), ActiveLanguage, False);
+    if WizardIsTaskSelected('kicad') then
+    begin
+      // sin ventana; si falla (Acceso controlado a carpetas, Documentos de solo lectura) se dice en vez de callarlo
+      WizardForm.StatusLabel.Caption := CustomMessage('AgregandoBoton');
+      if not Exec(ExpandConstant('{app}\chip555.exe'), 'plugin', '', SW_HIDE, ewWaitUntilTerminated, CodigoBoton)
+         or (CodigoBoton <> 0) then
+        SuppressibleMsgBox(CustomMessage('BotonFallo'), mbInformation, MB_OK, IDOK);
+    end;
+  end;
 end;
 
 // KiCad crea Documentos\KiCad\<versión> la primera vez que se abre: ahí va el botón.
@@ -425,6 +444,8 @@ procedure CurPageChanged(CurPageID: Integer);
 begin
   if CurPageID <> wpSelectTasks then
     Exit;
+  // sin página "Listo para instalar", este botón ya instala: que lo diga (el texto de arriba dice "solo falta Instalar")
+  WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
   // sin KiCad no hay casilla del botón: explicar por qué en la misma pantalla, sin ventanas emergentes
   if not KiCadListo then
   begin

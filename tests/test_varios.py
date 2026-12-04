@@ -120,8 +120,8 @@ def test_veredicto_de_una_linea():
     spec.loader.exec_module(rk)
     h = lambda n: N(nivel=n)
     assert rk.veredicto(N(alertas=0, hallazgos=[])).startswith("✓")
-    assert rk.veredicto(N(alertas=0, hallazgos=[h("PROBABLE"), h("INFO")])).startswith("⚠ Sin errores seguros; 1")
-    assert "2 error" in rk.veredicto(N(alertas=2, hallazgos=[h("CONFIRMADO")] * 2))
+    assert rk.veredicto(N(alertas=0, hallazgos=[h("PROBABLE"), h("INFO")])).startswith("⚠ Sin errores seguros. Para revisar: 1")
+    assert "Errores seguros: 2" in rk.veredicto(N(alertas=2, hallazgos=[h("CONFIRMADO")] * 2))
 
 
 def test_idioma_del_instalador(tmp_path):
