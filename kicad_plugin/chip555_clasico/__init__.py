@@ -89,7 +89,11 @@ def revisar_afuera(home: Path, proyecto: Path):
 
 class Ventana(wx.Frame):
     def __init__(self, resultado, board):
-        super().__init__(None, title=f"Chip555 · {resultado.entrada.name}", size=(1000, 520),
+        # abajo de la pantalla y a lo ancho: así no tapa el componente que se selecciona en la placa
+        area = wx.Display(0).GetClientArea()
+        ancho, alto = int(area.width * 0.62), max(240, int(area.height * 0.3))
+        super().__init__(None, title=f"Chip555 · {resultado.entrada.name}", size=(ancho, alto),
+                         pos=(area.x + area.width - ancho - 16, area.y + area.height - alto - 16),
                          style=wx.DEFAULT_FRAME_STYLE | wx.STAY_ON_TOP)
         self.resultado, self.board = resultado, board
         panel = wx.Panel(self)
@@ -103,8 +107,10 @@ class Ventana(wx.Frame):
             "niveles": {}}
         self.estado = wx.StaticText(panel, label=self.t["estado"])
         self.lista = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
-        for i, (col, ancho) in enumerate(zip(self.t["columnas"], (100, 110, 50, 700))):
-            self.lista.InsertColumn(i, col, width=ancho)
+        dip = getattr(self, "FromDIP", lambda x: x)  # wxPython 4.0 (KiCad 6) no lo tiene
+        anchos = (dip(130), dip(70), dip(50))
+        for i, (col, w) in enumerate(zip(self.t["columnas"], anchos + (ancho - sum(anchos) - dip(40),))):
+            self.lista.InsertColumn(i, col, width=w)
         colores = {"CONFIRMADO": wx.Colour(198, 40, 40), "PROBABLE": wx.Colour(239, 108, 0)}
         self.filas = [h for h in resultado.hallazgos
                       if not getattr(h, "oculto", h.nivel == "INFO" and ("sin Chip Card" in h.mensaje

@@ -63,6 +63,24 @@ def instalar(destino_version: Path, ipc: bool = False) -> Path:
     return destino_version / "plugins" / "chip555"
 
 
+def refrescar(base: Path | None = None) -> list[Path]:
+    """Si el botón ya está instalado y su código quedó viejo (se actualizó Chip555), lo reemplaza por el actual.
+    Conserva a dónde apunta (chip555_home.txt / chip555_exe.txt). Lo llama chip555 al arrancar; cuesta milisegundos."""
+    hechos = []
+    for v in carpetas_kicad(base):
+        for destino, origen in ((v / "scripting" / "plugins" / "chip555_revisar", CLASICO), (v / "plugins" / "chip555", ORIGEN)):
+            if not (destino / "chip555_home.txt").is_file():
+                continue
+            viejos = [f.name for f in origen.glob("*.py") if not (destino / f.name).exists()
+                      or (destino / f.name).read_bytes() != f.read_bytes()]
+            if viejos:
+                for f in origen.iterdir():
+                    if f.is_file() and f.name not in ("chip555_home.txt", "chip555_exe.txt", "ultimo_error.txt"):
+                        shutil.copy2(f, destino / f.name)
+                hechos.append(destino)
+    return hechos
+
+
 def quitar(destino_version: Path) -> list[Path]:
     """Borra el botón de esa versión de KiCad. Solo carpetas que puso Chip555 (tienen chip555_home.txt)."""
     borradas = []

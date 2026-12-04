@@ -182,3 +182,16 @@ def test_quitar_solo_borra_lo_de_chip555(tmp_path):
     ajeno.mkdir(parents=True)
     assert ip.quitar(v) == [nuestro]
     assert not nuestro.exists() and ajeno.exists()
+
+
+def test_refrescar_actualiza_el_boton_viejo_sin_perder_a_donde_apunta(tmp_path):
+    import instalar_plugin_kicad as ip
+    v = tmp_path / "KiCad" / "10.0"
+    v.mkdir(parents=True)
+    destino = ip.instalar(v)
+    (destino / "chip555_exe.txt").write_text("C:/Programas/chip555.exe", encoding="utf-8")
+    (destino / "__init__.py").write_text("# versión vieja", encoding="utf-8")
+    assert ip.refrescar(tmp_path / "KiCad") == [destino]
+    assert (destino / "__init__.py").read_bytes() == (ip.CLASICO / "__init__.py").read_bytes()
+    assert (destino / "chip555_exe.txt").read_text(encoding="utf-8") == "C:/Programas/chip555.exe"
+    assert ip.refrescar(tmp_path / "KiCad") == []  # ya está al día: no toca nada

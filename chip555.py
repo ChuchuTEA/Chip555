@@ -140,6 +140,11 @@ def main(argv) -> int:
         print(ayuda(dev))
         return 0
     cmd, resto = args[0], args[1:]
+    try:  # el botón de KiCad es una copia: si Chip555 se actualizó, que se actualice también (sin pedir nada)
+        from instalar_plugin_kicad import refrescar
+        refrescar()
+    except Exception:
+        pass
     if cmd == "mcp":  # servidor para agentes de IA (Claude, Cursor...): ver docs/MCP.md
         from core import servidor_mcp
         if "--config" in resto:
