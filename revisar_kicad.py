@@ -78,7 +78,7 @@ def main() -> int:
     print("\n" + veredicto(r))
     # doble clic o menú Inicio: abrir el informe solo; nadie tiene que ir a buscar el .html a la carpeta
     if (ventana_propia() or "--abrir" in sys.argv) and "--json" not in sys.argv:
-        if html.exists():
+        if html.exists() and os.environ.get("CHIP555_NO_ABRIR") != "1":
             import webbrowser
             webbrowser.open(html.as_uri())
         aviso_de_version()

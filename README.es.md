@@ -88,7 +88,7 @@ flowchart LR
     CC --> C
 ```
 
-`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 204 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
+`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 206 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
 
 ## Licencias
 

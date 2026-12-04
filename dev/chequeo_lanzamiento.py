@@ -45,7 +45,8 @@ def chequeos():
 
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8") if (ROOT / "CHANGELOG.md").exists() else ""
-    yield f"CHANGELOG tiene {version}", re.search(rf"^## \[?{re.escape(version)}\]?", changelog, re.M) is not None, \
+    base = version.split("-")[0]  # 1.0.0-rc1 usa la sección de 1.0.0
+    yield f"CHANGELOG tiene {version}", re.search(rf"^## \[?{re.escape(base)}\]?", changelog, re.M) is not None, \
         "agregá la sección o subí VERSION"
 
     for nombre in ("README.md", "README.es.md"):

@@ -90,3 +90,25 @@ def test_red_de_alimentacion_que_nada_genera():
                 {"U1": {"4": ("VCC", "power_in"), "3": ("GND", "power_in")}, "C1": DOS,
                  "J4": {str(i): ("", "passive") for i in range(1, 9)}})
     assert any(m.startswith("INFO") and "de dónde sale 5V" in m for m in msgs(net))
+
+
+def test_capacitor_de_salida_del_ldo_por_valor():
+    from core.kicad import Netlist
+    from core.reglas import microfaradios, revisar_reglas
+
+    def placa(cout):
+        comps = {"U1": {"value": "AP2112K-3.3", "mpn": "", "footprint": "", "lib": "x", "part": "AP2112"},
+                 "C1": {"value": "10u", "mpn": "", "footprint": "", "lib": "Device", "part": "C"},
+                 "C2": {"value": cout, "mpn": "", "footprint": "", "lib": "Device", "part": "C"}}
+        pines = {("x", "AP2112"): {"1": ("VIN", "power_in"), "2": ("GND", "power_in"), "5": ("VOUT", "power_out")}}
+        redes = {"+5V": [("U1", "1", "VIN"), ("C1", "1", "")], "GND": [("U1", "2", "GND"), ("C1", "2", ""), ("C2", "2", "")],
+                 "+3V3": [("U1", "5", "VOUT"), ("C2", "1", "")]}
+        return Netlist(comps, redes, pines)
+
+    def avisos(cout):
+        return [h for h in revisar_reglas(placa(cout)) if "datasheet pide al menos" in h.mensaje]
+
+    assert microfaradios("4u7") == 4.7 and microfaradios("100nF") == 0.1
+    assert avisos("100n") and avisos("100n")[0].nivel == "PROBABLE"
+    assert not avisos("1u") and not avisos("2.2uF")
+    assert not avisos("raro")  # un valor que no se entiende: no opina

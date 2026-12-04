@@ -2,6 +2,9 @@
 import re
 
 _REGLAS = [
+    (r"su datasheet pide al menos .* µF para que sea estable", "Subí el capacitor de salida al valor que pide el "
+                                                               "datasheet (y del tipo que pide: algunos LDO viejos quieren "
+                                                               "tantalio o una ESR mínima). Ponelo pegado al pin de salida."),
     (r"no coincide con el oficial", "Corregí el símbolo en tu librería contra la tabla de pines del datasheet. "
                                     "`chip555 arreglar <librería>.kicad_sym --nombres` te muestra el cambio y con --aplicar lo hace (con respaldo)."),
     (r"(RESET|RST|MCLR|BOOT)\w* sin conectar", "Si el datasheet dice que trae pull-up interno (ver la evidencia), "

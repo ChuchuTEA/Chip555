@@ -1,0 +1,65 @@
+name: multiplataforma
+# Arma chip555 para Linux y macOS y lo prueba de punta a punta (revisar una placa, servidor MCP).
+# Sin una Mac a mano, esto es lo que dice si funciona ahí. Manual o con un tag v*: con tag, sube los zip al
+# borrador del Release como versiones experimentales.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  construir:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            nombre: linux-x64
+          - os: macos-latest
+            nombre: macos-arm64
+          - os: macos-13
+            nombre: macos-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install pyinstaller "mcp>=1.2" pytest
+      - name: Tests
+        run: python -m pytest -q tests
+      - name: Ejecutable
+        run: pyinstaller instalador/chip555.spec --distpath dist --workpath build -y
+      - name: Prueba de punta a punta
+        env:
+          CHIP555_SIN_INTERNET: "1"
+          CHIP555_NO_ABRIR: "1"
+        run: |
+          ./dist/chip555 mcp --config
+          set +e
+          ./dist/chip555 revisar tests/fixtures/placa_prueba.xml
+          codigo=$?
+          set -e
+          # 1 = encontró la alerta confirmada que tiene la placa de prueba; 0 o 2+ es un problema
+          if [ "$codigo" -ne 1 ]; then echo "revisar devolvió $codigo"; exit 1; fi
+      - name: Empaquetar
+        run: |
+          v=$(cat VERSION)
+          mkdir -p paquete/Chip555
+          cp dist/chip555 LICENSE paquete/Chip555/
+          cp docs/THIRD_PARTY.md paquete/Chip555/THIRD_PARTY.txt
+          printf 'Chip555 %s (%s, experimental)\n\n./chip555 revisar placa.kicad_sch\n./chip555 plugin   # agrega el botón a KiCad\n./chip555 mcp --config\n\nhttps://github.com/ChuchuTEA/Chip555\n' "$v" "${{ matrix.nombre }}" > paquete/Chip555/LEEME.txt
+          cd paquete && zip -qr "../Chip555-${{ matrix.nombre }}-$v.zip" Chip555
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chip555-${{ matrix.nombre }}
+          path: Chip555-*.zip
+      - name: Subir al borrador del Release (solo con tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do gh release view "${{ github.ref_name }}" >/dev/null 2>&1 && break; sleep 30; done
+          gh release upload "${{ github.ref_name }}" Chip555-*.zip --clobber

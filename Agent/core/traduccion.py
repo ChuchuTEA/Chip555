@@ -119,6 +119,8 @@ _HALLAZGOS = [_m(*p) for p in [
      "the {fb} divider gives {vout} V, but the output is named {s} ({esp} V): check the resistors (reference {v} V)"),
     ("pull-up de {red} de {val}: con {vb} V pide más de 3 mA para bajar la línea (mínimo ≈ {m} kΩ)",
      "{red} pull-up of {val}: at {vb} V it needs more than 3 mA to pull the line low (minimum ≈ {m} kΩ)"),
+    ("la salida de {p} ({red}) tiene {t} µF en total; su datasheet pide al menos {m} µF para que sea estable",
+     "the {p} output ({red}) has {t} µF in total; its datasheet asks for at least {m} µF to be stable"),
     ("pull-up de {red} de {val}: alto para 400 kHz (flancos lentos); sirve a 100 kHz con pocos dispositivos",
      "{red} pull-up of {val}: high for 400 kHz (slow edges); fine at 100 kHz with few devices"),
     ("¿de dónde sale {red}? alimenta a {q} pero no le llega ningún regulador, USB, batería ni conector de "
@@ -220,6 +222,10 @@ _SUGERENCIAS = {
         "Pull BOOT0 to ground with 10 kΩ and keep the button to VDD only for entering the bootloader.",
     "Agregá 10 kΩ de BOOT0 a masa para que arranque siempre tu programa.":
         "Add 10 kΩ from BOOT0 to ground so your program always boots.",
+    "Subí el capacitor de salida al valor que pide el datasheet (y del tipo que pide: algunos LDO viejos quieren "
+    "tantalio o una ESR mínima). Ponelo pegado al pin de salida.":
+        "Raise the output capacitor to the value the datasheet asks for (and the type: some older LDOs want tantalum "
+        "or a minimum ESR). Place it right at the output pin.",
     "Un TVS/ESD de baja capacidad (USBLC6, TPD2E2U06, PESD2CAN) pegado al conector.":
         "A low-capacitance TVS/ESD part (USBLC6, TPD2E2U06, PESD2CAN) right at the connector.",
     "Revisá en el datasheet si el pin de 3,3 V es tolerante a 5 V (\"5 V tolerant\", FT). Si no: divisor resistivo, "

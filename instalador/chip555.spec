@@ -49,5 +49,8 @@ a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos(),
              excludes=["core", "PyQt6", "google", "slack_bolt", "pypdf", "pdfplumber", "pypdfium2"],
              noarchive=False)
 pyz = PYZ(a.pure)
+import sys  # noqa: E402
+
+# el .ico es de Windows; en macOS y Linux el ejecutable va sin ícono (es de línea de comandos)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="chip555", console=True, upx=False,
-          icon=str(RAIZ / "instalador" / "chip555.ico"))
+          icon=str(RAIZ / "instalador" / "chip555.ico") if sys.platform == "win32" else None)

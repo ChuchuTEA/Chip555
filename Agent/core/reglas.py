@@ -315,6 +315,27 @@ _VREF = [(r"(?i)^(LM317|LM1117|AMS1117|LD1117|LM350|LM338)", 1.25, True), (r"(?i
 _USB_C_PADS = {"CC1": {"A5"}, "CC2": {"B5"}, "SBU1": {"A8"}, "SBU2": {"B8"}}
 
 
+# capacitancia mínima de salida para que el LDO sea estable (µF), según su datasheet. Tabla a mano y corta a propósito:
+# solo partes cuyo número es claro en la hoja de datos. Las Chip Cards revisadas la van a reemplazar.
+_COUT_MIN = [(r"(?i)^AMS1117", 22, "AMS1117"), (r"(?i)^LM1117", 10, "LM1117"), (r"(?i)^AP2112", 1, "AP2112"),
+             (r"(?i)^XC6206", 1, "XC6206"), (r"(?i)^MCP1700", 1, "MCP1700"), (r"(?i)^ME6211", 1, "ME6211"),
+             (r"(?i)^RT9013", 1, "RT9013")]
+_MULT_F = {"P": 1e-6, "N": 1e-3, "U": 1.0, "µ": 1.0, "M": 1e3}
+
+
+def microfaradios(valor: str) -> float | None:
+    """'10u' → 10 · '4.7µF 10V' → 4.7 · '100n' → 0.1 · '4u7' → 4.7 · '22uF/16V' → 22. None si no es un valor."""
+    v = (valor or "").strip().replace(",", ".").replace("μ", "µ")
+    m = re.match(r"^(\d+)([pnuµPNU])(\d+)", v)  # 4u7
+    if m:
+        return float(f"{m.group(1)}.{m.group(3)}") * _MULT_F[m.group(2).upper() if m.group(2) != "µ" else "µ"]
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*([pnuµPNU])F?", v)
+    if not m:
+        return None
+    u = m.group(2)
+    return float(m.group(1)) * _MULT_F["µ" if u == "µ" else u.upper()]
+
+
 def ohmios(valor: str) -> float | None:
     """'10k' → 10000 · '4K7' → 4700 · '2.2kΩ 1%' → 2200 · '100R' → 100 · '0R' → 0. None si no es un valor."""
     v = (valor or "").strip().upper().replace("Ω", "").replace("OHM", "").replace(",", ".")
@@ -526,6 +547,28 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
             h.append(Hallazgo("PROBABLE", ref, f"el divisor de {base(pines[fb][0])} da {vout:.2f} V, pero la salida se "
                                                f"llama {_red_base(salida)} ({esperada} V): revisá las resistencias "
                                                f"(referencia {v} V)", fb))
+    # 12) capacitor de salida de un LDO por valor, contra el mínimo que pide su datasheet
+    for ref in sorted(chips):
+        c = comps[ref]
+        parte = c["mpn"] or numero_de_parte(c["value"])
+        minimo = next(((m, nombre) for pat, m, nombre in _COUT_MIN if re.match(pat, parte or "")), None)
+        if not minimo:
+            continue
+        for num, (nombre_pin, _) in pines_de(ref).items():
+            if not _SALIDA_REG.match(base(nombre_pin)):
+                continue
+            red = por_pin.get((ref, num), "")
+            if not red or _es_masa(red):
+                continue
+            valores = [microfaradios(comps.get(r, {}).get("value", "")) for r, _, _ in net.redes.get(red, [])
+                       if r.startswith("C")]
+            if not valores or None in valores:
+                continue  # sin capacitor lo marca otra regla; un valor que no se entiende, mejor no opinar
+            total = sum(valores)
+            if total < minimo[0] * 0.9:
+                h.append(Hallazgo("PROBABLE", ref, f"la salida de {minimo[1]} ({_red_base(red)}) tiene {total:g} µF en "
+                                                   f"total; su datasheet pide al menos {minimo[0]} µF para que sea "
+                                                   "estable", num))
     # 10) valor de los pull-up del I2C
     for red, nodos in sorted(net.redes.items()):
         if not _I2C.search(_red_base(red)) or _NO_I2C.search(red):

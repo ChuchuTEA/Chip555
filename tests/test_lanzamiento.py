@@ -23,3 +23,9 @@ def test_el_chequeo_detecta_archivos_prohibidos():
     assert cl.PROHIBIDOS.search(".env") and cl.PROHIBIDOS.search("semillas.txt")
     assert cl.PROHIBIDOS.search("datasheets/LM555.pdf") and not cl.PROHIBIDOS.search("semillas.ejemplo.txt")
     assert cl.SECRETOS.search("SLACK=" + "xox" + "b-123456789012-abc") and not cl.SECRETOS.search("sk-corto")
+
+
+def test_candidato_usa_la_seccion_de_su_version():
+    nr = _mod("notas_release")
+    notas = nr.notas("v1.0.0-rc1", "## [1.0.0] - unreleased\n\n- uno\n")
+    assert notas.startswith("> **Release candidate**") and "- uno" in notas

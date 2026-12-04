@@ -31,7 +31,8 @@ def carpeta_documentos() -> Path:
 def carpetas_kicad(base: Path | None = None) -> list[Path]:
     """Documentos/KiCad/<versión> de KiCad 6 en adelante (el botón clásico anda de 6 a 10; el IPC, de 9)."""
     bases = [base] if base else [Path(os.environ["KICAD_DOCUMENTS_HOME"])] if os.environ.get("KICAD_DOCUMENTS_HOME") \
-        else [carpeta_documentos() / "KiCad", Path.home() / "Documents" / "KiCad", Path.home() / "OneDrive" / "Documents" / "KiCad"]
+        else [carpeta_documentos() / "KiCad", Path.home() / "Documents" / "KiCad", Path.home() / "OneDrive" / "Documents" / "KiCad",
+              Path.home() / ".local" / "share" / "kicad"]  # Linux guarda los complementos ahí
     out = []
     for b in bases:
         if b and b.is_dir():

@@ -107,3 +107,11 @@ los resultados. No se sabe cuánto editó cada persona lo que generó la IA.
 
 **Conclusión honesta:** 7 placas no alcanzan para medir; sirven para ver qué errores dejan los diseños hechos con
 IA. Dos de siete tienen errores que impiden que funcionen, y el más grave era justo uno que Chip555 no buscaba.
+
+## Capacitor de salida del LDO por valor (2026-12-04)
+
+Regla 12, con una tabla a mano de 7 LDO comunes cuyo mínimo de salida es claro en el datasheet (AMS1117 22 µF,
+LM1117 10 µF, AP2112/XC6206/MCP1700/ME6211/RT9013 1 µF). Solo PROBABLE: la tabla no es una Chip Card revisada.
+En las placas del benchmark, 14 tienen alguno de esos LDO; marca 1: SdtElectronics Xassette-Asterisk, un XC6206
+con 0,1 µF en la salida de CSI-DVDD. No pudimos confirmar si es un error real o si funciona igual en esa placa.
+Si un capacitor tiene un valor que no se entiende, la regla no opina.

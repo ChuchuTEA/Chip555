@@ -11,7 +11,7 @@ First public release.
   it works without `kicad-cli`. On 59 open-source projects its netlist matches the board's on 99.6% of nets.
 - New rules: reverse-polarity P-MOSFET installed backwards, reversed reset diode, USB-C CC on the wrong pads,
   regulator feedback divider that does not give the rail's voltage (14 regulators), I2C pull-up value, supply rail
-  with no source (informational).
+  with no source (informational), LDO output capacitor below what its datasheet asks for (7 common LDOs).
 - Op-amp negative supply pins on negative rails are no longer reported as power pins on ground.
 - An AI-generated Chip Card that contradicts the user's symbol now gives one informational note instead of false
   alarms, and the part falls back to the general rules.
@@ -37,6 +37,11 @@ First public release.
   KiCad project on a PC; nothing is installed or written outside the drive. Also `chip555 revisar-todo`.
 - An empty or damaged file is now an error instead of "no errors found".
 - A daily check for new versions (version number only; `CHIP555_SIN_INTERNET=1` turns it off).
+
+### Platforms
+- Windows installer and portable zip. Linux and macOS (Intel and Apple Silicon) builds are made and tested
+  end to end in CI, and published as experimental until someone tests them with KiCad on those systems.
+- `chip555 plugin` also finds KiCad's plugin folder on Linux (`~/.local/share/kicad`).
 
 ### Community
 - `CONTRIBUTING.md`, code of conduct, security policy, issue and pull request templates.
