@@ -240,6 +240,7 @@ Name: "escritorio"; Description: "{cm:TareaEscritorio}"
 Source: "..\dist\chip555.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "chip555.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\docs\THIRD_PARTY.md"; DestDir: "{app}"; DestName: "THIRD_PARTY.txt"; Flags: ignoreversion
 ; cuadros de la mascota (dev/mascota_instalador.py): solo para las pantallas, no se instalan
 Source: "mascota\*.bmp"; Flags: dontcopy
 

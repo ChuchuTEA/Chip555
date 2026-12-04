@@ -1,0 +1,24 @@
+name: Missed mistake
+description: A board had a wiring mistake that Chip555 did not catch
+title: "Missed: <what was wrong>"
+labels: [missed-error]
+body:
+  - type: textarea
+    id: error
+    attributes:
+      label: What was wrong
+      description: What the mistake was and how it showed up (did not boot, got hot, wrong voltage...)
+    validations: {required: true}
+  - type: textarea
+    id: arreglo
+    attributes:
+      label: How it was fixed
+      description: A link to the commit that fixed it is the most useful thing you can give us
+  - type: textarea
+    id: diseno
+    attributes:
+      label: The design
+      description: Attach the files, link a public repo, or paste the nets involved
+  - type: input
+    id: version
+    attributes: {label: Chip555 and KiCad versions}

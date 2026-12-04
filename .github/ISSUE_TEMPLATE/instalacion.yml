@@ -1,0 +1,21 @@
+name: Installation or usage problem
+description: The installer, the KiCad button or the command line does not work
+title: "Problem: <short description>"
+labels: [install]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got. Screenshots help.
+    validations: {required: true}
+  - type: input
+    id: sistema
+    attributes: {label: OS, Chip555 and KiCad versions, placeholder: "Windows 11, Chip555 0.3.0, KiCad 9.0.2"}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes:
+      label: Error text
+      description: Anything printed in the console, or the contents of logs/ultimo_error.txt
+      render: text

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Wrong value in a Chip Card, or request a part
+    url: https://github.com/ChuchuTEA/chip555-packs/issues/new/choose
+    about: Chip Cards live in the chip555-packs repository
+  - name: Security problem
+    url: https://github.com/ChuchuTEA/Chip555/security/advisories/new
+    about: Report it privately, please

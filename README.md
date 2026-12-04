@@ -83,10 +83,12 @@ flowchart LR
     CC --> C
 ```
 
-`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 138 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
+`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 199 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
 
 ## Licencias
 
-Código: MIT ([`LICENSE`](LICENSE)). Chip Cards: CC BY 4.0. Los datasheets son de sus fabricantes y **no** se redistribuyen: las cards guardan datos técnicos y el link a la fuente. Las librerías de KiCad se leen de tu instalación, no se copian.
+Código: MIT ([`LICENSE`](LICENSE)). Chip Cards: CC BY 4.0. Los datasheets son de sus fabricantes y **no** se redistribuyen: las cards guardan datos técnicos y el link a la fuente. Las librerías de KiCad se leen de tu instalación, no se copian. Todo lo de terceros, en [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+
+¿Querés ayudar? [CONTRIBUTING.md](CONTRIBUTING.md): reportar una falsa alarma, revisar una Chip Card contra su datasheet o revisar una traducción no requiere programar. [Código de conducta](CODE_OF_CONDUCT.md).
 
 Hecho en San Luis, Argentina, por [Tomás Arancibia](https://linkedin.com/in/chuchutea20) · Andes Industrias.

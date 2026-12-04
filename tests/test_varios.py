@@ -133,3 +133,19 @@ def test_idioma_del_instalador(tmp_path):
     assert c5.idioma_del_instalador(tmp_path) == ""
     (tmp_path / "idioma.txt").write_text("ja\n", encoding="utf-8")
     assert c5.idioma_del_instalador(tmp_path) == "ja"
+
+
+def test_publicar_packs_respeta_las_revisiones():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("pp", Path(__file__).resolve().parents[1] / "dev" / "publicar_packs.py")
+    pp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pp)
+    ia = {"part_number": "X1", "abs_max_ratings": {"vcc_max_v": 6}}
+    revisada = {"part_number": "X1", "abs_max_ratings": {"vcc_max_v": 5.5},
+                "confianza": {"revisores": ["ana"], "historial": [{"revisor": "ana", "fecha": "2026-12-01"}]}}
+    assert pp.combinar(ia, None) is ia
+    assert pp.combinar(ia, revisada) is revisada  # la IA no pisa lo que corrigió una persona
+    local = dict(ia, confianza={"revisores": ["Tomas", "ANA"], "historial": [{"revisor": "Tomas", "fecha": "x"}]})
+    junta = pp.combinar(local, revisada)
+    assert junta["abs_max_ratings"]["vcc_max_v"] == 5.5 and junta["confianza"]["revisores"] == ["ana", "Tomas"]

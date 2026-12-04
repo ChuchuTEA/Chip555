@@ -1,0 +1,25 @@
+name: False alarm
+description: Chip555 flagged something that is actually fine
+title: "False alarm: <rule or message>"
+labels: [false-alarm]
+body:
+  - type: textarea
+    id: hallazgo
+    attributes:
+      label: The finding
+      description: Copy it from the report (level, reference, pin and message)
+    validations: {required: true}
+  - type: textarea
+    id: porque
+    attributes:
+      label: Why it is fine
+      description: For example, the chip has an internal pull-up (datasheet page), or the signal comes from another board
+    validations: {required: true}
+  - type: textarea
+    id: diseno
+    attributes:
+      label: The design
+      description: Attach the .kicad_sch/.kicad_pcb, link a public repo and commit, or paste the nets involved
+  - type: input
+    id: version
+    attributes: {label: Chip555 and KiCad versions, placeholder: "Chip555 0.3.0, KiCad 9.0.2"}
