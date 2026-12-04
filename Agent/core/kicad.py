@@ -263,7 +263,10 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
     return hallazgos, usadas
 
 
-def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str) -> str:
+def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str, lang: str | None = None) -> str:
+    from core.traduccion import T, idioma, traducir
+    lang = lang or idioma()
+    tr = lambda x: traducir(x, lang)  # noqa: E731
     sin_card, verificados, resto = {}, [], []
     for h in hallazgos:
         if h.nivel == "INFO" and "sin Chip Card" in h.mensaje:
@@ -273,29 +276,29 @@ def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str) -> str:
         else:
             resto.append(h)
     cuenta = {n: sum(h.nivel == n for h in resto) for n in NIVELES}
-    lineas = [f"# Revisión de {nombre}", "",
-              f"**{cuenta['CONFIRMADO']} alertas confirmadas · {cuenta['PROBABLE']} para revisar · "
-              f"{cuenta['INFO']} informativas**", "",
-              "CONFIRMADO = lo dicen las conexiones (y una card revisada). PROBABLE = muy posible, pero puede estar "
-              "resuelto de otra forma (pull-up interno, otra placa). Chip555 no reemplaza tu revisión ni el ERC.", ""]
+    pin = T("pin", lang)
+    lineas = [f"# {T('titulo', lang, n=nombre)}", "",
+              f"**{T('conteo', lang, c=cuenta['CONFIRMADO'], p=cuenta['PROBABLE'], i=cuenta['INFO'])}**", "",
+              T("leyenda", lang), ""]
+    if lang not in ("es", "en"):
+        lineas += [f"_{T('nota_traduccion', lang)}_", ""]
     for nivel in NIVELES:
         grupo = [h for h in resto if h.nivel == nivel]
         if grupo:
-            lineas += [f"## {nivel} ({len(grupo)})", ""]
-            lineas += [f"- **{h.ref}**{f' pin {h.pin}' if h.pin else ''}: {h.mensaje}"
-                       + (f" _({'; '.join(h.evidencia)})_" if h.evidencia else "") for h in grupo]
+            lineas += [f"## {T(nivel, lang)} ({len(grupo)})", ""]
+            lineas += [f"- **{h.ref}**{f' {pin} {h.pin}' if h.pin else ''}: {tr(h.mensaje)}"
+                       + (f" _({'; '.join(tr(e) for e in h.evidencia)})_" if h.evidencia else "") for h in grupo]
             lineas.append("")
     if not resto:
-        lineas += ["Sin hallazgos.", ""]
+        lineas += [T("sin_hallazgos", lang), ""]
     if usadas:
-        lineas += ["## Datos usados por chip", ""] + [f"- {r}: {c}" for r, c in sorted(usadas.items())] + [""]
+        lineas += [f"## {T('datos_usados', lang)}", ""] + [f"- {r}: {tr(c)}" for r, c in sorted(usadas.items())] + [""]
     if verificados:
-        lineas += [f"## Símbolos que coinciden con la librería oficial de KiCad ({len(verificados)})", ""]
-        lineas += [f"- {h.ref}: {h.mensaje.split(': ', 1)[1]}" for h in verificados] + [""]
+        lineas += [f"## {T('verificados', lang)} ({len(verificados)})", ""]
+        lineas += [f"- {h.ref}: {tr(h.mensaje).split(': ', 1)[1]}" for h in verificados] + [""]
     if sin_card:
-        lineas += [f"## Sin Chip Card ni símbolo oficial ({len(sin_card)} números de parte)", "",
-                   "Se revisaron con las reglas generales (pines flotantes, alimentación, I2C, diodos), pero sin los "
-                   "máximos del datasheet:", ""]
+        lineas += [f"## {T('sin_card', lang)} ({len(sin_card)} {T('numeros_parte', lang)})", "",
+                   T("sin_card_texto", lang), ""]
         lineas += [f"- `{p}` ({', '.join(refs)})" for p, refs in sorted(sin_card.items())]
-        lineas += ["", "Para generarles card: `python dev/semillas_desde_kicad.py <carpeta del proyecto>` y el cargador.", ""]
+        lineas += ["", T("generar_cards", lang), ""]
     return "\n".join(lineas)

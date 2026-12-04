@@ -91,7 +91,8 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
         avisar("No encontré las librerías de símbolos de KiCad (KICAD8_SYMBOL_DIR en el .env): no se comparan tus "
                "símbolos contra los oficiales.")
     hallazgos, usadas = revisar(net, oficial if n else None)
-    texto = reporte_md(hallazgos, usadas, f"{entrada.name} ({origen})")
+    from core.traduccion import T
+    texto = reporte_md(hallazgos, usadas, f"{entrada.name} ({T(origen) if origen in _ORIGENES else origen})")
     r = Resultado(entrada, origen, hallazgos, usadas, n, texto)
     if guardar and datasheets:
         from core.evidencia import evidencias
@@ -105,15 +106,19 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
     return r
 
 
+_ORIGENES = ("esquemático", "PCB", "PCB, sin kicad-cli", "netlist exportada")
+
+
 def _md_con_evidencias(texto: str, r: Resultado) -> str:
-    extra = []
+    from core.traduccion import T, traducir
+    extra, pin = [], T("pin")
     for h in r.hallazgos:
         ev = (r.evidencias or {}).get(id(h))
         su = sugerencia(h)
         if h.nivel != "INFO" and (ev or su):
-            extra.append(f"- **{h.ref}**{f' pin {h.pin}' if h.pin else ''}: {su}"
-                         + (f"  \n  _Datasheet de {ev.parte}, pág. {ev.pagina}:_ «{ev.frase}»" if ev else ""))
-    return texto + ("\n## Sugerencias y evidencia\n\n" + "\n".join(extra) + "\n" if extra else "")
+            extra.append(f"- **{h.ref}**{f' {pin} {h.pin}' if h.pin else ''}: {traducir(su)}"
+                         + (f"  \n  _{T('datasheet_pag', p=ev.parte, n=ev.pagina)}:_ «{ev.frase}»" if ev else ""))
+    return texto + (f"\n## {T('sugerencias_evidencia')}\n\n" + "\n".join(extra) + "\n" if extra else "")
 
 
 _COLOR = {"CONFIRMADO": "#c62828", "PROBABLE": "#ef6c00", "INFO": "#546e7a"}
@@ -122,6 +127,10 @@ _COLOR = {"CONFIRMADO": "#c62828", "PROBABLE": "#ef6c00", "INFO": "#546e7a"}
 def reporte_html(r: Resultado) -> str:
     """El mismo reporte para leer con doble clic: cada hallazgo con su sugerencia y, si se encontró, la página del
     datasheet que lo justifica con el texto resaltado y subrayado."""
+    from core.traduccion import T, idioma, traducir
+    lang = idioma()
+    tr = lambda x: traducir(x, lang)  # noqa: E731
+    pin = T("pin", lang)
     filas, sugerencias = [], []
     for h in r.hallazgos:
         if h.nivel == "INFO" and ("sin Chip Card" in h.mensaje or h.mensaje.startswith("símbolo verificado")):
@@ -130,25 +139,27 @@ def reporte_html(r: Resultado) -> str:
         su = sugerencia(h)
         bloque = ""
         if h.evidencia:
-            bloque += f"<div class=ev>{html.escape('; '.join(h.evidencia))}</div>"
+            bloque += f"<div class=ev>{html.escape('; '.join(tr(e) for e in h.evidencia))}</div>"
         if su:
-            bloque += f"<div class=su><b>Qué hacer:</b> {html.escape(su)}</div>"
+            bloque += f"<div class=su><b>{T('que_hacer', lang)}</b> {html.escape(tr(su))}</div>"
             if h.nivel != "INFO":
                 sugerencias.append((h, su))
         if ev:
-            img = (f"<img src='{html.escape(ev.imagen.parent.name + '/' + ev.imagen.name)}' alt='página del datasheet'>"
+            img = (f"<img src='{html.escape(ev.imagen.parent.name + '/' + ev.imagen.name)}' alt='{T("pagina_datasheet", lang)}'>"
                    if ev.imagen else "")
             fuente = (f"<a href='{html.escape(ev.url)}'>{html.escape(ev.parte)}</a>" if ev.url else html.escape(ev.parte))
-            bloque += (f"<details class=ds open><summary>Datasheet de {fuente}, página {ev.pagina}: "
+            bloque += (f"<details class=ds open><summary>{T('datasheet_pag', lang, p=fuente, n=ev.pagina)}: "
                        f"<span class=cita>«{html.escape(ev.frase)}»</span></summary>{img}</details>")
-        filas.append(f"<tr><td><span class=n style='background:{_COLOR[h.nivel]}'>{h.nivel}</span></td>"
+        filas.append(f"<tr><td><span class=n style='background:{_COLOR[h.nivel]}'>{T(h.nivel, lang)}</span></td>"
                      f"<td><b>{html.escape(h.ref)}</b></td><td>{html.escape(h.pin)}</td>"
-                     f"<td>{html.escape(h.mensaje)}{bloque}</td></tr>")
+                     f"<td>{html.escape(tr(h.mensaje))}{bloque}</td></tr>")
     cuenta = {n: sum(h.nivel == n for h in r.hallazgos) for n in NIVELES}
-    lista_sug = "".join(f"<li><b>{html.escape(h.ref)}</b>{f' pin {html.escape(h.pin)}' if h.pin else ''}: "
-                        f"{html.escape(s)}</li>" for h, s in sugerencias)
+    lista_sug = "".join(f"<li><b>{html.escape(h.ref)}</b>{f' {pin} {html.escape(h.pin)}' if h.pin else ''}: "
+                        f"{html.escape(tr(s))}</li>" for h, s in sugerencias)
+    origen = T(r.origen, lang) if r.origen in _ORIGENES else r.origen
+    nota = f"<p class=sub><i>{T('nota_traduccion', lang)}</i></p>" if lang not in ("es", "en") else ""
     con_ev = sum(1 for h in r.hallazgos if (r.evidencias or {}).get(id(h)))
-    return f"""<!DOCTYPE html><html lang=es><meta charset=utf-8><title>Chip555 · {html.escape(r.entrada.name)}</title>
+    return f"""<!DOCTYPE html><html lang={lang}><meta charset=utf-8><title>Chip555 · {html.escape(r.entrada.name)}</title>
 <style>body{{font:15px/1.45 system-ui,sans-serif;max-width:1150px;margin:32px auto;padding:0 16px;color:#1b1b1b}}
 h1{{font-size:22px;margin:0 0 4px}}h2{{font-size:17px;margin:28px 0 8px}}.sub{{color:#666;margin-bottom:20px}}
 table{{border-collapse:collapse;width:100%}}td{{border-bottom:1px solid #eee;padding:9px 6px;vertical-align:top}}
@@ -157,16 +168,14 @@ table{{border-collapse:collapse;width:100%}}td{{border-bottom:1px solid #eee;pad
 .ds{{margin-top:8px;font-size:13px}}.ds img{{display:block;max-width:100%;margin-top:6px;border:1px solid #ddd}}
 .cita{{background:#fff3b0;text-decoration:underline;text-decoration-color:#d32f2f;text-underline-offset:3px}}
 .k{{display:inline-block;margin-right:18px}}ol li{{margin:4px 0}}</style>
-<h1>Revisión de {html.escape(r.entrada.name)}</h1>
-<div class=sub>Fuente: {html.escape(r.origen)} · símbolos oficiales de KiCad: {r.simbolos_oficiales} ·
-hallazgos con evidencia del datasheet: {con_ev}</div>
-<p><span class=k><b style='color:{_COLOR["CONFIRMADO"]}'>{cuenta["CONFIRMADO"]}</b> alertas confirmadas</span>
-<span class=k><b style='color:{_COLOR["PROBABLE"]}'>{cuenta["PROBABLE"]}</b> para revisar</span></p>
-<table>{"".join(filas) or "<tr><td>Sin hallazgos.</td></tr>"}</table>
-{f"<h2>Sugerencias</h2><ol>{lista_sug}</ol>" if lista_sug else ""}
-<p class=sub>CONFIRMADO = lo dicen las conexiones (y una card revisada). PROBABLE = muy posible, pero puede estar resuelto
-de otra forma. Las páginas del datasheet son del fabricante y se muestran solo como referencia. Chip555 no reemplaza
-tu revisión ni el ERC/DRC de KiCad. Detalle completo en el .md.</p></html>"""
+<h1>{html.escape(T("titulo", lang, n=r.entrada.name))}</h1>
+<div class=sub>{T("fuente", lang)}: {html.escape(origen)} · {T("simbolos_oficiales", lang)}: {r.simbolos_oficiales} ·
+{T("con_evidencia", lang)}: {con_ev}</div>{nota}
+<p><span class=k><b style='color:{_COLOR["CONFIRMADO"]}'>{cuenta["CONFIRMADO"]}</b> {T("confirmadas", lang)}</span>
+<span class=k><b style='color:{_COLOR["PROBABLE"]}'>{cuenta["PROBABLE"]}</b> {T("para_revisar", lang)}</span></p>
+<table>{"".join(filas) or f"<tr><td>{T('sin_hallazgos', lang)}</td></tr>"}</table>
+{f"<h2>{T('sugerencias', lang)}</h2><ol>{lista_sug}</ol>" if lista_sug else ""}
+<p class=sub>{T("leyenda", lang)} {T("pie", lang)}</p></html>"""
 
 
 EXT_KICAD = (".kicad_pcb", ".kicad_sch", ".kicad_pro", ".zip", ".xml", ".net")

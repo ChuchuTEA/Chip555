@@ -8,15 +8,17 @@
 ;   3. Barra de progreso (copia el .exe y agrega el botón a KiCad, sin abrir consolas).
 ;   4. "Apoyá Chip555": botón Donar, opcional (se saltea si DonarURL está vacío).
 ;   5. "Listo": dónde está el botón y una casilla "Revisar una placa ahora".
+; En una esquina, la mascota: saluda (1-2), suelda mientras instala (3), toma un café (4) y prende su LED (5).
 ; Sin carpeta de destino, sin pantalla de resumen, sin permisos de administrador.
 ; Los textos de los 8 idiomas se generaron juntos; conviene que un hablante nativo revise pt/fr/de/ru/zh/ja.
 
 #ifndef Version
   #define Version "0.0.0"
 #endif
-; página para donar: /DDonarURL=... al compilar; vacío = no se muestra la pantalla de donar
+; página para donar (PayPal): el workflow la pasa desde la variable DONAR_URL del repo
+; (GitHub → Settings → Secrets and variables → Actions → Variables). Vacía = no se muestra la pantalla de donar.
 #ifndef DonarURL
-  #define DonarURL "https://github.com/sponsors/ChuchuTEA"
+  #define DonarURL ""
 #endif
 
 [Setup]
@@ -238,6 +240,8 @@ Name: "escritorio"; Description: "{cm:TareaEscritorio}"
 Source: "..\dist\chip555.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "chip555.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+; cuadros de la mascota (dev/mascota_instalador.py): solo para las pantallas, no se instalan
+Source: "mascota\*.bmp"; Flags: dontcopy
 
 [Icons]
 Name: "{group}\{cm:MenuRevisar}"; Filename: "{app}\chip555.exe"; Parameters: "revisar"; IconFilename: "{app}\chip555.ico"
@@ -264,6 +268,110 @@ Type: files; Name: "{app}\idioma.txt"
 [Code]
 var
   PaginaDonar: TOutputMsgWizardPage;
+  // mascota: un TBitmapImage por cuadro; se muestra uno solo por vez
+  Cuadros: array of TBitmapImage;
+  Escena: array of String;
+  Cuadro, Mostrado, IdTimer: Integer;
+
+function SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc: LongWord): LongWord;
+  external 'SetTimer@user32.dll stdcall';
+function KillTimer(hWnd, nIDEvent: LongWord): LongWord;
+  external 'KillTimer@user32.dll stdcall';
+
+procedure CargarEscena(Nombre: String; Cantidad: Integer; Padre: TWinControl);
+var
+  i, n: Integer;
+  Archivo: String;
+begin
+  for i := 0 to Cantidad - 1 do
+  begin
+    Archivo := Nombre + IntToStr(i) + '.bmp';
+    ExtractTemporaryFile(Archivo);
+    n := GetArrayLength(Cuadros);
+    SetArrayLength(Cuadros, n + 1);
+    SetArrayLength(Escena, n + 1);
+    Cuadros[n] := TBitmapImage.Create(WizardForm);
+    Cuadros[n].Parent := Padre;
+    Cuadros[n].Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + Archivo);
+    Cuadros[n].Width := ScaleX(Cuadros[n].Bitmap.Width);
+    Cuadros[n].Height := ScaleY(Cuadros[n].Bitmap.Height);
+    Cuadros[n].Stretch := True;
+    Cuadros[n].BackColor := clWhite;
+    Cuadros[n].Visible := False;
+    if Padre = WizardForm.MainPanel then
+    begin
+      Cuadros[n].Left := Padre.ClientWidth - Cuadros[n].Width - ScaleX(6);
+      Cuadros[n].Top := (Padre.ClientHeight - Cuadros[n].Height) div 2;
+    end else begin
+      Cuadros[n].Left := Padre.ClientWidth - Cuadros[n].Width - ScaleX(16);
+      Cuadros[n].Top := Padre.ClientHeight - Cuadros[n].Height - ScaleY(8);
+    end;
+    Escena[n] := Nombre;
+  end;
+end;
+
+function EscenaDePagina: String;
+begin
+  case WizardForm.CurPageID of
+    wpInstalling: Result := 'trabajando';
+    wpFinished: Result := 'listo';
+  else
+    if (PaginaDonar <> nil) and (WizardForm.CurPageID = PaginaDonar.ID) then
+      Result := 'cafe'
+    else
+      Result := 'hola';
+  end;
+end;
+
+procedure TickMascota(H, Msg, Id, Tiempo: LongWord);
+var
+  i, Primero, Total: Integer;
+  Nombre: String;
+begin
+  Nombre := EscenaDePagina;
+  Primero := -1;
+  Total := 0;
+  for i := 0 to GetArrayLength(Escena) - 1 do
+    if Escena[i] = Nombre then
+    begin
+      if Primero < 0 then
+        Primero := i;
+      Total := Total + 1;
+    end;
+  if Total = 0 then
+    Exit;
+  Cuadro := Cuadro + 1;
+  i := Primero + (Cuadro mod Total);
+  if (Mostrado >= 0) and (Mostrado <> i) then
+    Cuadros[Mostrado].Visible := False;
+  Cuadros[i].Visible := True;
+  Mostrado := i;
+end;
+
+procedure IniciarMascota;
+begin
+  Mostrado := -1;
+  try
+    WizardForm.WizardSmallBitmapImage.Visible := False;  // la mascota ocupa ese lugar
+    CargarEscena('hola', 8, WizardForm.MainPanel);
+    CargarEscena('trabajando', 8, WizardForm.MainPanel);
+    CargarEscena('cafe', 6, WizardForm.MainPanel);
+    CargarEscena('listo', 8, WizardForm.FinishedPage);
+    // que el título y la descripción de cada pantalla no pasen por debajo de la mascota
+    WizardForm.PageNameLabel.Width := Cuadros[0].Left - WizardForm.PageNameLabel.Left - ScaleX(8);
+    WizardForm.PageDescriptionLabel.Width := Cuadros[0].Left - WizardForm.PageDescriptionLabel.Left - ScaleX(8);
+    IdTimer := SetTimer(0, 0, 130, CreateCallback(@TickMascota));
+  except
+    // si algo falla con la mascota, el instalador sigue igual, sin ella
+    WizardForm.WizardSmallBitmapImage.Visible := True;
+  end;
+end;
+
+procedure DeinitializeSetup;
+begin
+  if IdTimer <> 0 then
+    KillTimer(0, IdTimer);
+end;
 
 procedure AbrirDonar(Sender: TObject);
 var
@@ -276,6 +384,7 @@ procedure InitializeWizard;
 var
   Boton: TNewButton;
 begin
+  IniciarMascota;
   if '{#DonarURL}' = '' then
     Exit;
   // después de instalar, antes de "Listo": como el "gracias" de WinRAR, pero sin obligar a nada

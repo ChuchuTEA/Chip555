@@ -52,32 +52,54 @@ def main() -> int:
     r = revisar_archivo(entrada)
     if "--json" in sys.argv:  # lo usa el plugin de KiCad (corre con el Python del sistema, que lee PDFs)
         import json
+        from core.traduccion import T, traducir
         destino = Path(sys.argv[sys.argv.index("--json") + 1])
+        probables = sum(h.nivel == "PROBABLE" for h in r.hallazgos)
+        origen = T(r.origen) if r.origen in ("esquemático", "PCB", "PCB, sin kicad-cli", "netlist exportada") else r.origen
+        textos = {"estado": T("kicad_estado", c=r.alertas, p=probables, f=origen),
+                  "columnas": T("kicad_columnas").split("|"), "abrir": T("kicad_abrir"), "cerrar": T("kicad_cerrar"),
+                  "seleccionado": T("kicad_seleccionado", r="{r}", n="{n}"), "no_encontrado": T("kicad_no_encontrado"),
+                  "niveles": {n: T(n) for n in ("CONFIRMADO", "PROBABLE", "INFO")}}
         destino.write_text(json.dumps({
-            "entrada": str(r.entrada), "origen": r.origen, "alertas": r.alertas,
+            "entrada": str(r.entrada), "origen": r.origen, "alertas": r.alertas, "textos": textos,
             "reporte": str(r.reporte) if r.reporte else "",
-            "hallazgos": [{"nivel": h.nivel, "ref": h.ref, "pin": h.pin, "mensaje": h.mensaje,
-                           "evidencia": h.evidencia} for h in r.hallazgos]}, ensure_ascii=False), encoding="utf-8")
+            "hallazgos": [{"nivel": h.nivel, "ref": h.ref, "pin": h.pin, "mensaje": traducir(h.mensaje),
+                           "evidencia": [traducir(e) for e in h.evidencia],
+                           "oculto": h.nivel == "INFO" and ("sin Chip Card" in h.mensaje
+                                                            or h.mensaje.startswith("símbolo verificado"))}
+                          for h in r.hallazgos]}, ensure_ascii=False), encoding="utf-8")
     print(r.markdown)
     html = r.reporte.with_suffix(".html")
     print(f"\n→ {r.reporte}\n→ {html}")
     print("\n" + veredicto(r))
     # doble clic o menú Inicio: abrir el informe solo; nadie tiene que ir a buscar el .html a la carpeta
-    if (ventana_propia() or "--abrir" in sys.argv) and "--json" not in sys.argv and html.exists():
-        import webbrowser
-        webbrowser.open(html.as_uri())
+    if (ventana_propia() or "--abrir" in sys.argv) and "--json" not in sys.argv:
+        if html.exists():
+            import webbrowser
+            webbrowser.open(html.as_uri())
+        aviso_de_version()
     return 1 if r.alertas else 0
 
 
+def aviso_de_version():
+    """Una línea al final si hay versión nueva (una consulta por día; sin internet, nada)."""
+    from core.actualizaciones import URL_RELEASES, version_nueva
+    from core.traduccion import T
+    actual = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else ""
+    nueva = version_nueva(actual)
+    if nueva:
+        print("\n" + T("version_nueva", v=nueva, url=URL_RELEASES))
+
+
 def veredicto(r) -> str:
-    """Una línea que se entiende sin leer el resto."""
+    """Una línea que se entiende sin leer el resto, en el idioma del informe."""
+    from core.traduccion import T
     probables = sum(1 for h in r.hallazgos if h.nivel == "PROBABLE")
     if r.alertas:
-        return (f"✗ {r.alertas} error(es) seguro(s) — no mandes a fabricar sin mirarlos."
-                + (f" Además, {probables} para revisar." if probables else ""))
+        return T("ver_errores", n=r.alertas) + (T("ver_ademas", n=probables) if probables else "")
     if probables:
-        return f"⚠ Sin errores seguros; {probables} cosa(s) para revisar (pueden estar bien)."
-    return "✓ Sin errores de conexión encontrados."
+        return T("ver_probables", n=probables)
+    return T("ver_ok")
 
 
 if __name__ == "__main__":

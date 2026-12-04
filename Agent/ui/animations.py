@@ -20,6 +20,8 @@ def dibujar_chip555(p: QPainter, px: int, estado: str, sub_estado: str, frame: i
         bob = -3 if frame % 2 == 0 else -1
     elif estado == "DONE":
         bob = -2 if frame % 4 < 2 else 0
+    elif estado == "IDLE" and sub_estado == "SALUDO":
+        bob = -1 if frame % 4 < 2 else 0
     elif estado == "IDLE" and sub_estado == "SLEEP":
         bob = 3
     elif estado == "IDLE" and sub_estado == "NORMAL" and (frame % 20) in (0, 1):
@@ -71,6 +73,9 @@ def dibujar_chip555(p: QPainter, px: int, estado: str, sub_estado: str, frame: i
         elif estado == "THINKING" or sub_estado == "WALK":
             paso = -1 if (frame + i) % 2 == 0 else 0
 
+        if estado == "IDLE" and sub_estado == "SALUDO" and i == 3:  # esa patita es el brazo que saluda
+            _px(p, px, bx + ox, by + 6 + bob, 2, 1, "#ffffff")
+            continue
         pin_c, hombro_c = "#d4d4d8", "#ffffff"
         if estado == "THINKING" and (frame % 4 == i):
             pin_c, hombro_c = "#38bdf8", "#bae6fd"
@@ -101,6 +106,12 @@ def _dibujar_ojos(p, px, bx, by, estado, sub_estado, frame, walk_dir):
         _px(p, px, bx + 5, by + 3, 2, 1, "#facc15")
         _px(p, px, bx + 12, by + 2, 2, 1, "#ef4444")
         _px(p, px, bx + 11, by + 3, 2, 1, "#facc15")
+        return
+    if estado == "IDLE" and sub_estado == "SALUDO":  # ojitos contentos (^ ^)
+        for x in (5, 11):
+            _px(p, px, bx + x, by + 2, 2, 1, "#f4f4f5")
+            _px(p, px, bx + x - 1, by + 3, 1, 1, "#f4f4f5")
+            _px(p, px, bx + x + 2, by + 3, 1, 1, "#f4f4f5")
         return
     if estado == "DONE":
         _px(p, px, bx + 5, by + 2, 2, 1, "#4ade80")
@@ -228,6 +239,17 @@ def _dibujar_props(p, px, bx, by, estado, sub_estado, frame):
         _px(p, px, bx + 9, by - 7, 1, 3, "#38bdf8")
         _px(p, px, bx + 8, by - 4, 2, 1, "#ffffff")
         _px(p, px, bx + 8, by - 3, 1, 3, "#38bdf8")
+
+    elif estado == "IDLE" and sub_estado == "SALUDO":
+        # la patita delantera derecha levantada, de un lado al otro; la mano naranja como el punto del pin 1
+        if (frame // 2) % 2 == 0:
+            _px(p, px, bx + 17, by + 5, 1, 1, "#a1a1aa")
+            _px(p, px, bx + 18, by, 1, 5, "#a1a1aa")
+            _px(p, px, bx + 18, by - 2, 2, 2, "#f97316")
+        else:
+            for k in range(5):
+                _px(p, px, bx + 17 + k, by + 5 - k, 1, 1, "#a1a1aa")
+            _px(p, px, bx + 22, by - 1, 2, 2, "#f97316")
 
     elif estado == "IDLE" and sub_estado == "COFFEE":
         cx, cy = bx + 20, by + 4

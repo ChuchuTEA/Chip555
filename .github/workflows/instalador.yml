@@ -30,7 +30,7 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           $v = (Get-Content VERSION).Trim()
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DVersion=$v" instalador\chip555.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DVersion=$v" "/DDonarURL=${{ vars.DONAR_URL }}" instalador\chip555.iss
       - name: Paquete del Plugin and Content Manager
         run: python dev/empaquetar_pcm.py
       - uses: actions/upload-artifact@v4

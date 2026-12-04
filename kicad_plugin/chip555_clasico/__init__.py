@@ -83,7 +83,7 @@ def revisar_afuera(home: Path, proyecto: Path):
         return None
     d = json.loads(salida.read_text(encoding="utf-8"))
     hallazgos = [SimpleNamespace(**h) for h in d["hallazgos"]]
-    return SimpleNamespace(entrada=Path(d["entrada"]), origen=d["origen"], alertas=d["alertas"],
+    return SimpleNamespace(entrada=Path(d["entrada"]), origen=d["origen"], alertas=d["alertas"], textos=d.get("textos"),
                            reporte=Path(d["reporte"]) if d["reporte"] else None, hallazgos=hallazgos)
 
 
@@ -94,24 +94,31 @@ class Ventana(wx.Frame):
         self.resultado, self.board = resultado, board
         panel = wx.Panel(self)
         probables = sum(h.nivel == "PROBABLE" for h in resultado.hallazgos)
-        self.estado = wx.StaticText(panel, label=f"{resultado.alertas} alertas confirmadas · {probables} para revisar · "
-                                                 f"fuente: {resultado.origen} · clic en una fila para ver el componente")
+        # textos en el idioma de Chip555 (vienen en el JSON); en español si es una revisión vieja o hecha acá adentro
+        self.t = getattr(resultado, "textos", None) or {
+            "estado": f"{resultado.alertas} alertas confirmadas · {probables} para revisar · fuente: "
+                      f"{resultado.origen} · clic en una fila para ver el componente",
+            "columnas": ["Nivel", "Ref", "Pin", "Hallazgo"], "abrir": "Abrir reporte completo", "cerrar": "Cerrar",
+            "seleccionado": "Seleccionado en el PCB: {r} ({n})", "no_encontrado": "No encontré ese componente en el PCB",
+            "niveles": {}}
+        self.estado = wx.StaticText(panel, label=self.t["estado"])
         self.lista = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
-        for i, (col, ancho) in enumerate((("Nivel", 100), ("Ref", 110), ("Pin", 50), ("Hallazgo", 700))):
+        for i, (col, ancho) in enumerate(zip(self.t["columnas"], (100, 110, 50, 700))):
             self.lista.InsertColumn(i, col, width=ancho)
         colores = {"CONFIRMADO": wx.Colour(198, 40, 40), "PROBABLE": wx.Colour(239, 108, 0)}
         self.filas = [h for h in resultado.hallazgos
-                      if not (h.nivel == "INFO" and ("sin Chip Card" in h.mensaje or h.mensaje.startswith("símbolo verificado")))]
+                      if not getattr(h, "oculto", h.nivel == "INFO" and ("sin Chip Card" in h.mensaje
+                                                                         or h.mensaje.startswith("símbolo verificado")))]
         for h in self.filas:
-            i = self.lista.InsertItem(self.lista.GetItemCount(), h.nivel)
+            i = self.lista.InsertItem(self.lista.GetItemCount(), self.t["niveles"].get(h.nivel, h.nivel))
             for c, v in ((1, h.ref), (2, h.pin), (3, h.mensaje)):
                 self.lista.SetItem(i, c, v)
             if h.nivel in colores:
                 self.lista.SetItemTextColour(i, colores[h.nivel])
         self.lista.Bind(wx.EVT_LIST_ITEM_SELECTED, self.al_elegir)
-        abrir = wx.Button(panel, label="Abrir reporte completo")
+        abrir = wx.Button(panel, label=self.t["abrir"])
         abrir.Bind(wx.EVT_BUTTON, lambda e: webbrowser.open(resultado.reporte.with_suffix(".html").as_uri()))
-        cerrar = wx.Button(panel, label="Cerrar")
+        cerrar = wx.Button(panel, label=self.t["cerrar"])
         cerrar.Bind(wx.EVT_BUTTON, lambda e: self.Close())
         botones = wx.BoxSizer(wx.HORIZONTAL)
         botones.Add(abrir, 0, wx.ALL, 6)
@@ -126,7 +133,7 @@ class Ventana(wx.Frame):
     def al_elegir(self, evento):
         h = self.filas[evento.GetIndex()]
         n = seleccionar(self.board, referencias(h.ref))
-        self.estado.SetLabel(f"Seleccionado en el PCB: {h.ref} ({n})" if n else "No encontré ese componente en el PCB")
+        self.estado.SetLabel(self.t["seleccionado"].format(r=h.ref, n=n) if n else self.t["no_encontrado"])
 
 
 class RevisarConChip555(pcbnew.ActionPlugin):
