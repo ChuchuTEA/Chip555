@@ -64,9 +64,24 @@ def instalar(destino_version: Path, ipc: bool = False) -> Path:
     return destino_version / "plugins" / "chip555"
 
 
+def quitar(destino_version: Path) -> list[Path]:
+    """Borra el botón de esa versión de KiCad. Solo carpetas que puso Chip555 (tienen chip555_home.txt)."""
+    borradas = []
+    for d in (destino_version / "scripting" / "plugins" / "chip555_revisar", destino_version / "plugins" / "chip555"):
+        if (d / "chip555_home.txt").is_file():
+            shutil.rmtree(d, ignore_errors=True)
+            borradas.append(d)
+    return borradas
+
+
 def main(argv) -> int:
     base = Path(argv[argv.index("--donde") + 1]) if "--donde" in argv else None
     versiones = carpetas_kicad(base)
+    if "--quitar" in argv:  # lo llama el desinstalador: que no quede un botón que apunta a un .exe borrado
+        for v in versiones:
+            for d in quitar(v):
+                print(f"✓ quitado de {d}")
+        return 0
     if not versiones:
         print("No encontré KiCad 9 o posterior en tus Documentos (Documentos\\KiCad\\9.0, 10.0...).")
         print("Abrí KiCad una vez para que la cree, o indicá la carpeta con --donde.")

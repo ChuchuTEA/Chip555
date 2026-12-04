@@ -109,3 +109,16 @@ def test_familias_del_cargador():
     assert familia("2N7002K-7") == familia("2N7002LT1G") == "2N7002"
     assert familia("STM32F411CEU6") == familia("STM32F411RET6") == "STM32F411"
     assert familia("SN74HC245NSR") == "SN74HC245" and familia("BAT54C,215") == "BAT54"
+
+
+def test_veredicto_de_una_linea():
+    from pathlib import Path
+    import importlib.util
+    from types import SimpleNamespace as N
+    spec = importlib.util.spec_from_file_location("rk", Path(__file__).resolve().parents[1] / "revisar_kicad.py")
+    rk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rk)
+    h = lambda n: N(nivel=n)
+    assert rk.veredicto(N(alertas=0, hallazgos=[])).startswith("✓")
+    assert rk.veredicto(N(alertas=0, hallazgos=[h("PROBABLE"), h("INFO")])).startswith("⚠ Sin errores seguros; 1")
+    assert "2 error" in rk.veredicto(N(alertas=2, hallazgos=[h("CONFIRMADO")] * 2))

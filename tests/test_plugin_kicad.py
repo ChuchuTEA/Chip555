@@ -172,3 +172,13 @@ def test_plugin_con_exe_no_necesita_python(tmp_path, monkeypatch):
     monkeypatch.setenv("CHIP555_EXE", r"C:\Programas\Chip555\chip555.exe")
     destino = ip.instalar(tmp_path / "10.0")
     assert (destino / "chip555_exe.txt").read_text(encoding="utf-8").endswith("chip555.exe")
+
+
+def test_quitar_solo_borra_lo_de_chip555(tmp_path):
+    import instalar_plugin_kicad as ip
+    v = tmp_path / "KiCad" / "10.0"
+    nuestro = ip.instalar(v)
+    ajeno = v / "scripting" / "plugins" / "otro"
+    ajeno.mkdir(parents=True)
+    assert ip.quitar(v) == [nuestro]
+    assert not nuestro.exists() and ajeno.exists()

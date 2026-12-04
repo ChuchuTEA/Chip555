@@ -59,8 +59,25 @@ def main() -> int:
             "hallazgos": [{"nivel": h.nivel, "ref": h.ref, "pin": h.pin, "mensaje": h.mensaje,
                            "evidencia": h.evidencia} for h in r.hallazgos]}, ensure_ascii=False), encoding="utf-8")
     print(r.markdown)
-    print(f"\n→ {r.reporte}\n→ {r.reporte.with_suffix('.html')}")
+    html = r.reporte.with_suffix(".html")
+    print(f"\n→ {r.reporte}\n→ {html}")
+    print("\n" + veredicto(r))
+    # doble clic o menú Inicio: abrir el informe solo; nadie tiene que ir a buscar el .html a la carpeta
+    if (ventana_propia() or "--abrir" in sys.argv) and "--json" not in sys.argv and html.exists():
+        import webbrowser
+        webbrowser.open(html.as_uri())
     return 1 if r.alertas else 0
+
+
+def veredicto(r) -> str:
+    """Una línea que se entiende sin leer el resto."""
+    probables = sum(1 for h in r.hallazgos if h.nivel == "PROBABLE")
+    if r.alertas:
+        return (f"✗ {r.alertas} error(es) seguro(s) — no mandes a fabricar sin mirarlos."
+                + (f" Además, {probables} para revisar." if probables else ""))
+    if probables:
+        return f"⚠ Sin errores seguros; {probables} cosa(s) para revisar (pueden estar bien)."
+    return "✓ Sin errores de conexión encontrados."
 
 
 if __name__ == "__main__":

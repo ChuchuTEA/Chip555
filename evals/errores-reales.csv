@@ -1,0 +1,21 @@
+id,repo,fix_commit,fix_url,error_class,commit_message_summary,chip555_found_before_fix,chip555_level,chip555_finding,rule_written_after_seeing_case
+RE01,techana/psu-breakout,c7148308,https://github.com/techana/psu-breakout/commit/c7148308,diode_polarity,D8 catch diode reversed,yes,CONFIRMED,reversed diode on switching node,no
+RE02,jhitesma/cosmac-color-life,5b122e13,https://github.com/jhitesma/cosmac-color-life/commit/5b122e13,diode_polarity,reversed reset diode,yes,PROBABLE,reset-network diode reversed,yes
+RE03,sofia-pacheco/TALAVERA-v1-TestBench,33a10708,https://github.com/sofia-pacheco/TALAVERA-v1-TestBench/commit/33a10708,diode_polarity,reverse-polarity diode backwards,no,,,
+RE04,h3nr1-d14z/RPi-Cyberdeck,43bea41a,https://github.com/h3nr1-d14z/RPi-Cyberdeck/commit/43bea41a,diode_polarity,fix reversed diodes,no,,,
+RE05,eelstretching/universal-strip-controller,7bbc282e,https://github.com/eelstretching/universal-strip-controller/commit/7bbc282e,i2c_swap,SDA/SCL swap and floating I2C pins,no,,,
+RE06,andrewcnjuguna/esp32-bme680,cd9e0bc5,https://github.com/andrewcnjuguna/esp32-bme680/commit/cd9e0bc5,i2c_swap,"SDA/SCL swap, 3V3 connection",no,,,
+RE07,Astrelis-Nav/SWARM_COMMs,c3c97b90,https://github.com/Astrelis-Nav/SWARM_COMMs/commit/c3c97b90,supply_swap,swap VDD/VSS supply nets,no,,,
+RE08,gustebeast/public-steel-guitar,dc270c78,https://github.com/gustebeast/public-steel-guitar/commit/dc270c78,floating_boot_pin,BOOT0 floating,no,,,
+RE09,sideburn/fujinet-xebook-kicad,ac25d30a,https://github.com/sideburn/fujinet-xebook-kicad/commit/ac25d30a,usb_c_cc,missed second USB-C CC pulldown,yes,PROBABLE,USB-C CC pin unconnected,no
+RE10,zdeager/powermod,2da01357,https://github.com/zdeager/powermod/commit/2da01357,usb_c_cc,USB-C CC pins,yes,PROBABLE,USB-C CC on a pad other than A5/B5,yes
+RE11,alxgmpr/adum4165-isolator,e6da7714,https://github.com/alxgmpr/adum4165-isolator/commit/e6da7714,diode_polarity,"D5 polarity, GND2 no-connect, VDD1 typing",no,,,
+RE12,mburger89/SMK_test_board,1949c93b,https://github.com/mburger89/SMK_test_board/commit/1949c93b,diode_polarity,diode polarity,no,,,
+RE13,magic-alt/fpga-servo,9c4fecb5,https://github.com/magic-alt/fpga-servo/commit/9c4fecb5,diode_polarity,diode polarity and serial ADC grounding,yes,CONFIRMED,reversed diode to ground,no
+RE14,d3athstr/office-status-lights,ea439e27,https://github.com/d3athstr/office-status-lights/commit/ea439e27,diode_polarity,reversed diode polarity,no,,,
+RE15,Tonio5978/open-ambient-sensor,d24d8553,https://github.com/Tonio5978/open-ambient-sensor/commit/d24d8553,mosfet_orientation,Q1 reverse-polarity orientation,yes,PROBABLE,P-MOSFET reverse-polarity protection backwards,yes
+RE16,felixfelix-bot/balloon-fresh,dfbf6ec5,https://github.com/felixfelix-bot/balloon-fresh/commit/dfbf6ec5,symbol_pinout,SX1280 symbol real pinout,no,,,
+RE17,TA4RX-SP9AQG/WaveRig,cbad9e00,https://github.com/TA4RX-SP9AQG/WaveRig/commit/cbad9e00,symbol_pinout,"schematic connectivity, MAX3421E pinout",no,,,
+RE18,Monotoba/j48-gal-programmer,aaa7cc73,https://github.com/Monotoba/j48-gal-programmer/commit/aaa7cc73,symbol_pinout,U1 pin numbers,no,,,
+RE19,vgroenhuis/SensorTestSetup,01dccb1d,https://github.com/vgroenhuis/SensorTestSetup/commit/01dccb1d,symbol_pinout,five pinout errors fixed,no,,,
+RE20,HelaFaye/SlimeVR-Tracker-ESP-Hardware,a804c090,https://github.com/HelaFaye/SlimeVR-Tracker-ESP-Hardware/commit/a804c090,symbol_pinout,ATtiny412 pinout,no,,,

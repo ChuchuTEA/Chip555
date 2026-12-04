@@ -67,3 +67,11 @@ de reguladores ajustables contra la tensión que dice la red de salida (±8 %), 
 - **Ojo:** las tres reglas nuevas se escribieron mirando esos casos, así que no son casos "nunca vistos". La prueba
   honesta de estas reglas es que en las 30 placas limpias no agregan ningún aviso (0 falsas alarmas nuevas) y que
   las encuentren en placas nuevas.
+
+## Dataset (2026-12-03)
+
+Los 20 casos están en [`errores-reales.csv`](errores-reales.csv) para que cualquier herramienta se pueda medir
+contra ellos: repo, commit que arregló el error (la versión con el error es su padre), clase de error, resumen del
+mensaje del commit y qué encontró Chip555. No se copian los diseños: cada fila apunta al commit público en GitHub.
+La columna `rule_written_after_seeing_case` marca los 3 aciertos que salen de reglas escritas después de estudiar el
+caso, para que nadie los cuente como casos nunca vistos.
