@@ -28,7 +28,7 @@ def main(argv) -> int:
     r.reporte = md
     html = md.with_suffix(".html")
     html.write_text(reporte_html(r), encoding="utf-8")
-    print(f"Chip555: {r.alertas} alertas confirmadas, {sum(h.nivel == 'PROBABLE' for h in r.hallazgos)} para revisar")
+    print(f"Chip555: confirmados: {r.alertas}, para revisar: {sum(h.nivel == 'PROBABLE' for h in r.hallazgos)}")
     for h in r.hallazgos:
         if h.nivel != "INFO":
             print(f"  {h.nivel:10} {h.ref:8} {h.pin:4} {h.mensaje}")

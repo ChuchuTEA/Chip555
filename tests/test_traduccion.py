@@ -34,7 +34,7 @@ def test_armazon_en_los_8_idiomas():
     for clave, d in _T.items():
         if clave != "nota_traduccion":
             assert set(d) == set(IDIOMAS), clave
-    assert T("conteo", "de", c=1, p=2, i=3).startswith("1 bestätigte")
+    assert T("conteo", "de", c=1, p=2, i=3).startswith("Bestätigt: 1")
 
 
 def test_informe_en_ingles():

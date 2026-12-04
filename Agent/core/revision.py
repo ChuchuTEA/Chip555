@@ -185,8 +185,8 @@ table{{border-collapse:collapse;width:100%}}td{{border-bottom:1px solid #eee;pad
 <h1>{html.escape(T("titulo", lang, n=r.entrada.name))}</h1>
 <div class=sub>{T("fuente", lang)}: {html.escape(origen)} · {T("simbolos_oficiales", lang)}: {r.simbolos_oficiales} ·
 {T("con_evidencia", lang)}: {con_ev}</div>{nota}
-<p><span class=k><b style='color:{_COLOR["CONFIRMADO"]}'>{cuenta["CONFIRMADO"]}</b> {T("confirmadas", lang)}</span>
-<span class=k><b style='color:{_COLOR["PROBABLE"]}'>{cuenta["PROBABLE"]}</b> {T("para_revisar", lang)}</span></p>
+<p><span class=k>{T("confirmadas", lang)}: <b style='color:{_COLOR["CONFIRMADO"]}'>{cuenta["CONFIRMADO"]}</b></span>
+<span class=k>{T("para_revisar", lang)}: <b style='color:{_COLOR["PROBABLE"]}'>{cuenta["PROBABLE"]}</b></span></p>
 {explicacion}
 <table>{"".join(filas) or f"<tr><td>{T('sin_hallazgos', lang)}</td></tr>"}</table>
 {f"<h2>{T('sugerencias', lang)}</h2><ol>{lista_sug}</ol>" if lista_sug else ""}
@@ -238,8 +238,8 @@ def entrada_de_archivos(archivos: list[Path], carpeta: Path) -> Path | None:
 def resumen_chat(r: Resultado, maximo: int = 8) -> str:
     """Resumen corto para Slack o un chat: conteos, lo más grave con su sugerencia, y de dónde salió."""
     importantes = [h for h in r.hallazgos if h.nivel in ("CONFIRMADO", "PROBABLE")]
-    lineas = [f"*Revisión de {r.entrada.name}* ({r.origen}): *{r.alertas} alertas confirmadas* · "
-              f"{sum(h.nivel == 'PROBABLE' for h in r.hallazgos)} para revisar"]
+    lineas = [f"*Revisión de {r.entrada.name}* ({r.origen}): *confirmados: {r.alertas}* · "
+              f"para revisar: {sum(h.nivel == 'PROBABLE' for h in r.hallazgos)}"]
     for h in importantes[:maximo]:
         icono = ":rotating_light:" if h.nivel == "CONFIRMADO" else ":warning:"
         lineas.append(f"{icono} *{h.ref}*{f' pin {h.pin}' if h.pin else ''}: {h.mensaje}")

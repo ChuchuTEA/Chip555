@@ -6,6 +6,10 @@
 
 No inventa: cada hallazgo dice de dónde sale (las conexiones, el símbolo oficial de KiCad o una *Chip Card* sacada del datasheet), qué tan seguro es, **qué hacer**, y si encuentra el datasheet te muestra la página con el texto que lo justifica resaltado.
 
+![Chip555 en el editor de placas de KiCad: clic en el botón, los hallazgos, clic en uno y se selecciona el componente](docs/chip555-kicad-es.gif)
+
+<sub>Placa demo: [Easyduino Nano](https://github.com/Hanqaqa/Easyduino) de Hanqaqa (CERN-OHL-P-2.0), con un pin de GND pasado a +5V a propósito.</sub>
+
 **Medido con 109 placas de código abierto**, de empresas y de la comunidad: encuentra el 98,4 % de los errores sembrados y da 0,07 falsas alarmas confirmadas por placa. De 20 errores reales que otros proyectos arreglaron en commits públicos, encuentra 6 (3 con reglas escritas después de estudiar el caso). Método y límites en el [informe de validación](docs/Chip555_Validation_Report.pdf) (en inglés).
 
 > [English README](README.md)
@@ -84,7 +88,7 @@ flowchart LR
     CC --> C
 ```
 
-`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 203 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
+`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 204 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
 
 ## Licencias
 

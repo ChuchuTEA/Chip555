@@ -90,8 +90,8 @@ def ventana(resultado, board):
     raiz.title(f"Chip555 · {resultado.entrada.name}")
     raiz.geometry("980x520")
     arriba = ttk.Label(raiz, padding=8, text=(
-        f"{resultado.alertas} alertas confirmadas · "
-        f"{sum(h.nivel == 'PROBABLE' for h in resultado.hallazgos)} para revisar · fuente: {resultado.origen}"
+        f"Confirmados: {resultado.alertas} · "
+        f"Para revisar: {sum(h.nivel == 'PROBABLE' for h in resultado.hallazgos)} · Fuente: {resultado.origen}"
         + ("" if board else " · abrí el PCB para poder seleccionar componentes con un clic")))
     arriba.pack(fill="x")
     tabla = ttk.Treeview(raiz, columns=("nivel", "ref", "pin", "mensaje"), show="headings")

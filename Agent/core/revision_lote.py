@@ -84,9 +84,10 @@ def indice_html(filas, destino: Path) -> Path:
         if f["error"]:
             estado = f"<span style='color:#a1a1aa'>{html.escape(f['error'])}</span>"
         elif f["confirmados"]:
-            estado = f"<b style='color:#dc2626'>{f['confirmados']}</b> {T('confirmadas')} · {f['probables']} {T('para_revisar')}"
+            estado = (f"{T('confirmadas')}: <b style='color:#dc2626'>{f['confirmados']}</b> · "
+                      f"{T('para_revisar')}: {f['probables']}")
         elif f["probables"]:
-            estado = f"<span style='color:#d97706'>{f['probables']} {T('para_revisar')}</span>"
+            estado = f"<span style='color:#d97706'>{T('para_revisar')}: {f['probables']}</span>"
         else:
             estado = f"<span style='color:#16a34a'>{T('ver_ok')}</span>"
         enlace = (f"<a href='{f['informe'].resolve().as_uri()}'>{html.escape(f['proyecto'].stem)}</a>"

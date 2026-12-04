@@ -100,7 +100,7 @@ class Ventana(wx.Frame):
         probables = sum(h.nivel == "PROBABLE" for h in resultado.hallazgos)
         # textos en el idioma de Chip555 (vienen en el JSON); en español si es una revisión vieja o hecha acá adentro
         self.t = getattr(resultado, "textos", None) or {
-            "estado": f"{resultado.alertas} alertas confirmadas · {probables} para revisar · fuente: "
+            "estado": f"Confirmados: {resultado.alertas} · Para revisar: {probables} · Fuente: "
                       f"{resultado.origen} · clic en una fila para ver el componente",
             "columnas": ["Nivel", "Ref", "Pin", "Hallazgo"], "abrir": "Abrir reporte completo", "cerrar": "Cerrar",
             "seleccionado": "Seleccionado en el PCB: {r} ({n})", "no_encontrado": "No encontré ese componente en el PCB",

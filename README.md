@@ -10,7 +10,9 @@ Every finding says where it comes from (the connections, the official KiCad symb
 datasheet), how sure it is, **what to do**, and, when it has the datasheet, the page that backs it up with the text
 highlighted. The review itself uses no AI and works offline.
 
-<!-- GIF: the Chip555 button in KiCad, 30 seconds -->
+![Chip555 in the KiCad PCB editor: click the button, read the findings, click one to select the part](docs/chip555-kicad-en.gif)
+
+<sub>Demo board: [Easyduino Nano](https://github.com/Hanqaqa/Easyduino) by Hanqaqa (CERN-OHL-P-2.0), with one GND pin moved to +5V on purpose.</sub>
 
 **Measured on 109 open-source boards** from companies and the community: it finds 98.4% of seeded errors and
 raises 0.07 confirmed false alarms per board. Of 20 real mistakes that projects fixed in public commits, it finds 6
@@ -77,7 +79,7 @@ Reporting a false alarm, reviewing a Chip Card against its datasheet or reviewin
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). The code and comments are in
 Spanish; issues and pull requests are welcome in English or Spanish.
 
-`python -m pytest tests` runs 203 tests without network, GPU or KiCad, on Windows and Linux on every push. The
+`python -m pytest tests` runs 204 tests without network, GPU or KiCad, on Windows and Linux on every push. The
 architecture map is in [MAP.md](MAP.md).
 
 ## License
