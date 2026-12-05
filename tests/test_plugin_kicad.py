@@ -77,6 +77,11 @@ def test_plugin_json_es_valido():
     assert (RAIZ / "kicad_plugin" / "chip555" / accion["entrypoint"]).exists()
     assert all((RAIZ / "kicad_plugin" / "chip555" / i).exists() for i in accion["icons-light"])
     assert set(accion["scopes"]) <= {"pcb", "schematic"}
+    # el mismo identificador que el paquete del PCM, y sin nombres de empresa: lo público lleva solo el del autor
+    import re
+    pcm = (RAIZ / "dev" / "empaquetar_pcm.py").read_text(encoding="utf-8")
+    assert datos["identifier"] == re.search(r'IDENT = "([^"]+)"', pcm).group(1)
+    assert "andes" not in json.dumps(datos).lower()
 
 
 def test_generador_bom_desde_el_esquematico(proyecto, tmp_path):

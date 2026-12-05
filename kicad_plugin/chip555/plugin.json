@@ -1,6 +1,6 @@
 {
   "$schema": "https://go.kicad.org/api/schemas/v1",
-  "identifier": "ar.andesindustrias.chip555",
+  "identifier": "com.github.chuchutea.chip555",
   "name": "Chip555",
   "description": "Revisa tu placa contra datasheets y los símbolos oficiales de KiCad: pines flotantes, alimentación, I2C, diodos, símbolos.",
   "runtime": {
