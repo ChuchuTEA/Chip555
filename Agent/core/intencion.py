@@ -22,6 +22,11 @@ Ejemplo (todo es opcional):
     [placa]
     cobre_oz = 1                                    # espesor del cobre, para el ancho de las pistas
 
+    [ruteo]                                         # para chip555 rutear (el autorruteador)
+    no_tocar = ["USB_D+", "USB_D-", "/RF/*"]        # estas las ruteás vos
+    solo     = []                                   # si tiene algo, rutea solo esas
+    capas    = ["F.Cu", "B.Cu"]
+
     [[ignorar]]                                     # un hallazgo puntual, con su motivo
     ref = "D6"
     contiene = "cátodo a masa"
@@ -43,6 +48,7 @@ class Intencion:
     ignorar: list[dict] = field(default_factory=list)            # {"ref", "contiene", "motivo"}
     placa: dict = field(default_factory=dict)                    # {"cobre_oz": 1}
     archivo: Path | None = None
+    ruteo: dict = field(default_factory=dict)                    # {"no_tocar": [...], "solo": [...], "capas": [...]}
 
     def tension(self, red: str) -> float | None:
         r = self._riel(red)
@@ -109,7 +115,11 @@ def leer(carpeta_o_archivo: Path) -> Intencion | None:
         sueltos.add((ref, re.sub(r"[~{}]", "", pin)))
     ignorar = [i for i in d.get("ignorar", []) if isinstance(i, dict) and i.get("ref")]
     entradas = {str(x) for x in (d.get("alimentacion") or {}).get("entradas", [])}
-    return Intencion(rieles, entradas, sueltos, ignorar, dict(d.get("placa") or {}), f)
+    ruteo = dict(d.get("ruteo") or {})
+    for clave in ("no_tocar", "solo", "capas"):
+        if clave in ruteo and not isinstance(ruteo[clave], list):
+            raise ValueError(f"{f}: [ruteo] {clave} tiene que ser una lista, por ejemplo [\"USB_D+\", \"USB_D-\"]")
+    return Intencion(rieles, entradas, sueltos, ignorar, dict(d.get("placa") or {}), f, ruteo)
 
 
 def aplicar(hallazgos, intencion: Intencion | None):

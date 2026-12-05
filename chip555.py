@@ -5,6 +5,7 @@ Uso (usuario):
   chip555 revisar-todo [carpetas] [--informes DIR]   todos los proyectos de la PC, con un índice
   chip555 mcp [--config]         servidor para agentes de IA (Claude, Cursor...)
   chip555 arreglar <lib.kicad_sym>  corrige tu librería contra los símbolos oficiales (vista previa)
+  chip555 rutear <placa.kicad_pcb>  rutea lo que falta en una copia (nunca toca lo que ya ruteaste)
   chip555 plugin                 instala el botón "Revisar con Chip555" en KiCad
   chip555 actualizar             descarga/actualiza los packs de Chip Cards
   chip555 estado                 qué tiene instalado (cards, KiCad, modelo de IA)
@@ -93,6 +94,8 @@ DEV = {  # comando → (script en dev/, qué hace)
     "eval-cards": ("eval_cards.py", "eval de cards contra las referencias"),
     "eval-revision": ("eval_revision.py", "falsas alarmas y detección con placas reales (bajar-placas primero)"),
     "bajar-placas": ("bajar_placas.py", "baja las placas de código abierto de evals/placas.txt"),
+    "eval-ruteo": ("eval_ruteo.py", "autorruteador: saca redes de placas reales y las vuelve a rutear"),
+    "ratsnest": ("comparar_ratsnest.py", "compara el ratsnest de Chip555 con el DRC de kicad-cli"),
     "pcm": ("empaquetar_pcm.py", "arma el zip para el Plugin and Content Manager de KiCad"),
     "publicar": ("publicar_packs.py", "arma packs_out/ para subir a Chip555-packs"),
     "bot": ("slack_bot.py", "bot de Slack Benny-HW"),
@@ -178,6 +181,9 @@ def main(argv) -> int:
                 return 2
             resto = [str(elegido), *resto]
         return _script(ROOT / "arreglar_simbolos.py", resto)
+    if cmd == "rutear":  # autorruteador propio (capítulo 9): ver docs/ROUTING.md
+        from core.ruteo import cli as rutear_cli
+        return rutear_cli.main(resto)
     if cmd == "plugin":
         if getattr(sys, "frozen", False):
             os.environ["CHIP555_EXE"] = sys.executable  # el generador de BOM llama al .exe, no hace falta Python

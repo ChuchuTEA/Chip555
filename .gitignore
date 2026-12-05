@@ -40,3 +40,6 @@ semillas.txt
 
 # copia local de semillas.txt
 _respaldo_semillas/
+# copias de las evals del autorruteador (placas de terceros, cada una con su licencia)
+evals/resultados/ruteo/
+evals/resultados/ratsnest/

@@ -14,6 +14,11 @@ sueltos = ["U1.4", "U3.NC"]                     # REF.PIN o REF.NOMBRE_DEL_PIN
 [placa]
 cobre_oz = 1                                    # espesor del cobre, para el ancho de las pistas
 
+[ruteo]                                         # para `chip555 rutear` (autorruteador, en prueba)
+no_tocar = ["USB_D+", "USB_D-", "XTAL*"]        # estas las ruteás vos
+solo     = []                                   # si tiene algo, rutea solo esas redes
+capas    = ["F.Cu", "B.Cu"]
+
 [[ignorar]]                                     # un hallazgo puntual, con su motivo
 ref = "D6"
 contiene = "cátodo a masa"

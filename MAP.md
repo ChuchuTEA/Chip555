@@ -20,7 +20,7 @@ agente-hw/
 ├── chip555.py · chip555.bat · revisar_kicad.py · revisar.bat · instalar_plugin_kicad.py   ← modo usuario
 ├── kicad_plugin/  chip555/ (acción IPC: plugin.json, chip555_revisar.py, icono.png) · chip555_bom.py
 ├── dev/           ← modo contribuidor: cargador_nocturno, semillas_desde_kicad, aprobar_card, eval_runner,
-│                    eval_cards, publicar_packs, slack_bot
+│                    eval_cards, publicar_packs, slack_bot, eval_ruteo, comparar_ratsnest
 ├── MAP.md · check_arch.py · semillas.txt · *.bat (cargador_nocturno, iniciar_bot, verificar) · .env.example
 ├── cargador.db · cards_index.db · logs/   (generados, no se suben)
 ├── skills/ · datasheets/ · chip_cards/ · chip_cards_revisar/ · evals/golden/ · tests/ · .github/workflows/
@@ -28,7 +28,7 @@ agente-hw/
     ├── main.py
     ├── core/  (config, env, locales, chip_cards, card_schema, card_index, cargador, packs, skills_loader,
     │          prompt, ollama_client, llm, proveedores/, kicad, kicad_pcb, reglas, simbolos, revision, pines,
-    │          modo_juego, formato_slack)
+    │          modo_juego, formato_slack, ruteo/)
     └── ui/    (ui_chat, ai_worker, mascot, animations, dialogs, pack_thread)
 ```
 
@@ -57,6 +57,16 @@ agente-hw/
 | `Agent/core/kicad_erc.py` | El ERC y el DRC de KiCad (kicad-cli 8+) dentro del informe, sin repetir lo que Chip555 ya explica. |
 | `Agent/core/pistas.py` | Ruteo desde el `.kicad_pcb`: ancho de pista contra la corriente declarada (IPC-2221) y pares USB. |
 | `Agent/core/revision_lote.py` | `chip555 revisar-todo`: busca los proyectos de la PC, revisa todos y arma un índice (modo pendrive). |
+| `Agent/core/ruteo/` | Autorruteador propio (cap. 9, `chip555 rutear`): rutea solo lo que falta, nunca toca lo ruteado a mano, escribe una copia. |
+| `Agent/core/ruteo/modelo.py` | La placa para rutear: cobre, conectividad (union-find) y ratsnest (árbol mínimo entre grupos), sin kicad-cli. |
+| `Agent/core/ruteo/reglas_diseno.py` | Netclasses del `.kicad_pro`: separación, ancho, vía; asignaciones y patrones. |
+| `Agent/core/ruteo/geometria.py` | Cápsulas y polígonos: distancias exactas para la verificación y la conectividad. |
+| `Agent/core/ruteo/grilla.py` | La placa en celdas por capa, con el dueño de cada celda (libre, una red, prohibida). |
+| `Agent/core/ruteo/busqueda.py` | A* en la grilla: 45°, dos capas, vías, dirección preferida por capa. |
+| `Agent/core/ruteo/rutear.py` | Orden de las redes, salida de pads finos, una ruta por línea del ratsnest, verificación y resumen. |
+| `Agent/core/ruteo/verificar.py` | Separación exacta de lo nuevo contra cobre, borde, agujeros, áreas prohibidas y taladros. |
+| `Agent/core/ruteo/escribir.py` | Copia `<placa>-chip555.kicad_pcb`: el original byte por byte + lo nuevo en el grupo "Chip555 autoruta". |
+| `Agent/core/ruteo/cli.py` | `chip555 rutear` (`--plan`, `--redes`, `--no-tocar`, `[ruteo]` del toml) y DRC de KiCad antes/después. |
 | `Agent/core/explicacion.py` | `--explicar`: resumen en lenguaje simple con Ollama o una API compatible con OpenAI (opcional). |
 | `Agent/core/actualizaciones.py` | Aviso de versión nueva: una consulta por día al último release. |
 | `Agent/core/simbolos.py` | Librerías de símbolos de KiCad (.kicad_sym/.lib): búsqueda por número de parte, comparación pin por pin, pinout exacto para el cargador. |

@@ -1,0 +1,210 @@
+"""Eval del autorruteador con placas reales (capítulo 9): a cada placa ruteada a mano le saca las pistas y vías de las
+redes chicas (de 2 a --max-pads pads, sin zona de relleno), las vuelve a rutear y mide:
+
+- qué porcentaje de las conexiones completó,
+- cuántos problemas de separación encuentra la verificación exacta (tiene que dar 0),
+- vías y largo comparados con lo que había ruteado la persona,
+- el tiempo.
+
+Con --kicad, además escribe la placa sin esas pistas y la copia ruteada en evals/resultados/ruteo/ y corre el DRC de
+kicad-cli sobre las dos (hace falta KiCad 8+): "errores nuevos" tiene que dar 0.
+
+Usa las placas de evals/placas.txt (bajarlas con `chip555 --dev dev bajar-placas`). Igual que eval_revision: las del
+examen no se miran al ajustar (--grupo examen solo muestra los totales).
+
+  python dev/eval_ruteo.py                 # práctica
+  python dev/eval_ruteo.py --grupo ambos --kicad
+"""
+import argparse
+import math
+import shutil
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "Agent"))
+
+from core.ruteo import escribir, modelo, rutear, verificar  # noqa: E402
+
+TIPOS = ("segment", "arc", "via")
+
+
+def bloques_de_nivel_uno(texto: str):
+    """(inicio, fin, nombre) de cada bloque hijo directo de (kicad_pcb ...), respetando los textos entre comillas."""
+    nivel, i, n = 0, 0, len(texto)
+    inicio = None
+    en_texto = False
+    while i < n:
+        c = texto[i]
+        if en_texto:
+            if c == "\\":
+                i += 2
+                continue
+            if c == '"':
+                en_texto = False
+        elif c == '"':
+            en_texto = True
+        elif c == "(":
+            nivel += 1
+            if nivel == 2:
+                inicio = i
+        elif c == ")":
+            if nivel == 2 and inicio is not None:
+                j = inicio + 1
+                while j < n and texto[j] not in " \t\r\n()":
+                    j += 1
+                yield inicio, i + 1, texto[inicio + 1:j]
+                inicio = None
+            nivel -= 1
+        i += 1
+
+
+def quitar_pistas(texto: str, redes: set, numeradas: dict) -> str:
+    """Saca del texto las pistas, arcos y vías de esas redes (lo demás queda byte por byte)."""
+    claves = set()
+    for r in redes:
+        claves.add(f'(net "{r}")')
+        if r in numeradas:
+            claves.add(f"(net {numeradas[r]})")
+    partes, ultimo = [], 0
+    for a, b, nombre in bloques_de_nivel_uno(texto):
+        if nombre not in TIPOS:
+            continue
+        bloque = texto[a:b]
+        compacto = " ".join(bloque.split())
+        if any(k in compacto for k in claves):
+            k = a
+            while k > ultimo and texto[k - 1] in " \t":
+                k -= 1
+            if k > ultimo and texto[k - 1] == "\n":
+                k -= 1
+                if k > ultimo and texto[k - 1] == "\r":
+                    k -= 1
+            partes.append(texto[ultimo:k])
+            ultimo = b
+    partes.append(texto[ultimo:])
+    return "".join(partes)
+
+
+def redes_a_quitar(placa, max_pads: int) -> set:
+    zonas = set(placa.zonas_redes)
+    pads = Counter(i.red for i in placa.items if i.tipo == "pad" and i.red)
+    return {r for r, n in pads.items() if r not in zonas and 2 <= n <= max_pads}
+
+
+def examen() -> set:
+    f = ROOT / "evals" / "examen.txt"
+    if not f.exists():
+        return set()
+    return {ln.strip() for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")}
+
+
+def placas_de_lista():
+    ex = examen()
+    out = []
+    for linea in (ROOT / "evals" / "placas.txt").read_text(encoding="utf-8").splitlines():
+        if not linea.strip() or linea.startswith("#"):
+            continue
+        partes = linea.split(None, 2)
+        if len(partes) < 3:
+            continue
+        _, repo, ruta = partes
+        placa = ROOT / "evals" / "placas" / repo.replace("/", "_") / ruta.strip()
+        if placa.exists():
+            out.append((placa, repo in ex))
+    return out
+
+
+def evaluar_placa(ruta: Path, max_pads: int, paso: float, kicad: bool, carpeta: Path | None):
+    placa = modelo.leer(ruta)
+    if len(placa.capas) > 4:
+        return None
+    quitar = redes_a_quitar(placa, max_pads)
+    if not quitar:
+        return None
+    humano = [i for i in placa.items if i.tipo in ("pista", "arco", "via") and i.red in quitar]
+    largo_humano = sum(math.dist(i.forma.a, i.forma.b) for i in humano if i.tipo != "via")
+    vias_humano = sum(1 for i in humano if i.tipo == "via")
+    if kicad and carpeta:
+        destino = carpeta / ruta.parent.name
+        destino.mkdir(parents=True, exist_ok=True)
+        with open(ruta, encoding="utf-8", newline="") as f:
+            texto = f.read()
+        base = destino / ruta.name
+        with open(base, "w", encoding="utf-8", newline="") as f:
+            f.write(quitar_pistas(texto, quitar, placa.nets_numeradas))
+        if ruta.with_suffix(".kicad_pro").exists():
+            shutil.copyfile(ruta.with_suffix(".kicad_pro"), base.with_suffix(".kicad_pro"))
+        placa = modelo.leer(base)
+    else:
+        placa.items = [i for i in placa.items if not (i.tipo in ("pista", "arco", "via") and i.red in quitar)]
+        placa.invalidar()
+    t = time.time()
+    r = rutear.rutear(placa, redes=sorted(quitar), paso=paso)
+    segundos = time.time() - t
+    # verificación independiente de todo lo nuevo contra la placa final
+    viejos = [i for i in placa.items if all(i is not n for n in r.nuevos)]
+    problemas = 0
+    indice = verificar.Indice(viejos)
+    for n in r.nuevos:
+        problemas += len(verificar.problemas([n], placa, indice))
+        indice.agregar(n)
+    drc = ""
+    if kicad and carpeta and r.nuevos:
+        from core.ruteo.cli import comparar_drc
+        copia = escribir.escribir_copia(placa, r.nuevos)
+        drc = comparar_drc(placa.ruta, copia)
+    return {"placa": ruta.name, "pedidas": len(r.ruteadas) + len(r.fallidas), "ruteadas": len(r.ruteadas),
+            "problemas": problemas, "vias": len(r.vias), "vias_humano": vias_humano,
+            "largo": sum(math.dist(n.forma.a, n.forma.b) for n in r.pistas), "largo_humano": largo_humano,
+            "segundos": segundos, "drc": drc}
+
+
+def informar(nombre, filas, mostrar_placas=True):
+    if not filas:
+        print(f"{nombre}: sin placas")
+        return
+    if mostrar_placas:
+        for f in filas:
+            print(f"  {f['placa'][:34]:34} {f['ruteadas']:4}/{f['pedidas']:<4} vías {f['vias']:3} (persona "
+                  f"{f['vias_humano']:3}) largo {f['largo']:6.0f}/{f['largo_humano']:<6.0f} mm "
+                  f"probl {f['problemas']}  {f['segundos']:5.1f} s")
+            if f["drc"]:
+                print("      " + f["drc"])
+    ped, rut = sum(f["pedidas"] for f in filas), sum(f["ruteadas"] for f in filas)
+    print(f"RESULTADO {nombre}: {len(filas)} placas · completó {100 * rut / max(ped, 1):.1f}% ({rut}/{ped}) · "
+          f"problemas de separación {sum(f['problemas'] for f in filas)} · vías {sum(f['vias'] for f in filas)} "
+          f"(persona {sum(f['vias_humano'] for f in filas)}) · {sum(f['segundos'] for f in filas):.0f} s")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("placas", nargs="*")
+    ap.add_argument("--max-pads", type=int, default=6)
+    ap.add_argument("--paso", type=float, default=rutear.PASO)
+    ap.add_argument("--grupo", choices=("practica", "examen", "ambos"), default="practica")
+    ap.add_argument("--kicad", action="store_true", help="escribir las copias y correr el DRC de kicad-cli")
+    a = ap.parse_args()
+    lista = [(Path(p), False) for p in a.placas] or placas_de_lista()
+    if not lista:
+        sys.exit("No hay placas: bajalas con `chip555 --dev dev bajar-placas`.")
+    carpeta = ROOT / "evals" / "resultados" / "ruteo" if a.kicad else None
+    grupos = {"práctica": [p for p, ex in lista if not ex], "examen": [p for p, ex in lista if ex]}
+    for nombre, placas in grupos.items():
+        if (nombre == "práctica" and a.grupo == "examen") or (nombre == "examen" and a.grupo == "practica"):
+            continue
+        filas = []
+        for p in placas:
+            try:
+                f = evaluar_placa(p, a.max_pads, a.paso, a.kicad, carpeta)
+            except modelo.FormatoNoSoportado:
+                continue
+            if f:
+                filas.append(f)
+        informar(nombre, filas, mostrar_placas=(nombre == "práctica"))
+
+
+if __name__ == "__main__":
+    main()

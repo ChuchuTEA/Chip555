@@ -2,6 +2,27 @@
 
 All notable changes to Chip555. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Routing (preview, chapter 9)
+- `chip555 rutear board.kicad_pcb`: Chip555's own autorouter, written from scratch. It routes only the ratsnest
+  lines that are still missing and never moves or deletes anything already on the board: your tracks, vias and
+  zones are fixed obstacles, and a half-routed net is finished from your copper. The result goes to a copy,
+  `board-chip555.kicad_pcb` (plus a copy of the `.kicad_pro` so the design rules are the project's); the original is
+  not touched. Everything new is in one group, "Chip555 autoruta", so it can be selected or deleted at once.
+- `--plan` lists what is missing; `--redes` routes only some nets; `--no-tocar` (or `[ruteo] no_tocar` in
+  `chip555.toml`) leaves nets for you to route by hand.
+- Two layers, 45° steps, vias, netclass widths and clearances from the `.kicad_pro`. Fine-pitch pads (QFN, TSSOP)
+  are left through a short straight stub. Every route is checked with exact geometry against copper, board edge,
+  holes, keepouts and drill spacing before it is accepted; when `kicad-cli` (KiCad 8+) is available its DRC runs on
+  the original and on the copy, and only new errors are reported.
+- Reads KiCad 6 to 10 boards, including copper graphics (logos, printed antennas) as obstacles.
+- Measured on 10 hand-routed open-source boards, after removing the tracks of their small nets (2–6 pads):
+  81.6% of the connections routed again, 0 clearance problems.
+
+### Changed
+- KiCad plugin identifier is now `com.github.chuchutea.chip555`, the same as the PCM package.
+
 ## [1.0.0] - unreleased
 
 First public release.
