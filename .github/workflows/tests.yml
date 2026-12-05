@@ -10,17 +10,22 @@ env:
 
 jobs:
   tests:
-    # Windows (donde corre el proyecto) y Linux (donde lo usaría la comunidad)
+    # Windows (donde corre el proyecto) y Linux (donde lo usaría la comunidad); en Linux también el Python más
+    # viejo que soportamos (3.11), para que no se cuele sintaxis que solo entiende 3.12+
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
+        python: ["3.13"]
+        include:
+          - os: ubuntu-latest
+            python: "3.11"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python }}
       - name: "Dependencias (sin PyQt6 ni Slack: los tests no las necesitan)"
         run: pip install pypdf pdfplumber pypdfium2 pillow pytest "mcp>=1.2"
       - name: Arquitectura y Chip Cards

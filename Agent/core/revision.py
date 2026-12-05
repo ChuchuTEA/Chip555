@@ -227,6 +227,8 @@ def reporte_html(r: Resultado) -> str:
         explicacion = (f"<div class=su><b>{T('explicacion', lang)}</b>{parrafos}"
                        f"<p class=sub>{e(T('explicacion_aviso', lang, m=r.modelo_explicacion))}</p></div>")
     con_ev = sum(1 for h in r.hallazgos if (r.evidencias or {}).get(id(h)))
+    # la leyenda sin la frase "no reemplaza el ERC", que ya está en el pie
+    leyenda = " ".join(x for x in re.split(r"(?<=[.。])\s*", T("leyenda", lang)) if x and "ERC" not in x)
     filtros = "".join(f"<button data-f={n} class='f {n}'>{T(k, lang)} <b>{cuenta[n]}</b></button>"
                       for n, k in (("CONFIRMADO", "confirmadas"), ("PROBABLE", "para_revisar"), ("INFO", "INFO"))
                       if cuenta[n])
@@ -287,7 +289,7 @@ cursor:zoom-out}}#zoom img{{max-width:96vw;max-height:94vh;background:#fff}}
 <div class=prog><i></i></div></div>
 <main>{"".join(tarjetas) or f"<p>{T('sin_hallazgos', lang)}</p>"}</main>
 {extra}
-<p class=sub>{e(" ".join(x for x in re.split(r"(?<=[.。])\s*", T("leyenda", lang)) if x and "ERC" not in x))}
+<p class=sub>{e(leyenda)}
 {T("pie", lang)}</p>
 <div id=zoom><img alt=""></div>
 <script>
