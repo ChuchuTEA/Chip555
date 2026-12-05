@@ -14,7 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.ruteo import reglas_diseno
-from core.ruteo.geometria import (Capsula, Poligono, caja_de, cajas_se_tocan, rectangulo, rotar, se_tocan)
+from core.ruteo.geometria import (Capsula, Poligono, caja_de, cajas_se_tocan, rectangulo, rectangulo_redondeado, rotar,
+                                  se_tocan)
 from core.simbolos import _sexpr
 
 VERSION_MINIMA = 20211014  # KiCad 6.0
@@ -341,7 +342,12 @@ def _forma_pad(pad, x, y, angulo) -> object:
         ox, oy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
         dx, dy = rotar(ox, oy, angulo)
         return rectangulo(x + dx, y + dy, max(xs) - min(xs), max(ys) - min(ys), angulo)
-    return rectangulo(x, y, w, h, angulo)  # rect, roundrect, chamfered: el rectángulo (lado seguro)
+    if forma == "roundrect":
+        radio = _num(pad, "roundrect_rratio", 0.25) * min(w, h)
+        chaflan = _num(pad, "chamfer_ratio", 0.0) * min(w, h)
+        esquinas = tuple(str(x) for x in (_uno(pad, "chamfer") or [])[1:])
+        return rectangulo_redondeado(x, y, w, h, angulo, radio, chaflan, esquinas)
+    return rectangulo(x, y, w, h, angulo)
 
 
 def _trazos_borde(nodo, transformar, salida):

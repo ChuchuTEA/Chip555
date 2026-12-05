@@ -41,7 +41,7 @@ def main():
     carpeta = ROOT / "evals" / "resultados" / "ratsnest"
     carpeta.mkdir(parents=True, exist_ok=True)
     iguales = total = 0
-    for ruta, de_examen in placas_de_lista():
+    for ruta, de_examen, _ in placas_de_lista():
         if de_examen:
             continue
         try:

@@ -69,6 +69,7 @@ class Poligono:
     caja: tuple = field(init=False)
     _franjas: list = field(init=False, repr=False)
     _alto: float = field(init=False, repr=False)
+    _aristas: list = field(init=False, repr=False)
 
     def __post_init__(self):
         xs = [p[0] for p in self.pts]
@@ -77,6 +78,7 @@ class Poligono:
         n = max(1, min(256, len(self.pts) // 8))
         self._alto = max((self.caja[3] - self.caja[1]) / n, 1e-9)
         self._franjas = [[] for _ in range(n)]
+        self._aristas = [(self.pts[i], self.pts[(i + 1) % len(self.pts)]) for i in range(len(self.pts))]
         for i in range(len(self.pts)):
             p, q = self.pts[i], self.pts[(i + 1) % len(self.pts)]
             f0, f1 = self._franja(min(p[1], q[1])), self._franja(max(p[1], q[1]))
@@ -87,8 +89,7 @@ class Poligono:
         return min(len(self._franjas) - 1, max(0, int((y - self.caja[1]) / self._alto)))
 
     def aristas(self):
-        n = len(self.pts)
-        return ((self.pts[i], self.pts[(i + 1) % n]) for i in range(n))
+        return self._aristas
 
     def contiene(self, x, y) -> bool:
         c = self.caja
@@ -106,7 +107,19 @@ class Poligono:
         """0 adentro; afuera, la distancia al borde."""
         if self.contiene(x, y):
             return 0.0
-        return min(dist_punto_segmento(x, y, *p, *q) for p, q in self.aristas())
+        mejor = math.inf
+        for (ax, ay), (bx, by) in self._aristas:
+            dx, dy = bx - ax, by - ay
+            l2 = dx * dx + dy * dy
+            if l2 <= 0:
+                d2 = (x - ax) ** 2 + (y - ay) ** 2
+            else:
+                t = ((x - ax) * dx + (y - ay) * dy) / l2
+                t = 0.0 if t < 0 else 1.0 if t > 1 else t
+                d2 = (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2
+            if d2 < mejor:
+                mejor = d2
+        return math.sqrt(mejor)
 
 
 def rectangulo(cx, cy, ancho, alto, angulo_grados) -> Poligono:
@@ -117,6 +130,43 @@ def rectangulo(cx, cy, ancho, alto, angulo_grados) -> Poligono:
     for dx, dy in ((-ancho / 2, -alto / 2), (ancho / 2, -alto / 2), (ancho / 2, alto / 2), (-ancho / 2, alto / 2)):
         pts.append((cx + dx * c + dy * s, cy - dx * s + dy * c))
     return Poligono(pts)
+
+
+def rectangulo_redondeado(cx, cy, ancho, alto, angulo_grados, radio=0.0, chaflan=0.0, esquinas=()) -> Poligono:
+    """Pad roundrect o chaflanado de KiCad como polígono. Los arcos se aproximan por afuera (polígono circunscripto):
+    el error queda del lado seguro y es menor a 0,2 % del radio. esquinas: las chaflanadas, con los nombres de KiCad
+    (top_left, top_right, bottom_left, bottom_right); chaflan es el largo del corte."""
+    radio = max(0.0, min(radio, ancho / 2, alto / 2))
+    chaflan = max(0.0, min(chaflan, ancho / 2, alto / 2))
+    if radio <= 1e-9 and (chaflan <= 1e-9 or not esquinas):
+        return rectangulo(cx, cy, ancho, alto, angulo_grados)
+    hw, hh = ancho / 2, alto / 2
+    pasos = 4
+    k = 1 / math.cos(math.radians(90 / pasos / 2))  # circunscripto
+    pts = []
+    # esquinas en orden: arriba-izq, arriba-der, abajo-der, abajo-izq (y hacia abajo)
+    for nombre, (sx, sy), a0 in (("top_left", (-1, -1), 180), ("top_right", (1, -1), 270),
+                                 ("bottom_right", (1, 1), 0), ("bottom_left", (-1, 1), 90)):
+        if nombre in esquinas and chaflan > 1e-9:
+            vertical = (sx * hw, sy * (hh - chaflan))      # punto del corte sobre el borde vertical
+            horizontal = (sx * (hw - chaflan), sy * hh)    # punto del corte sobre el borde horizontal
+            # recorrido: arriba-izq y abajo-der llegan por el borde vertical; las otras dos, por el horizontal
+            pts += [vertical, horizontal] if sx == sy else [horizontal, vertical]
+        elif radio > 1e-9:
+            # las tangentes al arco cada 90/pasos grados: los puntos de tangencia de los extremos y, entre ellos,
+            # los cruces de tangentes consecutivas (a mitad de paso, a radio/cos(medio paso)). Ese polígono
+            # contiene al arco entero.
+            ox, oy = sx * (hw - radio), sy * (hh - radio)
+            angulos = [(a0, radio)] + [(a0 + 90 * (j + 0.5) / pasos, radio * k) for j in range(pasos)] + \
+                [(a0 + 90, radio)]
+            for ang, r in angulos:
+                t = math.radians(ang)
+                pts.append((ox + r * math.cos(t), oy + r * math.sin(t)))
+        else:
+            pts.append((sx * hw, sy * hh))
+    t = math.radians(angulo_grados)
+    c, s = math.cos(t), math.sin(t)
+    return Poligono([(cx + x * c + y * s, cy - x * s + y * c) for x, y in pts])
 
 
 def rotar(x, y, angulo_grados):

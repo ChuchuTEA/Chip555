@@ -43,3 +43,6 @@ _respaldo_semillas/
 # copias de las evals del autorruteador (placas de terceros, cada una con su licencia)
 evals/resultados/ruteo/
 evals/resultados/ratsnest/
+# compilación del núcleo en Rust
+rust/target/
+dist-rust/

@@ -20,6 +20,7 @@ class Problema:
     contra: str
     distancia: float
     minimo: float
+    otro: object = None          # el item con el que choca, si es cobre
 
     def __str__(self):
         return f"{self.contra}: {self.distancia:.3f} mm (mínimo {self.minimo:.3f} mm)"
@@ -45,6 +46,12 @@ class Indice:
             return
         for k in self._claves(caja_de(it.forma)):
             self.cubetas.setdefault(k, []).append(it)
+
+    def quitar(self, it):
+        for k in self._claves(caja_de(it.forma)):
+            lista = self.cubetas.get(k)
+            if lista:
+                self.cubetas[k] = [x for x in lista if x is not it]
 
     def cerca(self, caja, margen):
         c = (caja[0] - margen, caja[1] - margen, caja[2] + margen, caja[3] + margen)
@@ -72,13 +79,13 @@ def problemas(nuevos, placa, indice: Indice) -> list[Problema]:
                 continue
             d = distancia(n.forma, it.forma)
             if d < minimo - TOL:
-                out.append(Problema(n, f"{it.tipo} {it.ref or it.red or 'sin red'}", d, minimo))
+                out.append(Problema(n, f"{it.tipo} {it.ref or it.red or 'sin red'}", d, minimo, it))
         if n.tipo == "via":
             for it in indice.cerca(caja, margen):
                 if it.taladro > 0 and it is not n and it.puntos:
                     d = math.dist(n.puntos[0], it.puntos[0]) - n.taladro / 2 - it.taladro / 2
                     if it.red != n.red and d < TALADRO_A_TALADRO - TOL:
-                        out.append(Problema(n, f"taladro de {it.ref or it.tipo}", d, TALADRO_A_TALADRO))
+                        out.append(Problema(n, f"taladro de {it.ref or it.tipo}", d, TALADRO_A_TALADRO, it))
         for t in placa.borde_trazos:
             if cajas_se_tocan(caja, t.caja, reglas.separacion_borde):
                 d = distancia(n.forma, t)

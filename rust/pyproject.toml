@@ -1,0 +1,13 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "chip555-nucleo"
+version = "0.1.0"
+description = "Núcleo en Rust del autorruteador de Chip555 (opcional: sin él se usa la versión en Python)"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.10"
+
+[tool.maturin]
+features = ["pyo3/extension-module"]

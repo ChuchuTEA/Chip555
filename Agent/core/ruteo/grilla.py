@@ -38,6 +38,8 @@ class Grilla:
     perfil: Perfil
     pistas: list = field(default_factory=list)   # un array('i') por capa de ruteo
     vias: array = None
+    pistas_fijas: list = field(default_factory=list)  # lo mismo, pero solo con lo que había en la placa (lo tuyo)
+    vias_fijas: array = None
     redes: dict = field(default_factory=dict)    # nombre → id (1, 2, ...)
 
     @property
@@ -56,13 +58,17 @@ class Grilla:
         return self.redes[red]
 
     # --- marcar ---------------------------------------------------------------------------------------------------
-    def _marcar(self, arr, forma, inflado, dueno, adentro_de=None):
-        """Marca las celdas cuyo centro queda a menos de 'inflado' de la forma. dueno: id de la red o -1."""
+    def _marcar(self, arr, forma, inflado, dueno, recorte=None):
+        """Marca las celdas cuyo centro queda a menos de 'inflado' de la forma. dueno: id de la red o -1.
+        recorte: (ix0, iy0, ix1, iy1) para marcar solo dentro de esa zona."""
         c = forma.caja
         ix0 = max(0, int(math.floor((c[0] - inflado - self.x0) / self.paso)))
         ix1 = min(self.ancho - 1, int(math.ceil((c[2] + inflado - self.x0) / self.paso)))
         iy0 = max(0, int(math.floor((c[1] - inflado - self.y0) / self.paso)))
         iy1 = min(self.alto - 1, int(math.ceil((c[3] + inflado - self.y0) / self.paso)))
+        if recorte is not None:
+            ix0, iy0 = max(ix0, recorte[0]), max(iy0, recorte[1])
+            ix1, iy1 = min(ix1, recorte[2]), min(iy1, recorte[3])
         dist = forma.dist_punto
         for iy in range(iy0, iy1 + 1):
             y = self.y0 + iy * self.paso
@@ -75,15 +81,41 @@ class Grilla:
                 if dist(self.x0 + ix * self.paso, y) < inflado:
                     arr[i] = dueno if actual == 0 else -1
 
-    def agregar_cobre(self, forma, red: str, capas, separacion: float):
+    def agregar_cobre(self, forma, red: str, capas, separacion: float, recorte=None):
         """Un objeto de cobre (existente o recién ruteado): lo prohíbe para las otras redes."""
         dueno = self.id_red(red) if red else -1
         margen = self.paso * 0.71
         for k, capa in enumerate(self.capas):
             if capa in capas:
-                self._marcar(self.pistas[k], forma, separacion + self.perfil.ancho / 2 + margen, dueno)
+                self._marcar(self.pistas[k], forma, separacion + self.perfil.ancho / 2 + margen, dueno, recorte)
         if capas:
-            self._marcar(self.vias, forma, separacion + self.perfil.via / 2 + margen, dueno)
+            self._marcar(self.vias, forma, separacion + self.perfil.via / 2 + margen, dueno, recorte)
+
+    def inflado_maximo(self, separacion: float) -> float:
+        return separacion + max(self.perfil.ancho, self.perfil.via) / 2 + self.paso * 0.71
+
+    def rehacer_zona(self, caja_mm, nuevos, separacion: float):
+        """Después de arrancar rutas: la zona vuelve a lo fijo (lo tuyo) y se vuelven a marcar las rutas nuevas que
+        siguen y la tocan. Mucho más barato que rearmar la grilla entera."""
+        infl = self.inflado_maximo(separacion)
+        ix0 = max(0, int(math.floor((caja_mm[0] - infl - self.x0) / self.paso)))
+        ix1 = min(self.ancho - 1, int(math.ceil((caja_mm[2] + infl - self.x0) / self.paso)))
+        iy0 = max(0, int(math.floor((caja_mm[1] - infl - self.y0) / self.paso)))
+        iy1 = min(self.alto - 1, int(math.ceil((caja_mm[3] + infl - self.y0) / self.paso)))
+        if ix0 > ix1 or iy0 > iy1:
+            return
+        for iy in range(iy0, iy1 + 1):
+            a, b = iy * self.ancho + ix0, iy * self.ancho + ix1 + 1
+            for arr, fijo in zip(self.pistas, self.pistas_fijas):
+                arr[a:b] = fijo[a:b]
+            self.vias[a:b] = self.vias_fijas[a:b]
+        recorte = (ix0, iy0, ix1, iy1)
+        zona = (self.x0 + ix0 * self.paso - infl, self.y0 + iy0 * self.paso - infl,
+                self.x0 + ix1 * self.paso + infl, self.y0 + iy1 * self.paso + infl)
+        for n in nuevos:
+            c = n.forma.caja
+            if c[2] >= zona[0] and c[0] <= zona[2] and c[3] >= zona[1] and c[1] <= zona[3]:
+                self.agregar_cobre(n.forma, n.red, n.capas, separacion, recorte)
 
     def prohibir(self, forma, inflado_pista: float, inflado_via: float | None, capas=None):
         margen = self.paso * 0.71
@@ -102,8 +134,9 @@ class Grilla:
         return v == 0 or v == red_id
 
 
-def armar(placa, capas: list, perfil: Perfil, paso: float) -> Grilla:
-    """Grilla con todo lo que ya hay en la placa."""
+def armar(placa, capas: list, perfil: Perfil, paso: float, nuevos=frozenset()) -> Grilla:
+    """Grilla con todo lo que hay en la placa. nuevos: ids (id()) de los items que puso el autorruteador; quedan en
+    pistas/vias pero no en pistas_fijas/vias_fijas, así una búsqueda blanda sabe qué se puede arrancar."""
     x0, y0, x1, y1 = placa.caja
     ancho = int(math.ceil((x1 - x0) / paso)) + 1
     alto = int(math.ceil((y1 - y0) / paso)) + 1
@@ -131,9 +164,14 @@ def armar(placa, capas: list, perfil: Perfil, paso: float) -> Grilla:
         if p.vias:
             g.prohibir(p.poligono, 0.0, 0.0, frozenset())
     for it in placa.items:
-        if it.tipo == "relleno":
+        if it.tipo == "relleno" or id(it) in nuevos:
             continue
         g.agregar_cobre(it.forma, it.red, it.capas, sep)
+    g.pistas_fijas = [array("i", a) for a in g.pistas]
+    g.vias_fijas = array("i", g.vias)
+    for it in placa.items:
+        if id(it) in nuevos:
+            g.agregar_cobre(it.forma, it.red, it.capas, sep)
     return g
 
 

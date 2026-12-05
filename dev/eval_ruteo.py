@@ -102,6 +102,7 @@ def examen() -> set:
 
 
 def placas_de_lista():
+    """[(ruta, de_examen, grupo)]: grupo es la primera columna de placas.txt ("ia" = hechas por una IA)."""
     ex = examen()
     out = []
     for linea in (ROOT / "evals" / "placas.txt").read_text(encoding="utf-8").splitlines():
@@ -110,10 +111,10 @@ def placas_de_lista():
         partes = linea.split(None, 2)
         if len(partes) < 3:
             continue
-        _, repo, ruta = partes
+        grupo, repo, ruta = partes
         placa = ROOT / "evals" / "placas" / repo.replace("/", "_") / ruta.strip()
         if placa.exists():
-            out.append((placa, repo in ex))
+            out.append((placa, repo in ex, grupo))
     return out
 
 
@@ -156,7 +157,8 @@ def evaluar_placa(ruta: Path, max_pads: int, paso: float, kicad: bool, carpeta: 
         from core.ruteo.cli import comparar_drc
         copia = escribir.escribir_copia(placa, r.nuevos)
         drc = comparar_drc(placa.ruta, copia)
-    return {"placa": ruta.name, "pedidas": len(r.ruteadas) + len(r.fallidas), "ruteadas": len(r.ruteadas),
+    return {"placa": ruta.name, "pedidas": r.pedidas, "ruteadas": r.pedidas - len(r.fallidas),
+            "arrancadas": r.arrancadas,
             "problemas": problemas, "vias": len(r.vias), "vias_humano": vias_humano,
             "largo": sum(math.dist(n.forma.a, n.forma.b) for n in r.pistas), "largo_humano": largo_humano,
             "segundos": segundos, "drc": drc}
@@ -168,15 +170,15 @@ def informar(nombre, filas, mostrar_placas=True):
         return
     if mostrar_placas:
         for f in filas:
-            print(f"  {f['placa'][:34]:34} {f['ruteadas']:4}/{f['pedidas']:<4} vías {f['vias']:3} (persona "
+            print(f"  {f['placa'][:34]:34} {f['ruteadas']:4}/{f['pedidas']:<4} vías {f['vias']:3} (original "
                   f"{f['vias_humano']:3}) largo {f['largo']:6.0f}/{f['largo_humano']:<6.0f} mm "
-                  f"probl {f['problemas']}  {f['segundos']:5.1f} s")
+                  f"arrancó {f['arrancadas']:3}  probl {f['problemas']}  {f['segundos']:5.1f} s")
             if f["drc"]:
                 print("      " + f["drc"])
     ped, rut = sum(f["pedidas"] for f in filas), sum(f["ruteadas"] for f in filas)
     print(f"RESULTADO {nombre}: {len(filas)} placas · completó {100 * rut / max(ped, 1):.1f}% ({rut}/{ped}) · "
           f"problemas de separación {sum(f['problemas'] for f in filas)} · vías {sum(f['vias'] for f in filas)} "
-          f"(persona {sum(f['vias_humano'] for f in filas)}) · {sum(f['segundos'] for f in filas):.0f} s")
+          f"(original {sum(f['vias_humano'] for f in filas)}) · {sum(f['segundos'] for f in filas):.0f} s")
 
 
 def main():
@@ -187,13 +189,16 @@ def main():
     ap.add_argument("--grupo", choices=("practica", "examen", "ambos"), default="practica")
     ap.add_argument("--kicad", action="store_true", help="escribir las copias y correr el DRC de kicad-cli")
     a = ap.parse_args()
-    lista = [(Path(p), False) for p in a.placas] or placas_de_lista()
+    lista = [(Path(p), False, "") for p in a.placas] or placas_de_lista()
     if not lista:
         sys.exit("No hay placas: bajalas con `chip555 --dev dev bajar-placas`.")
     carpeta = ROOT / "evals" / "resultados" / "ruteo" if a.kicad else None
-    grupos = {"práctica": [p for p, ex in lista if not ex], "examen": [p for p, ex in lista if ex]}
+    grupos = {"práctica, hechas por personas": [p for p, ex, g in lista if not ex and g != "ia"],
+              "práctica, hechas por IA": [p for p, ex, g in lista if not ex and g == "ia"],
+              "examen": [p for p, ex, _ in lista if ex]}
     for nombre, placas in grupos.items():
-        if (nombre == "práctica" and a.grupo == "examen") or (nombre == "examen" and a.grupo == "practica"):
+        es_examen = nombre == "examen"
+        if (es_examen and a.grupo == "practica") or (not es_examen and a.grupo == "examen"):
             continue
         filas = []
         for p in placas:
@@ -203,7 +208,7 @@ def main():
                 continue
             if f:
                 filas.append(f)
-        informar(nombre, filas, mostrar_placas=(nombre == "práctica"))
+        informar(nombre, filas, mostrar_placas=not es_examen)
 
 
 if __name__ == "__main__":

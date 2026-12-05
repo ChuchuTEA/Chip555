@@ -1,0 +1,19 @@
+[package]
+name = "chip555_nucleo"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Núcleo en Rust del autorruteador de Chip555: el A* de Agent/core/ruteo/busqueda.py, mismo resultado"
+publish = false
+
+[lib]
+name = "chip555_nucleo"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.22", features = ["extension-module", "abi3-py310"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

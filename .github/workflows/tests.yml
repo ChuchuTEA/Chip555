@@ -32,3 +32,33 @@ jobs:
         run: python check_arch.py
       - name: Tests
         run: python -m pytest -q tests
+
+  nucleo-rust:
+    # El núcleo del autorruteador en Rust (rust/): se compila en los tres sistemas, se corren los tests con él y se
+    # controla que dé exactamente las mismas rutas que la versión en Python. El wheel queda como artefacto.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compilar el núcleo (wheel abi3: sirve para Python 3.10 en adelante)
+        run: |
+          pip install "maturin>=1.5,<2"
+          maturin build --release -m rust/Cargo.toml -o dist-rust
+      - name: Instalarlo
+        shell: bash
+        run: pip install dist-rust/*.whl
+      - name: Tests del autorruteador con Rust (incluye Rust = Python)
+        run: |
+          pip install pytest "tomli; python_version < '3.11'"
+          python -m pytest -q tests/test_ruteo.py tests/test_ruteo_modelo.py tests/test_ruteo_nucleo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chip555-nucleo-${{ matrix.os }}
+          path: dist-rust/*.whl

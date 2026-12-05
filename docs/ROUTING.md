@@ -49,14 +49,28 @@ Open the copy in KiCad, press **B** to refill the zones, and run the DRC.
    other end (pads, your tracks, the new tracks of that net, its zone fill), so multi-pin nets grow as a tree.
 4. **Fine pitch.** When a pad is boxed in by its neighbours (QFN, TSSOP), a short straight stub leaves it and is
    checked with exact geometry.
-5. **Order.** Shortest nets first; inside a net, shortest connections first.
+5. **Order.** Shortest nets first; inside a net, shortest connections first, recomputed after each one.
+6. **Rip-up and reroute.** When a connection does not fit, a "soft" search may cross routes that Chip555 itself
+   placed, paying a penalty per cell; never yours. The routes in the way are ripped up and their nets go back to the
+   queue. Each connection may rip up at most twice, and the whole board has a budget, so it cannot loop. This is the
+   simple form of the negotiation in PathFinder (McMurchie & Ebeling, 1995).
+7. **Second pass.** What still does not fit is tried again on a grid twice as fine (0.05 mm).
+
+The A\* search has two identical implementations: the reference one in Python and a fast one in Rust
+(`rust/`, module `chip555_nucleo`). Both give exactly the same routes (a test checks it); the Rust one is used when
+installed, and `CHIP555_RUTEO_PYTHON=1` forces Python. Build it with
+`pip install maturin && maturin build --release -m rust/Cargo.toml` and install the wheel, or take the wheel the CI
+builds for Windows, Linux and macOS.
+
+Sources for every method: [REFERENCES.md](REFERENCES.md).
 
 ## Limits today
 
-- Two layers (the outer ones). Vias go through all layers and respect inner-layer copper.
-- No rip-up and reroute yet: an early route can block a later one. Negotiated congestion (PathFinder, McMurchie &
-  Ebeling, 1995) is the next step.
-- Rounded and custom pads are taken as their bounding rectangle (safe side for clearance).
+- Two layers (the outer ones). Vias go through all layers and respect inner-layer copper. A board the person routed
+  on inner layers is where it completes least.
+- It uses more vias than a person (about 15% more on the test boards).
+- Custom pads are taken as their bounding rectangle (safe side for clearance). Round-rect and chamfered pads use
+  their real shape.
 - `.kicad_dru` custom rules are not read yet (KiCad's DRC still checks them).
 - Differential pairs, length matching and impedance are not handled: leave those nets for yourself with `no_tocar`.
 

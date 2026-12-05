@@ -10,6 +10,7 @@ Mapa del proyecto para humanos y agentes de IA (locales o en la nube). **Leer an
 - Imports internos siempre absolutos desde `Agent/`: `from core.config import ...`, `from ui.mascot import ...`.
 - Los datos (`datasheets/`, `chip_cards/`, `skills/`, `config.json`, `bom.csv`) viven en la **raíz**, nunca dentro de `Agent/`.
   Las rutas salen de `core/config.py` (`BASE_DIR`) y `core/chip_cards.py` (`CARDS_DIR`), las dos con `parents[2]`.
+- El núcleo en Rust (`rust/`) es opcional y tiene que dar exactamente lo mismo que `Agent/core/ruteo/busqueda.py`.
 - Ningún `.py` suelto fuera de `Agent/`, `dev/`, `kicad_plugin/` y `tests/` (salvo `chip555.py`, `revisar_kicad.py`, `instalar_plugin_kicad.py` y `check_arch.py`).
 - Antes de cerrar cualquier cambio, correr `python check_arch.py` y `python -m pytest tests`.
 - Todo arreglo de un bug viene con su test en `tests/` (así no vuelve).
@@ -63,10 +64,11 @@ agente-hw/
 | `Agent/core/ruteo/geometria.py` | Cápsulas y polígonos: distancias exactas para la verificación y la conectividad. |
 | `Agent/core/ruteo/grilla.py` | La placa en celdas por capa, con el dueño de cada celda (libre, una red, prohibida). |
 | `Agent/core/ruteo/busqueda.py` | A* en la grilla: 45°, dos capas, vías, dirección preferida por capa. |
-| `Agent/core/ruteo/rutear.py` | Orden de las redes, salida de pads finos, una ruta por línea del ratsnest, verificación y resumen. |
+| `Agent/core/ruteo/rutear.py` | Orden de las redes, salida de pads finos, arrancar y volver a rutear lo propio, segunda pasada fina, verificación y resumen. |
 | `Agent/core/ruteo/verificar.py` | Separación exacta de lo nuevo contra cobre, borde, agujeros, áreas prohibidas y taladros. |
 | `Agent/core/ruteo/escribir.py` | Copia `<placa>-chip555.kicad_pcb`: el original byte por byte + lo nuevo en el grupo "Chip555 autoruta". |
 | `Agent/core/ruteo/cli.py` | `chip555 rutear` (`--plan`, `--redes`, `--no-tocar`, `[ruteo]` del toml) y DRC de KiCad antes/después. |
+| `rust/` | Núcleo opcional en Rust (`chip555_nucleo`, PyO3 + maturin): el mismo A* que `busqueda.py`, mismo resultado y unas 3 veces más rápido. |
 | `Agent/core/explicacion.py` | `--explicar`: resumen en lenguaje simple con Ollama o una API compatible con OpenAI (opcional). |
 | `Agent/core/actualizaciones.py` | Aviso de versión nueva: una consulta por día al último release. |
 | `Agent/core/simbolos.py` | Librerías de símbolos de KiCad (.kicad_sym/.lib): búsqueda por número de parte, comparación pin por pin, pinout exacto para el cargador. |

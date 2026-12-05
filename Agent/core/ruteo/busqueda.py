@@ -6,11 +6,14 @@ laberinto, con dos capas y vías.
   así las dos capas no se pelean por el mismo lugar.
 - Cambiar de dirección cuesta un poco (menos zigzag); cambiar de capa cuesta una vía.
 - La heurística es la distancia octogonal hasta la caja del destino: nunca sobreestima, así el camino es el más barato.
+- Modo blando (para arrancar y volver a rutear): con `fijas`, una celda ocupada SOLO por lo que puso el autorruteador
+  se puede usar pagando `castigo`; lo que ya estaba en la placa sigue siendo intocable.
 
 Esta es la versión de referencia en Python. La de Rust (9.6) tiene que dar exactamente lo mismo.
 """
 import heapq
 import math
+import os
 from dataclasses import dataclass
 
 RAIZ2 = math.sqrt(2.0)
@@ -22,21 +25,79 @@ _MOVIMIENTOS = [(1, 0, 1.0, 0), (-1, 0, 1.0, 0), (0, 1, 1.0, 1), (0, -1, 1.0, 1)
 @dataclass
 class Costos:
     via: float = 12.0          # una vía cuesta como 12 celdas de pista
+    castigo: float = 30.0      # modo blando: pasar por una celda de otra ruta nueva
     contramano: float = 0.6    # recargo por celda yendo contra la dirección preferida de la capa
     giro: float = 0.4          # recargo por cada cambio de dirección
     max_expansiones: int = 600_000
 
 
-def buscar(g, red_id: int, inicio: set, es_destino, caja_destino, ventana=None, costos: Costos | None = None):
-    """inicio: estados (capa_k, i). es_destino(capa_k, i) → bool. caja_destino: (ix0, iy0, ix1, iy1) para la heurística.
-    ventana: (ix0, iy0, ix1, iy1) donde se permite buscar (None = toda la placa).
+def _nucleo_rust():
+    """El núcleo en Rust (rust/, módulo chip555_nucleo), si está instalado y no se pidió Python con
+    CHIP555_RUTEO_PYTHON=1. Da exactamente el mismo camino que buscar_python, más rápido."""
+    if os.environ.get("CHIP555_RUTEO_PYTHON") == "1":
+        return None
+    try:
+        import chip555_nucleo
+    except ImportError:
+        return None
+    return chip555_nucleo if getattr(chip555_nucleo, "VERSION_INTERFAZ", 0) == VERSION_INTERFAZ else None
+
+
+VERSION_INTERFAZ = 1
+
+
+def motor() -> str:
+    return "Rust" if _nucleo_rust() else "Python"
+
+
+def buscar(g, red_id: int, inicio, destinos, rellenos, caja_destino, ventana=None, costos: Costos | None = None,
+           blando: bool = False):
+    """inicio: estados (capa_k, i) en orden. destinos: conjunto de estados donde termina la ruta. rellenos:
+    {capa_k: [Poligono]}: también termina en cualquier celda cuyo centro cae dentro de uno (el relleno de su zona).
+    caja_destino: (ix0, iy0, ix1, iy1) para la heurística. ventana: (ix0, iy0, ix1, iy1) donde se permite buscar
+    (None = toda la placa). blando: permite pasar por lo que puso el autorruteador (ver arriba).
     Devuelve la lista de estados (capa_k, i) del inicio al destino, o None."""
     costos = costos or Costos()
+    rust = _nucleo_rust()
+    if rust is not None:
+        W, H = g.ancho, g.alto
+        r = rust.buscar(W, H, [a.tobytes() for a in g.pistas], g.vias.tobytes(),
+                        [a.tobytes() for a in g.pistas_fijas] if blando else None,
+                        g.vias_fijas.tobytes() if blando else None,
+                        red_id, list(inicio), list(destinos),
+                        {k: [p.pts for p in polis] for k, polis in rellenos.items()},
+                        g.x0, g.y0, g.paso, tuple(caja_destino), tuple(ventana or (0, 0, W - 1, H - 1)),
+                        costos.via, costos.castigo, costos.contramano, costos.giro, costos.max_expansiones)
+        return [tuple(e) for e in r] if r is not None else None
+    return buscar_python(g, red_id, inicio, destinos, rellenos, caja_destino, ventana, costos, blando)
+
+
+def buscar_python(g, red_id: int, inicio, destinos, rellenos, caja_destino, ventana=None,
+                  costos: Costos | None = None, blando: bool = False):
+    """La versión de referencia (ver buscar)."""
+    costos = costos or Costos()
     W, H = g.ancho, g.alto
+    objetivos = destinos if isinstance(destinos, (set, frozenset)) else set(destinos)
+    cache_relleno = {}
+
+    def es_destino(k, i):
+        if (k, i) in objetivos:
+            return True
+        polis = rellenos.get(k)
+        if not polis:
+            return False
+        clave = (k, i)
+        if clave not in cache_relleno:
+            x, y = g.x0 + (i % W) * g.paso, g.y0 + (i // W) * g.paso
+            cache_relleno[clave] = any(p.contiene(x, y) for p in polis)
+        return cache_relleno[clave]
+
     ncapas = len(g.capas)
     vx0, vy0, vx1, vy1 = ventana or (0, 0, W - 1, H - 1)
     dx0, dy0, dx1, dy1 = caja_destino
     pistas, vias = g.pistas, g.vias
+    fijas, vias_fijas = (g.pistas_fijas, g.vias_fijas) if blando else (None, None)
+    castigo = costos.castigo
 
     def h(i):
         x, y = i % W, i // W
@@ -76,6 +137,7 @@ def buscar(g, red_id: int, inicio: set, es_destino, caja_destino, ventana=None, 
             return None
         x, y = i % W, i // W
         arr = pistas[k]
+        arr_fijo = fijas[k] if fijas is not None else None
         d_actual = direccion[s]
         for m, (mx, my, c, eje) in enumerate(_MOVIMIENTOS):
             nx, ny = x + mx, y + my
@@ -83,9 +145,14 @@ def buscar(g, red_id: int, inicio: set, es_destino, caja_destino, ventana=None, 
                 continue
             j = ny * W + nx
             v = arr[j]
-            if v != 0 and v != red_id:
-                continue
             costo = c
+            if v != 0 and v != red_id:
+                if arr_fijo is None:
+                    continue
+                vf = arr_fijo[j]
+                if vf != 0 and vf != red_id:
+                    continue
+                costo += castigo
             if eje != 2 and eje != preferida[k]:
                 costo += costos.contramano
             if d_actual != -1 and d_actual != m:
@@ -100,15 +167,27 @@ def buscar(g, red_id: int, inicio: set, es_destino, caja_destino, ventana=None, 
                 contador += 1
         # vía: cambiar a otra capa en la misma celda
         vv = vias[i]
-        if vv == 0 or vv == red_id:
+        extra_via = 0.0
+        via_ok = vv == 0 or vv == red_id
+        if not via_ok and vias_fijas is not None:
+            vf = vias_fijas[i]
+            via_ok = vf == 0 or vf == red_id
+            extra_via = castigo
+        if via_ok:
             for k2 in range(ncapas):
                 if k2 == k:
                     continue
                 v2 = pistas[k2][i]
+                extra = extra_via
                 if v2 != 0 and v2 != red_id:
-                    continue
+                    if fijas is None:
+                        continue
+                    vf2 = fijas[k2][i]
+                    if vf2 != 0 and vf2 != red_id:
+                        continue
+                    extra += castigo
                 t = (k2, i)
-                ng = gs + costos.via
+                ng = gs + costos.via + extra
                 if ng < mejor.get(t, math.inf):
                     mejor[t] = ng
                     padre[t] = s

@@ -17,8 +17,15 @@ All notable changes to Chip555. Versions follow [semantic versioning](https://se
   holes, keepouts and drill spacing before it is accepted; when `kicad-cli` (KiCad 8+) is available its DRC runs on
   the original and on the copy, and only new errors are reported.
 - Reads KiCad 6 to 10 boards, including copper graphics (logos, printed antennas) as obstacles.
-- Measured on 10 hand-routed open-source boards, after removing the tracks of their small nets (2–6 pads):
-  81.6% of the connections routed again, 0 clearance problems.
+- Rip-up and reroute: when a connection does not fit, routes that Chip555 itself placed (never yours) can be ripped
+  up and routed again, with a limit so it cannot loop; what still fails gets a second pass on a 0.05 mm grid.
+- Round-rect and chamfered pads use their real shape (they were taken as rectangles).
+- The A* search also exists in Rust (`rust/`, module `chip555_nucleo`), optional: it gives exactly the same routes
+  as the Python one (a test checks it) and makes routing about 3 times faster. CI builds it for Windows, Linux and
+  macOS. Without it, Python is used.
+- Measured after removing the tracks of the small nets (2–6 pads) of open-source boards and routing them again:
+  86.7% on 10 boards routed by people (99.6% leaving out the one that was routed on inner layers) and 98.8% on 3
+  boards made by AI tools, with 0 clearance problems. Every method is cited in [docs/REFERENCES.md](docs/REFERENCES.md).
 
 ### Changed
 - KiCad plugin identifier is now `com.github.chuchutea.chip555`, the same as the PCM package.
