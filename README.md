@@ -92,7 +92,8 @@ architecture map is in [MAP.md](MAP.md).
 
 ## License
 
-Code: MIT ([LICENSE](LICENSE)). Chip Cards: CC BY 4.0. Datasheets belong to their manufacturers and are **not**
+Code: GPL-3.0-or-later ([LICENSE](LICENSE)); a separate license is available for products that are not GPL, and
+code contributions come in under Apache-2.0 with a `Signed-off-by` ([LICENSING.md](LICENSING.md)). Chip Cards: CC BY 4.0. Datasheets belong to their manufacturers and are **not**
 redistributed; KiCad libraries are read from your installation, not copied. Everything third-party is listed in
 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 

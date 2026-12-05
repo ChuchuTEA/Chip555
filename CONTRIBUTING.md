@@ -65,7 +65,13 @@ A rule is worth adding when it catches a mistake that real boards have shipped w
 - One topic per PR, with tests. Keep the existing style (Spanish names, short functions, comments that say *why*).
 - Never commit `.env`, `config.json`, API keys, tokens, datasheet PDFs, boards you do not have the right to share,
   or files copied from the KiCad libraries.
-- By contributing code you agree to license it under the MIT license of this repo; Chip Cards go under CC BY 4.0.
+- **Licensing of contributions.** Code you contribute is licensed by you under the
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), and Chip555 distributes it under the
+  GPL-3.0-or-later with the rest of the project ([LICENSING.md](LICENSING.md) explains why). You keep your
+  authorship and nobody asks you to sign anything. Chip Cards go under CC BY 4.0.
+- **Sign off every commit** with `git commit -s`. It adds `Signed-off-by: Your Name <you@example.com>`, which certifies
+  the [Developer Certificate of Origin](https://developercertificate.org/): you wrote it, or have the right to submit
+  it. A check on each pull request reminds you if a commit is missing it.
 
 ## Code of conduct
 

@@ -96,7 +96,7 @@ flowchart LR
 
 ## Licencias
 
-Código: MIT ([`LICENSE`](LICENSE)). Chip Cards: CC BY 4.0. Los datasheets son de sus fabricantes y **no** se redistribuyen: las cards guardan datos técnicos y el link a la fuente. Las librerías de KiCad se leen de tu instalación, no se copian. Todo lo de terceros, en [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+Código: GPL-3.0 o posterior ([`LICENSE`](LICENSE)); para productos que no sean GPL hay otra licencia disponible, y los aportes de código entran con Apache-2.0 y `Signed-off-by` ([`LICENSING.md`](LICENSING.md)). Chip Cards: CC BY 4.0. Los datasheets son de sus fabricantes y **no** se redistribuyen: las cards guardan datos técnicos y el link a la fuente. Las librerías de KiCad se leen de tu instalación, no se copian. Todo lo de terceros, en [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ¿Quieres ayudar? [CONTRIBUTING.md](CONTRIBUTING.md): reportar una falsa alarma, revisar una Chip Card contra su datasheet o revisar una traducción no requiere programar. [Código de conducta](CODE_OF_CONDUCT.md).
 

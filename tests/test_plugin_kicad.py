@@ -142,9 +142,10 @@ def test_paquete_pcm_autocontenido(tmp_path):
     nombres = set(z.namelist())
     assert {"metadata.json", "plugins/__init__.py", "plugins/Agent/core/revision.py", "resources/icon.png",
             "plugins/chip_cards/pack-basics/LM555.json"} <= nombres
+    assert {"plugins/LICENSE", "plugins/LICENSING.md"} <= nombres
     assert not any("chip555_home.txt" in n or "__pycache__" in n for n in nombres)
     meta = json.loads(z.read("metadata.json"))
-    assert meta["type"] == "plugin" and meta["versions"][0]["version"] == (RAIZ / "VERSION").read_text().strip()
+    assert meta["type"] == "plugin" and meta["versions"][0]["version"] == (RAIZ / "VERSION").read_text().strip().split("-")[0]
 
 
 def test_plugin_revisa_con_el_python_del_sistema(monkeypatch, tmp_path):

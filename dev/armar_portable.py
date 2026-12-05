@@ -41,6 +41,7 @@ def armar(exe: Path, destino: Path, version: str) -> Path:
         z.writestr(f"{raiz}/Revisar una placa.bat", BAT_UNA)
         z.writestr(f"{raiz}/LEEME.txt", LEEME.replace("\n", "\r\n"))
         z.write(ROOT / "LICENSE", f"{raiz}/LICENSE.txt")
+        z.write(ROOT / "LICENSING.md", f"{raiz}/LICENSING.txt")
         z.write(ROOT / "docs" / "THIRD_PARTY.md", f"{raiz}/THIRD_PARTY.txt")
     return zipf
 

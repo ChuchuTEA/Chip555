@@ -29,17 +29,18 @@ def metadata(version: str) -> dict:
                             "labels that go nowhere, and your symbols against the official KiCad ones, pin by pin. "
                             "Each finding says whether it is confirmed or likely and what to do; click it to select "
                             "the part. It runs offline and the review uses no AI.\n\n"
-                            "Measured on 109 open-source boards: 98.4% of seeded errors found, 0.07 confirmed false "
-                            "alarms per board. Validation report: https://github.com/ChuchuTEA/Chip555",
+                            "Measured on 122 open-source boards: 97-98% of seeded errors found, under 0.1 confirmed "
+                            "false alarms per board. Validation report: https://github.com/ChuchuTEA/Chip555",
         "identifier": IDENT,
         "type": "plugin",
         "author": {"name": "Tomás Arancibia",
                    "contact": {"web": "https://github.com/ChuchuTEA/Chip555"}},
-        "license": "MIT",
+        "license": "GPL-3.0",
         "resources": {"homepage": "https://github.com/ChuchuTEA/Chip555"},
         "tags": ["review", "erc", "schematic", "datasheet"],
         "keep_on_update": ["^plugins/chip_cards/auto/", "^plugins/cards_index\\.db$", "^plugins/datasheets/"],
-        "versions": [{"version": version, "status": "testing", "kicad_version": "7.0", "kicad_version_max": "10.99",
+        # el PCM solo acepta números (1.0.0); un candidato 1.0.0-rc1 va como 1.0.0 en estado "testing"
+        "versions": [{"version": version.split("-")[0], "status": "testing" if "-" in version else "stable", "kicad_version": "7.0", "kicad_version_max": "10.99",
                       "runtime": "swig"}],
     }
 
@@ -55,6 +56,8 @@ def armar(destino: Path | None = None) -> Path:
         archivos += [(p, Path("plugins") / p.relative_to(ROOT)) for p in sorted((ROOT / carpeta).rglob("*"))
                      if p.is_file() and "__pycache__" not in p.parts]
     archivos.append((ROOT / "kicad_plugin" / "chip555" / "icono@2x.png", Path("resources") / "icon.png"))
+    archivos += [(ROOT / "LICENSE", Path("plugins") / "LICENSE"),  # la GPL viaja con el código
+                 (ROOT / "LICENSING.md", Path("plugins") / "LICENSING.md")]
     with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("metadata.json", json.dumps(meta, indent=2, ensure_ascii=False))
         for origen, dentro in archivos:

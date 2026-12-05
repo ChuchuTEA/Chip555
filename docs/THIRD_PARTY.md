@@ -1,6 +1,6 @@
 # Licenses and third-party material
 
-Chip555's own code is under the [MIT license](../LICENSE). Its Chip Cards are under CC BY 4.0 in
+Chip555's own code is under the [GPL-3.0-or-later](../LICENSE) ([LICENSING.md](../LICENSING.md)). Its Chip Cards are under CC BY 4.0 in
 [chip555-packs](https://github.com/ChuchuTEA/chip555-packs). This page lists everything else it uses, and what it
 deliberately does **not** include.
 
@@ -25,6 +25,8 @@ The two PDFs in `tests/fixtures/` are invented datasheets generated with ReportL
 | Python runtime and standard library | PSF License |
 | Tcl/Tk (file dialog) | Tcl/Tk license (BSD-style) |
 | MCP Python SDK (`mcp`) and its dependencies (pydantic, anyio, httpx, starlette…) | MIT / BSD / Apache-2.0 |
+| pypdfium2 and PDFium (datasheet evidence in reports) | Apache-2.0 / BSD-3-Clause |
+| Pillow (images in reports) | MIT-CMU |
 | PyInstaller bootloader | GPL-2.0 with an exception that allows distributing the built program under any license |
 
 The installer itself is built with [Inno Setup](https://jrsoftware.org/isinfo.php) (Inno Setup License), including its
@@ -46,6 +48,9 @@ source.
 | Pillow | MIT-CMU | Images in the reports |
 | mcp | MIT | `chip555 mcp` |
 | pytest, reportlab | MIT, BSD | Tests and test fixtures |
+
+All of these licenses are compatible with the GPL-3.0 (Apache-2.0 is compatible with version 3, not with version 2;
+Chip555 uses version 3 or later).
 
 AI models (Ollama models, or an API the user configures) are chosen and run by the user; Chip555 does not ship any.
 The review itself does not use AI.

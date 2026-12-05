@@ -3,7 +3,7 @@
 ;
 ; Pensado para alguien que nunca vio el proyecto: cada pantalla es un clic y ninguna pregunta algo que no sepa.
 ;   0. Idioma (8: es, en, pt, fr, de, ru, zh, ja), ya elegido el de Windows.
-;   1. Licencia MIT, explicada en una línea.
+;   1. Licencia GPL-3.0, explicada en una línea.
 ;   2. "Instalar Chip555": qué hace, que funciona sin internet, dos casillas ya tildadas.
 ;   3. Barra de progreso (copia el .exe y agrega el botón a KiCad, sin abrir consolas).
 ;   4. "Listo": dónde está el botón y una casilla "Revisar una placa ahora".
@@ -81,14 +81,14 @@ de.SelectTasksLabel2=Chip555 sucht Verdrahtungsfehler (verpolte Dioden, offene P
 ru.SelectTasksLabel2=Chip555 ищет ошибки соединений (перевёрнутые диоды, неподключённые выводы, превышение напряжения) и объясняет, какие и почему. Работает без интернета: ваши платы не покидают компьютер.%n%nВсё уже выбрано. Нажмите «Установить».
 zh.SelectTasksLabel2=Chip555 会查找连接错误（二极管接反、引脚未连接、电压超限），并告诉你是哪些错误以及原因。它离线运行：你的电路板不会离开你的电脑。%n%n所有选项都已选好。点击“安装”。
 ja.SelectTasksLabel2=Chip555 は配線ミス（ダイオードの逆接続、未接続のピン、過電圧）を見つけ、どこが、なぜ問題なのかを示します。オフラインで動作し、基板データが PC の外に出ることはありません。%n%nすべて選択済みです。「インストール」をクリックしてください。
-es.LicenseLabel3=Chip555 es libre y gratuito (licencia MIT): se puede usar, copiar, modificar y compartir, también en trabajos comerciales.
-en.LicenseLabel3=Chip555 is free and open source (MIT license): you can use, copy, modify and share it, including for commercial work.
-pt.LicenseLabel3=O Chip555 é livre e gratuito (licença MIT): você pode usar, copiar, modificar e compartilhar, inclusive em trabalhos comerciais.
-fr.LicenseLabel3=Chip555 est libre et gratuit (licence MIT) : vous pouvez l'utiliser, le copier, le modifier et le partager, y compris pour un usage commercial.
-de.LicenseLabel3=Chip555 ist frei und kostenlos (MIT-Lizenz): du darfst es nutzen, kopieren, ändern und weitergeben, auch kommerziell.
-ru.LicenseLabel3=Chip555 — свободная и бесплатная программа (лицензия MIT): её можно использовать, копировать, изменять и распространять, в том числе в коммерческих целях.
-zh.LicenseLabel3=Chip555 是免费的开源软件（MIT 许可证）：你可以使用、复制、修改和分享它，包括用于商业用途。
-ja.LicenseLabel3=Chip555 は無料のオープンソースソフトウェアです（MIT ライセンス）。商用を含め、使用・複製・改変・共有が自由にできます。
+es.LicenseLabel3=Chip555 es libre y gratuito (licencia GPL-3.0): se puede usar para cualquier cosa, también en una empresa. Quien lo distribuya modificado tiene que hacerlo con la misma licencia y con su código.
+en.LicenseLabel3=Chip555 is free and open source (GPL-3.0 license): you can use it for anything, including at a company. Anyone who distributes a modified version must do it under the same license, with its source code.
+pt.LicenseLabel3=O Chip555 é livre e gratuito (licença GPL-3.0): pode ser usado para qualquer coisa, inclusive em uma empresa. Quem distribuir uma versão modificada deve fazê-lo com a mesma licença e com o código-fonte.
+fr.LicenseLabel3=Chip555 est libre et gratuit (licence GPL-3.0) : vous pouvez l'utiliser pour tout, y compris en entreprise. Quiconque distribue une version modifiée doit le faire sous la même licence, avec le code source.
+de.LicenseLabel3=Chip555 ist frei und kostenlos (GPL-3.0-Lizenz): Du darfst es für alles nutzen, auch in einer Firma. Wer eine geänderte Version weitergibt, muss das unter derselben Lizenz und mit dem Quellcode tun.
+ru.LicenseLabel3=Chip555 — свободная и бесплатная программа (лицензия GPL-3.0): её можно использовать для чего угодно, в том числе в компании. Тот, кто распространяет изменённую версию, должен делать это под той же лицензией и с исходным кодом.
+zh.LicenseLabel3=Chip555 是免费的自由软件（GPL-3.0 许可证）：可用于任何用途，包括在公司中使用。分发修改版本的人必须使用相同的许可证并提供源代码。
+ja.LicenseLabel3=Chip555 は無料の自由ソフトウェアです（GPL-3.0 ライセンス）。企業での利用を含め、どんな用途にも使えます。改変版を配布する場合は、同じライセンスでソースコードとともに配布する必要があります。
 es.FinishedHeadingLabel=Listo
 en.FinishedHeadingLabel=Done
 pt.FinishedHeadingLabel=Pronto
@@ -213,6 +213,7 @@ Name: "escritorio"; Description: "{cm:TareaEscritorio}"
 Source: "..\dist\chip555.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "chip555.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\LICENSING.md"; DestDir: "{app}"; DestName: "LICENSING.txt"; Flags: ignoreversion
 Source: "..\docs\THIRD_PARTY.md"; DestDir: "{app}"; DestName: "THIRD_PARTY.txt"; Flags: ignoreversion
 ; cuadros de la mascota (dev/mascota_instalador.py): solo para las pantallas, no se instalan
 Source: "mascota\*.bmp"; Flags: dontcopy

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CIFRAS = {"placas": "109", "detectados": ("98.4%", "98,4 %"), "alarmas": ("0.07", "0,07"), "reales": "6"}
-OBLIGATORIOS = ["LICENSE", "README.md", "README.es.md", "CHANGELOG.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md",
+OBLIGATORIOS = ["LICENSE", "LICENSING.md", "README.md", "README.es.md", "CHANGELOG.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md",
                 "SECURITY.md", "docs/THIRD_PARTY.md", "docs/MCP.md", "docs/Chip555_Validation_Report.pdf",
                 ".github/pull_request_template.md"]
 PROHIBIDOS = re.compile(r"(^|/)(\.env|config\.json|semillas\.txt)$|\.(db|sqlite)$|^datasheets/.+\.pdf$|^logs/")

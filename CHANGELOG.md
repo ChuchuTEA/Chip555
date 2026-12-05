@@ -6,6 +6,14 @@ All notable changes to Chip555. Versions follow [semantic versioning](https://se
 
 First public release.
 
+### License
+- Chip555 is now under the **GPL-3.0-or-later** (it was MIT), like KiCad. Using it stays free for anyone, including
+  companies; whoever distributes a modified version must share its source under the same license. A separate license
+  is available for products that are not GPL. See [LICENSING.md](LICENSING.md).
+- Code contributions come in under Apache-2.0 with a `Signed-off-by` line (Developer Certificate of Origin); a check
+  on each pull request warns when it is missing. Chip Cards stay under CC BY 4.0.
+- The installer license page (8 languages), the KiCad PCM package and the portable zip carry the new license.
+
 ### Review
 - Reads KiCad 6 to 10 schematics natively (hierarchical sheets, buses, multiple top-level sheets in KiCad 10), so
   it works without `kicad-cli`. On 59 open-source projects its netlist matches the board's on 99.6% of nets.
@@ -51,7 +59,7 @@ First public release.
   your own key. Only the findings' text is sent.
 
 ### Install and use
-- Windows installer: language picker (8 languages), MIT license page, adds the KiCad button by itself, removes it on
+- Windows installer: language picker (8 languages), GPL-3.0 license page, adds the KiCad button by itself, removes it on
   uninstall, works without Python.
 - The report opens by itself and ends with a one-line verdict. Reports in English and Spanish; the report frame and
   the installer in Portuguese, French, German, Russian, Chinese and Japanese too.

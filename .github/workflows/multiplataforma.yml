@@ -54,6 +54,7 @@ jobs:
           mkdir -p paquete/Chip555
           cp dist/chip555 LICENSE paquete/Chip555/
           cp docs/THIRD_PARTY.md paquete/Chip555/THIRD_PARTY.txt
+          cp LICENSING.md paquete/Chip555/LICENSING.txt
           printf 'Chip555 %s (%s, experimental)\n\n./chip555 revisar placa.kicad_sch\n./chip555 plugin   # agrega el botón a KiCad\n./chip555 mcp --config\n\nhttps://github.com/ChuchuTEA/Chip555\n' "$v" "${{ matrix.nombre }}" > paquete/Chip555/LEEME.txt
           cd paquete && zip -qr "../Chip555-${{ matrix.nombre }}-$v.zip" Chip555
       - uses: actions/upload-artifact@v4

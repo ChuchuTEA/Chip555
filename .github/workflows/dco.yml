@@ -1,0 +1,27 @@
+name: dco
+
+# Cada commit de un pull request lleva "Signed-off-by" (git commit -s): certifica el Developer Certificate of Origin
+# y que el aporte entra con licencia Apache-2.0 (ver LICENSING.md).
+on:
+  pull_request:
+
+jobs:
+  firmado:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: "Commits con Signed-off-by"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          faltan=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git log -1 --format=%B "$c" | grep -qi '^Signed-off-by: .\+ <.\+@.\+>'; then
+              echo "::error::El commit $(git log -1 --format='%h %s' "$c") no tiene Signed-off-by. Usa: git commit -s --amend (o git rebase --signoff)"
+              faltan=1
+            fi
+          done
+          exit $faltan
