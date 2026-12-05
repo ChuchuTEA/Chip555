@@ -1,0 +1,20 @@
+# chip555.toml — ponlo junto al .kicad_pro. Todo es opcional.
+# Lo que declares aquí manda sobre lo que Chip555 adivina por los nombres.
+
+[rieles]
+"+3V3" = { tension = 3.3, corriente = 0.5 }     # A
+VMOT   = { tension = 12, corriente = 3 }
+
+[alimentacion]
+entradas = ["J1"]                               # conectores por donde entra la alimentación
+
+[a_proposito]
+sueltos = ["U1.4", "U3.NC"]                     # REF.PIN o REF.NOMBRE_DEL_PIN
+
+[placa]
+cobre_oz = 1                                    # espesor del cobre, para el ancho de las pistas
+
+[[ignorar]]                                     # un hallazgo puntual, con su motivo
+ref = "D6"
+contiene = "cátodo a masa"
+motivo = "es el diodo de un clamp, va así a propósito"

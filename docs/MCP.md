@@ -44,6 +44,7 @@ automatically; otherwise set `KICAD8_SYMBOL_DIR` in the server's environment.
 | `review_kicad_project` | A KiCad design on disk | `path` to a `.kicad_sch`, `.kicad_pro`, `.kicad_pcb` or netlist `.xml`; `write_report` to leave an HTML report next to it |
 | `review_design` | A circuit you generated in memory, without KiCad files | `design` as JSON (below) |
 | `check_symbol` | Checking one chip's pinout before you use it | `pins` (number → name) plus `part_number` or `symbol` |
+| `trace_net` | "Where does I2C_SDA go?": every pin on a net, or the net of a pin | `path`, plus `net` (name) or `pin` (`U1.21`) |
 
 All three accept `language` (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`); findings come in English or Spanish.
 

@@ -138,3 +138,24 @@ una regresión que la chica no veía: contar "2 pines de un conector" como entra
 por IA (el shield trae 5 V en IOREF y en 5V). Ahora hacen falta 3 pines, más `PWR*` (el conector Eurorack del VCO).
 Detección 1488/1521 (97,8 %), alarmas CONFIRMADO en placas que funcionan: 9 → 8 (el DS3231 alimentado desde VBAT
 con VCC a masa, que es un modo válido de ese RTC, pasó a PROBABLE).
+
+## Práctica y examen (2026-12-05)
+
+Hasta hoy las reglas se ajustaban mirando las mismas placas con las que después se medía. Desde ahora:
+`dev/separar_examen.py` sorteó con semilla fija el 30 % de cada grupo como **examen** (`evals/examen.txt`, 34 placas).
+Las reglas se ajustan con las de **práctica**; `python dev/eval_revision.py --fuente auto --grupo ambos` mide las dos y
+del examen muestra solo los totales. Aviso honesto: las 34 de examen ya se habían mirado una vez (la regla 11, el
+4 de diciembre); desde hoy no se miran más.
+
+| Grupo | Placas | Errores sembrados detectados | Alarmas CONFIRMADO en placas que funcionan |
+|---|---|---|---|
+| Práctica | 88 | 1114 de 1134 (98,2 %) | 7 (0,08 por placa) |
+| Examen | 34 | 473 de 486 (97,3 %) | 1 (0,03 por placa) |
+| **Nuevas, a ciegas** | 9 | 99 de 99 (100 %) | **6 (0,67 por placa)** |
+
+**Las 9 nuevas** salieron de repositorios que nadie había mirado y se midieron una sola vez, sin tocar nada. Dieron
+diez veces más alarmas falsas que las conocidas: las 6 en una sola placa (AnyShake Explorer), todas por la misma causa.
+Un riel analógico negativo llamado `A-2V5` se leía como +2,5 V, y el V− de cada operacional quedaba como "pin de masa
+en una alimentación". Se corrigió (`_negativa` reconoce `A-2V5`, `D-5V`; `VCC-3V3` sigue siendo positivo) y esas 9
+pasaron a práctica, porque ya se miraron. Conclusión: con placas conocidas los números se ven mejor de lo que son;
+cada versión tiene que sumar placas nuevas y publicar la primera medición a ciegas.

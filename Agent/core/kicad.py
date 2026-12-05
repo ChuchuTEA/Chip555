@@ -104,7 +104,12 @@ def leer_netlist(xml: Path) -> Netlist:
 
 # ---------------- reglas ----------------
 def voltaje_de_red(nombre: str) -> float | None:
-    """'+3V3' → 3.3, '/+5V' → 5, 'VCC_3.3V' → 3.3, '12V_IN' → 12, '+5VA' (analógica) → 5. 'GND'/'SDA' → None."""
+    """'+3V3' → 3.3, '/+5V' → 5, 'VCC_3.3V' → 3.3, '12V_IN' → 12, '+5VA' (analógica) → 5. 'GND'/'SDA' → None.
+    Si el proyecto tiene chip555.toml y declara ese riel, manda lo declarado."""
+    from core.intencion import actual
+    declarada = actual().tension(nombre) if actual() else None
+    if declarada is not None:
+        return declarada
     n = nombre.upper().split("/")[-1]
     m = re.search(r"(?<![A-Z0-9])\+?(\d{1,2})V(\d{1,2})(?![0-9])", n) or re.search(r"(?<![A-Z0-9.])\+?(\d{1,2}(?:\.\d{1,2})?)V[AD]?(?![A-Z0-9])", n)
     if not m:
@@ -260,7 +265,8 @@ def revisar(net: Netlist, oficial=None) -> tuple[list[Hallazgo], dict]:
     hallazgos += [h for h in revisar_reglas(net, oficial, cubiertos) if (h.ref, h.pin, h.mensaje) not in vistos]
     orden = {n: i for i, n in enumerate(NIVELES)}
     hallazgos.sort(key=lambda h: (orden[h.nivel], h.ref, h.pin))
-    return hallazgos, usadas
+    from core.intencion import actual, aplicar
+    return aplicar(hallazgos, actual()), usadas
 
 
 def reporte_md(hallazgos: list[Hallazgo], usadas: dict, nombre: str, lang: str | None = None,

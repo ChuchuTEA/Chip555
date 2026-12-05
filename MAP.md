@@ -53,6 +53,9 @@ agente-hw/
 | `Agent/core/arreglar.py` | `chip555 arreglar`: corrige una librería `.kicad_sym` contra los símbolos oficiales. |
 | `Agent/core/netlist_json.py` | Diseño en JSON (componentes + redes) → Netlist. Lo usan el servidor MCP y la eval de HeyPCB. |
 | `Agent/core/servidor_mcp.py` | `chip555 mcp`: herramientas para agentes de IA (`review_kicad_project`, `review_design`, `check_symbol`). |
+| `Agent/core/intencion.py` | `chip555.toml`: rieles, corrientes, entradas de alimentación y pines sueltos a propósito que declara el diseñador. |
+| `Agent/core/kicad_erc.py` | El ERC y el DRC de KiCad (kicad-cli 8+) dentro del informe, sin repetir lo que Chip555 ya explica. |
+| `Agent/core/pistas.py` | Ruteo desde el `.kicad_pcb`: ancho de pista contra la corriente declarada (IPC-2221) y pares USB. |
 | `Agent/core/revision_lote.py` | `chip555 revisar-todo`: busca los proyectos de la PC, revisa todos y arma un índice (modo pendrive). |
 | `Agent/core/explicacion.py` | `--explicar`: resumen en lenguaje simple con Ollama o una API compatible con OpenAI (opcional). |
 | `Agent/core/actualizaciones.py` | Aviso de versión nueva: una consulta por día al último release. |

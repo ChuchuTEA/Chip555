@@ -262,6 +262,31 @@ def evaluar(placas, semillas=3, oficial=None, detalle=False, log=print, fuente="
     return limpias, tabla
 
 
+def examen() -> set[str]:
+    """Los repos de evals/examen.txt (dev/separar_examen.py): no se miran al ajustar reglas."""
+    f = ROOT / "evals" / "examen.txt"
+    if not f.exists():
+        return set()
+    return {x.strip() for x in f.read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")}
+
+
+def informar(nombre, placas, limpias, tabla, mostrar_placas=True):
+    print(f"\n== {nombre}: {len(placas)} placas")
+    if mostrar_placas:
+        print("Placas limpias (diseños fabricados): CONFIRMADO = falsa alarma casi segura")
+        for p, c in limpias.items():
+            print(f"  {p.stem[:40]:40} CONFIRMADO {c['CONFIRMADO']:3}  PROBABLE {c['PROBABLE']:3}")
+    total_conf = sum(c["CONFIRMADO"] for c in limpias.values())
+    print("Errores sembrados (detectados / sembrados):")
+    det = sem = 0
+    for n_regla, (n, ok) in tabla.items():
+        print(f"  {n_regla:18} {ok:3}/{n:<3} {100 * ok / n:5.1f}%" if n else f"  {n_regla:18}   sin casos")
+        det, sem = det + ok, sem + n
+    print(f"RESULTADO {nombre}: detección {100 * det / max(sem, 1):.1f}% ({det}/{sem}) · falsas alarmas confirmadas "
+          f"en placas limpias: {total_conf} ({total_conf / max(len(placas), 1):.2f} por placa)")
+    return det, sem, total_conf
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("placas", nargs="*")
@@ -270,15 +295,21 @@ def main():
     ap.add_argument("--detalle", action="store_true")
     ap.add_argument("--fuente", choices=("pcb", "auto"), default="pcb",
                     help="auto: esquemático con el lector propio si existe; KiCad 5 con símbolos oficiales")
+    ap.add_argument("--grupo", choices=("practica", "examen", "ambos"), default="practica",
+                    help="practica (por defecto): para ajustar reglas. examen/ambos: antes de un release; del examen "
+                         "solo se muestran los totales, nunca placa por placa")
     a = ap.parse_args()
-    placas = [Path(p) for p in a.placas]
+    placas, de_examen = [Path(p) for p in a.placas], set()
     if not placas and not a.carpeta:  # sin argumentos: las de evals/placas.txt (bajadas con dev/bajar_placas.py)
+        ex = examen()
         for linea in (ROOT / "evals" / "placas.txt").read_text(encoding="utf-8").splitlines():
             if linea.strip() and not linea.startswith("#"):
                 _, repo, ruta = linea.split(None, 2)
                 placa = ROOT / "evals" / "placas" / repo.replace("/", "_") / ruta.strip()
                 if placa.exists():
                     placas.append(placa)
+                    if repo in ex:
+                        de_examen.add(placa)
     if a.carpeta:
         placas += sorted(Path(a.carpeta).rglob("*.kicad_pcb"))
     if a.fuente == "pcb":
@@ -287,19 +318,24 @@ def main():
         sys.exit("No hay placas KiCad 6+ (con pinfunction) para evaluar.")
     from core.simbolos import Indice
     ind = Indice.oficial()
-    limpias, tabla = evaluar(placas, a.semillas, ind if len(ind) else None, a.detalle, fuente=a.fuente)
-    print(f"\n{len(placas)} placas · símbolos oficiales: {len(ind)}\n")
-    print("Placas limpias (diseños fabricados): CONFIRMADO = falsa alarma casi segura")
-    for p, c in limpias.items():
-        print(f"  {p.stem[:40]:40} CONFIRMADO {c['CONFIRMADO']:3}  PROBABLE {c['PROBABLE']:3}")
-    total_conf = sum(c["CONFIRMADO"] for c in limpias.values())
-    print("\nErrores sembrados (detectados / sembrados):")
-    det = sem = 0
-    for nombre, (n, ok) in tabla.items():
-        print(f"  {nombre:18} {ok:3}/{n:<3} {100 * ok / n:5.1f}%" if n else f"  {nombre:18}   sin casos")
-        det, sem = det + ok, sem + n
-    print(f"\nRESULTADO: detección {100 * det / max(sem, 1):.1f}% ({det}/{sem}) · falsas alarmas confirmadas en placas "
-          f"limpias: {total_conf} ({total_conf / len(placas):.1f} por placa)")
+    print(f"símbolos oficiales: {len(ind)}")
+    practica = [p for p in placas if p not in de_examen]
+    prueba = [p for p in placas if p in de_examen]
+    resultados = {}
+    if a.grupo in ("practica", "ambos"):
+        limpias, tabla = evaluar(practica, a.semillas, ind if len(ind) else None, a.detalle, fuente=a.fuente)
+        resultados["práctica"] = informar("práctica", practica, limpias, tabla)
+    if a.grupo in ("examen", "ambos") and prueba:
+        limpias, tabla = evaluar(prueba, a.semillas, ind if len(ind) else None, False, fuente=a.fuente)
+        resultados["examen"] = informar("examen", prueba, limpias, tabla, mostrar_placas=False)
+    if len(resultados) == 2:
+        (dp, sp, cp), (de, se, ce) = resultados["práctica"], resultados["examen"]
+        brecha = 100 * dp / max(sp, 1) - 100 * de / max(se, 1)
+        fa_p, fa_e = cp / max(len(practica), 1), ce / max(len(prueba), 1)
+        print(f"\nBrecha práctica − examen: detección {brecha:+.1f} puntos · falsas alarmas por placa "
+              f"{fa_p:.2f} vs {fa_e:.2f}"
+              + ("  ⚠ el examen da peor: las reglas se están ajustando de más a las placas conocidas"
+                 if brecha > 3 or fa_e > 2 * fa_p + 0.05 else ""))
 
 
 if __name__ == "__main__":

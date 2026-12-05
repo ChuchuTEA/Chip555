@@ -85,7 +85,8 @@ def main() -> int:
             print(__doc__)
         return 2
     print(f"Revisando {entrada.name}...")
-    r = revisar_archivo(entrada)
+    # el botón de KiCad (--json) no corre el ERC/DRC: dentro de KiCad ya están a un clic, y la ventana tiene que ser rápida
+    r = revisar_archivo(entrada, kicad_erc=False if ("--json" in sys.argv or "--sin-erc" in sys.argv) else None)
     if "--explicar" in sys.argv or os.environ.get("CHIP555_EXPLICAR", "") in ("1", "si", "sí", "true"):
         from core.revision import agregar_explicacion
         agregar_explicacion(r)

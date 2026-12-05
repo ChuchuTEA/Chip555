@@ -172,3 +172,9 @@ def test_regla_11_arduino_hecho_por_ia_con_el_5v_en_dos_pines_del_shield_sigue_a
     j = {str(i): ("", "passive") for i in range(1, 9)}
     redes, comps, pines = _sin_fuente([("J4", "2", ""), ("J4", "5", "")], {"J4": ("Power", "PinHeader_1x08")}, {"J4": j})
     assert any("de dónde sale 5V" in m for m in msgs(armar(comps, redes, pines)))
+
+
+def test_riel_analogico_negativo_a_menos_2v5_no_es_una_alimentacion_positiva():
+    from core.reglas import _negativa, _positiva
+    assert _negativa("/Sensors/A-2V5") and not _positiva("/Sensors/A-2V5")
+    assert not _negativa("VCC-3V3") and _positiva("+3V3")

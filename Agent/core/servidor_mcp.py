@@ -8,6 +8,7 @@ Herramientas (en inglés, porque las usan agentes de todo el mundo):
 - review_kicad_project: un .kicad_sch / .kicad_pro / .kicad_pcb / netlist .xml del disco.
 - review_design: un diseño en JSON (componentes + redes), para el que genera placas sin escribir archivos de KiCad.
 - check_symbol: el pinout de un chip contra el símbolo oficial de KiCad.
+- trace_net: a qué pines va una red (o un pin): "¿a dónde va el I2C_SDA del STM32?".
 """
 from pathlib import Path
 
@@ -71,20 +72,23 @@ def _salida(hallazgos, usadas, avisos=(), idioma="en", incluir_info=False) -> di
 
 
 def review_kicad_project(path: str, language: str = "en", include_info: bool = False,
-                         write_report: bool = False) -> dict:
+                         write_report: bool = False, kicad_checks: bool = False) -> dict:
     """Review a KiCad design on disk for wiring errors before fabrication.
 
     path: a .kicad_sch, .kicad_pro, .kicad_pcb or exported netlist .xml file (absolute path).
     language: en, es, pt, fr, de, ru, zh or ja (findings are in English or Spanish; the rest is translated).
     include_info: also return informational findings (verified symbols, parts without data).
     write_report: also write <name>_revision.md and .html next to the file, for the user to open.
+    kicad_checks: also run KiCad's own ERC and DRC through kicad-cli 8+ (slower on big boards); findings Chip555
+    already reports on the same pin are not repeated.
     """
     import os
     from core.revision import revisar_archivo
     avisos, antes = [], os.environ.get("CHIP555_LANG")
     os.environ["CHIP555_LANG"] = language  # el informe .md/.html, si se escribe, en el idioma pedido
     try:
-        r = revisar_archivo(Path(path), avisar=avisos.append, guardar=write_report, datasheets=write_report)
+        r = revisar_archivo(Path(path), avisar=avisos.append, guardar=write_report, datasheets=write_report,
+                            kicad_erc=kicad_checks)
     finally:
         if antes is None:
             os.environ.pop("CHIP555_LANG", None)
@@ -92,6 +96,12 @@ def review_kicad_project(path: str, language: str = "en", include_info: bool = F
             os.environ["CHIP555_LANG"] = antes
     out = _salida(r.hallazgos, r.usadas, avisos, language, include_info)
     out["source"] = r.origen
+    if kicad_checks:
+        if r.kicad_chequeos is None:
+            out.setdefault("warnings", []).append("KiCad ERC/DRC not run: kicad-cli 8 or later was not found.")
+        else:
+            out["kicad_checks"] = [{"tool": c.origen, "severity": c.severidad, "type": c.tipo, "message": c.texto,
+                                    "items": c.items[:6]} for c in r.kicad_chequeos]
     if r.reporte:
         out["report"] = str(Path(r.reporte).with_suffix(".html"))
     return out
@@ -139,6 +149,39 @@ def check_symbol(pins: dict, part_number: str = "", symbol: str = "") -> dict:
                                                                                key=lambda x: (len(x[0]), x[0]))}}
 
 
+def trace_net(path: str, net: str = "", pin: str = "") -> dict:
+    """Follow a net in a KiCad design on disk: which component pins it connects.
+
+    path: a .kicad_sch, .kicad_pro, .kicad_pcb or exported netlist .xml file (absolute path).
+    net: the net name, e.g. "I2C_SDA", "/MCU/SDA" or "+3V3" (case-insensitive; the sheet path is optional), or
+    pin: a component pin as "REF.PIN", e.g. "U1.21", to get the net it is on and everything else on it.
+    """
+    import difflib
+    from core.revision import netlist_de
+    red_netlist, _ = netlist_de(Path(path), avisar=lambda *_: None)
+    redes = red_netlist.redes
+    elegida = ""
+    if pin:
+        ref, _, numero = pin.partition(".")
+        elegida = next((r for r, nodos in redes.items() if any(x[0] == ref and str(x[1]) == numero for x in nodos)), "")
+        if not elegida:
+            return {"error": f"Pin {pin} not found (use REF.PIN, e.g. U1.21)."}
+    else:
+        buscado = net.strip().lower()
+        candidatas = [r for r in redes if r.lower() == buscado] or \
+                     [r for r in redes if r.split("/")[-1].lower() == buscado.split("/")[-1]]
+        if len(candidatas) > 1:
+            return {"error": f"'{net}' matches several nets: {candidatas[:10]}. Use the full name."}
+        if not candidatas:
+            parecidas = difflib.get_close_matches(net, list(redes), n=8, cutoff=0.5)
+            return {"error": f"Net '{net}' not found.", "similar_nets": parecidas}
+        elegida = candidatas[0]
+    comps = red_netlist.componentes
+    pines = [{"ref": r, "pin": str(p), "pin_name": f or "", "value": comps.get(r, {}).get("value", "")}
+             for r, p, f in sorted(redes[elegida], key=lambda x: (x[0], str(x[1])))]
+    return {"net": elegida, "connections": len(pines), "pins": pines}
+
+
 def _sin_stdout(f):
     """En stdio, stdout es el canal del protocolo: cualquier print de una regla o de kicad-cli lo rompería."""
     import contextlib
@@ -161,7 +204,7 @@ def crear_servidor():
     except ImportError:  # 1.x
         from mcp.server.fastmcp import FastMCP as Servidor
     servidor = Servidor("chip555", instructions=INSTRUCCIONES)
-    for f in (review_kicad_project, review_design, check_symbol):
+    for f in (review_kicad_project, review_design, check_symbol, trace_net):
         servidor.tool()(_sin_stdout(f))
     return servidor
 

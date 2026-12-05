@@ -43,6 +43,10 @@ Deja `<proyecto>_revision.html` (para leer) y `.md` (para versionar) junto a tu 
 
 **Niveles:** `CONFIRMADO` lo dicen las conexiones (y una card revisada) · `PROBABLE` muy posible, pero puede estar resuelto de otra forma (pull-up interno, otra placa) · `INFO` para tener en cuenta. Una card generada por IA que nadie revisó **nunca** produce un `CONFIRMADO`.
 
+**También en el informe:** el ERC y el DRC del propio KiCad cuando está `kicad-cli` 8 o posterior (sin repetir lo que Chip555 ya explica) y, desde el PCB, la pista más angosta de cada riel contra su corriente y la diferencia de largo del par USB.
+
+**Dile lo que quisiste hacer (opcional).** Un `chip555.toml` junto al proyecto declara la tensión y la corriente de cada riel, por qué conector entra la alimentación y qué pines quedan sueltos a propósito. Así una falsa alarma se apaga con una razón escrita, no con una adivinanza, y el informe dice qué se apagó. Ejemplo: [`docs/chip555.ejemplo.toml`](docs/chip555.ejemplo.toml).
+
 ### Chip Cards y confianza
 
 Las cards vienen en packs ([Chip555-packs](https://github.com/ChuchuTEA/Chip555-packs)) y se actualizan con `chip555 actualizar`. Cada una muestra su nivel: `generada` (IA) → `revisada` (una persona la comparó con el datasheet) → `verificada` (dos personas distintas). `chip555 estado` muestra qué tienes.
@@ -88,7 +92,7 @@ flowchart LR
     CC --> C
 ```
 
-`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 221 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
+`Agent/core/` no importa Qt ni `ui/`: lo comparten el plugin, la CLI, la app, el bot y los evals. `python check_arch.py` lo verifica junto con el schema de todas las cards; `python -m pytest tests` corre 234 tests sin red ni GPU, en Windows y Linux en cada push. Mapa completo: [`MAP.md`](MAP.md).
 
 ## Licencias
 

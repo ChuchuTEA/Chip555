@@ -53,8 +53,10 @@ def _es_masa(red: str) -> bool:
 
 
 def _negativa(red: str) -> bool:
-    """-12V, VEE, V-, -5V_A, NEG: riel negativo de una fuente partida (audio, Eurorack, opamps)."""
-    return bool(re.search(r"(?i)(^|[/_ ])(-\d|-V|V-|VEE|VNEG|NEG\d*V?|MINUS)", _red_base(red)))
+    """-12V, VEE, V-, -5V_A, A-2V5, NEG: riel negativo de una fuente partida (audio, Eurorack, opamps, sensores)."""
+    base = _red_base(red)
+    return bool(re.search(r"(?i)(^|[/_ ])(-\d|-V|V-|VEE|VNEG|NEG\d*V?|MINUS)", base)
+                or re.search(r"(^|[/_ ]|(?<![A-Za-z])[AaDd])-\d{1,2}(V\d{0,2}|\.\d+V)(?![0-9])", base))  # A-2V5 (analógico)
 
 
 def _positiva(red: str) -> bool:
@@ -601,6 +603,8 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
             elif valor > 10_000:
                 h.append(Hallazgo("INFO", r, f"pull-up de {_red_base(red)} de {comps[r]['value']}: alto para 400 kHz "
                                              "(flancos lentos); sirve a 100 kHz con pocos dispositivos", ""))
+    from core.intencion import actual as _intencion
+    intencion = _intencion()
     # 11) red de alimentación de chips que nada genera (ni regulador, ni USB, ni batería, ni conector de entrada)
     for red, nodos in sorted(net.redes.items()):
         if not _positiva(red) or _es_masa(red):
@@ -631,7 +635,7 @@ def reglas_de_circuito(net, chips, pines_de, por_pin) -> list:
                                (tipo in ("passive", "unspecified", "") and not _es_alim(b, "")) or
                                re.match(r"^(V?OUT\w*|VO\d?|VREG\w*|SW\d?|LX\d?|VCCOUT|V3|3V3OUT|VDDOUT|LDO\w*|REGOUT|VBUS\w*|VDD?CR\w*|VCAP\w*|DEC\d?|VCORE\w*)$", b)):
                 return True
-            if r.startswith("PWR"):  # el conector de alimentación (Eurorack: PWR1)
+            if r.startswith("PWR") or (intencion and r in intencion.entradas):  # PWR1 (Eurorack) o declarado en chip555.toml
                 return True
             if r.startswith(("J", "P", "CN", "USB", "X")):
                 pines_con = pines_de(r)

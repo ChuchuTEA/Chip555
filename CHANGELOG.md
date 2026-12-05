@@ -21,6 +21,19 @@ First public release.
   pins of a large connector and RC filters from another rail count as sources (8 → 0 notes on the test boards).
   Values written with the footprint (`R_10k_0402`) and analog rails (`+5VA`) are understood.
 - Messages in Spanish use neutral Spanish instead of the Rioplatense voseo.
+- `chip555.toml` next to the project (optional): declare rail voltages and currents, which connectors bring power
+  in, pins left open on purpose, and single findings to ignore with a reason. Turned-off findings are listed, never
+  hidden. Example: `docs/chip555.ejemplo.toml`.
+- Routing checks from the `.kicad_pcb`: narrowest track of a rail against its declared current (IPC-2221), and USB
+  D+/D- length mismatch on boards that can run High Speed.
+- KiCad's own ERC and DRC (kicad-cli 8+) in the same report, without repeating what Chip555 already explains.
+  `CHIP555_SIN_ERC=1` turns it off; the KiCad button skips it (it is one click away inside KiCad).
+- MCP: `trace_net` ("where does I2C_SDA go?") and `kicad_checks` in `review_kicad_project`.
+- Measurement split into practice and exam boards (`evals/examen.txt`, fixed seed): rules are tuned on practice
+  only; releases report both. Practice 88 boards: 98.2 % detected, 0.08 confirmed false alarms per board; exam 34:
+  97.3 %, 0.03. Nine boards nobody had seen, measured blind: 0.67 per board, all from one cause (a negative analog
+  rail named `A-2V5`), now fixed.
+- Negative rails named like `A-2V5` or `D-5V` are no longer read as positive supplies.
 - Interactive HTML report, still one offline file: filter by level, search, "checked" per finding (remembered by
   the browser) with a progress bar, click a reference to copy it, click a datasheet page to zoom, dark mode, and
   why some chips have no highlighted datasheet.

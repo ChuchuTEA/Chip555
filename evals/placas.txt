@@ -120,3 +120,14 @@ ia John-owo/pcb-agent-workflow examples/max-m10s-breakout-revc/MAX-M10S-Passive.
 ia SquasheyCodes/CircuitPilot frontend/public/demo.kicad_pcb
 ia berjer1e/kicad-orchestrator examples/calculator/Calculator.kicad_pcb
 ia davlug3/pcb-design-skill assets/example-led.kicad_pcb
+# fresco (5 dic 2026): placas que nadie había mirado. Se midieron una vez a ciegas (6 alarmas falsas, todas de un
+# riel A-2V5 que no se leía como negativo) y después se miraron: desde entonces son de práctica
+fresco         0xSufi/fieldforge                    validation/boards/stickhub/StickHub.kicad_pcb
+fresco         ChrisChrisLoLo/bancouver40           minipeg48/pcb/dogema48_cfx/dogema48_cfx.kicad_pcb
+fresco         ChrisChrisLoLo/banime40              pcb/banime40/banime40.kicad_pcb
+fresco         Fescron/universal-jlink-adapter      hardware/jlink-tagConnect-adapter-v4/jlink-tagConnect-adapter-v4.kicad_pcb
+fresco         GuitarML/GuitarPedalSTM32            hardware/STM32H7B0_GuitarPedal/STM32H7_GuitarPedal.kicad_pcb
+fresco         OpenLightingProject/rp2040-dmxsun    hardware/baseboard_4slots/baseboard_4slots.kicad_pcb
+fresco         anyshake/explorer                    hardware/Explorer.kicad_pcb
+fresco         camrbuss/pinci                       pcb/pinci.kicad_pcb
+fresco         crmaykish/mackerel-68k               hardware/mackerel-30-proto/mackerel-30-proto.kicad_pcb

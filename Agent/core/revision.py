@@ -29,6 +29,8 @@ class Resultado:
     markdown: str
     reporte: Path | None = None
     evidencias: dict | None = None  # id(hallazgo) → core.evidencia.Evidencia
+    intencion: object = None         # core.intencion.Intencion si el proyecto tiene chip555.toml
+    kicad_chequeos: list | None = None  # ERC/DRC de KiCad (None = no se corrió: sin kicad-cli 8+)
     kicad5: tuple = ()               # (chips con nombres de pin completados, chips en total) si es un PCB de KiCad 5
     explicacion: str = ""            # opcional (--explicar): texto de IA a partir de los hallazgos
     modelo_explicacion: str = ""
@@ -88,7 +90,8 @@ def partes_y_datasheets(net, oficial) -> dict:
 
 
 def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheets: bool = True,
-                    carpeta_informe: Path | None = None) -> Resultado:
+                    carpeta_informe: Path | None = None, kicad_erc: bool | None = None) -> Resultado:
+    """kicad_erc: sumar el ERC/DRC de KiCad (con kicad-cli 8+). Por defecto, cuando se guarda el informe."""
     """carpeta_informe: dónde dejar el .md/.html (por defecto, junto al proyecto). El modo pendrive los deja en el
     pendrive, sin escribir nada en las carpetas de la otra PC."""
     entrada = Path(entrada)
@@ -112,11 +115,33 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
         from core.kicad_pcb import completar_pines
         chips = sum(_es_chip(ref, c) for ref, c in net.componentes.items())
         kicad5 = (completar_pines(net, oficial if n else None), chips)
-    hallazgos, usadas = revisar(net, oficial if n else None)
+    from core import intencion as intencion_mod
+    intencion = intencion_mod.leer(entrada)  # chip555.toml junto al proyecto (opcional)
+    token = intencion_mod.usar(intencion)
+    try:
+        hallazgos, usadas = revisar(net, oficial if n else None)
+    finally:
+        intencion_mod.soltar(token)
+    pcb = entrada.with_suffix(".kicad_pcb")
+    if pcb.exists():  # ruteo: ancho contra la corriente declarada, pares USB
+        from core.pistas import revisar_pistas
+        orden = {nv: i for i, nv in enumerate(NIVELES)}
+        hallazgos = sorted(intencion_mod.aplicar(revisar_pistas(pcb, intencion, net), intencion) + hallazgos,
+                           key=lambda h: (orden[h.nivel], h.ref, h.pin))
+    if intencion:
+        avisar(f"Usando {intencion.archivo}")
     from core.traduccion import T
+    chequeos = None
+    if (guardar if kicad_erc is None else kicad_erc) and entrada.suffix in (".kicad_pro", ".kicad_sch", ".kicad_pcb"):
+        from core import kicad_erc as erc
+        chequeos = erc.correr(entrada)
+        if chequeos is not None:
+            chequeos = erc.sin_repetir(chequeos, hallazgos)
     texto = reporte_md(hallazgos, usadas, f"{entrada.name} ({T(origen) if origen in _ORIGENES else origen})",
                        aviso=T("kicad5", c=kicad5[0], t=kicad5[1]) if kicad5 else "")
-    r = Resultado(entrada, origen, hallazgos, usadas, n, texto, kicad5=kicad5)
+    texto += _md_kicad(chequeos)
+    r = Resultado(entrada, origen, hallazgos, usadas, n, texto, kicad5=kicad5, kicad_chequeos=chequeos,
+                  intencion=intencion)
     base = Path(carpeta_informe) / entrada.name if carpeta_informe else entrada
     if guardar and not _se_puede_escribir(base.parent):
         # los demos de KiCad en Archivos de programa, un pendrive bloqueado, una carpeta compartida de solo lectura
@@ -134,6 +159,18 @@ def revisar_archivo(entrada: Path, avisar=print, guardar: bool = True, datasheet
         r.reporte.write_text(texto, encoding="utf-8")
         base.with_name(f"{entrada.stem}_revision.html").write_text(reporte_html(r), encoding="utf-8")
     return r
+
+
+def _md_kicad(chequeos) -> str:
+    if not chequeos:
+        return ""
+    from core.kicad_erc import resumen
+    from core.traduccion import T
+    c = resumen(chequeos)
+    lineas = [f"\n## {T('kicad_chequeos', e=c['errores'], a=c['advertencias'])}", "", T("kicad_chequeos_texto"), ""]
+    lineas += [f"- **{x.origen}** {x.severidad} · `{x.tipo}`: {x.texto}" + (f" — {'; '.join(x.items[:3])}" if x.items else "")
+               for x in sorted(chequeos, key=lambda x: (x.severidad != "error", x.origen, x.tipo))]
+    return "\n".join(lineas) + "\n"
 
 
 def _se_puede_escribir(carpeta: Path) -> bool:
@@ -238,6 +275,16 @@ def reporte_html(r: Resultado) -> str:
                   f"<p>{T('ui_sin_datos_texto', lang)}</p><ul>"
                   + "".join(f"<li><code>{e(p)}</code> ({e(', '.join(refs))})</li>" for p, refs in sorted(sin_card.items()))
                   + f"</ul><p class=sub>{e(T('generar_cards', lang))}</p></details>")
+    if r.kicad_chequeos:
+        from core.kicad_erc import resumen
+        c = resumen(r.kicad_chequeos)
+        filas_k = "".join(
+            f"<li><span class='kk {x.severidad}'>{x.origen} · {e(x.severidad)}</span> <code>{e(x.tipo)}</code> "
+            f"{e(x.texto)}{('<div class=ev>' + e('; '.join(x.items[:4])) + '</div>') if x.items else ''}</li>"
+            for x in sorted(r.kicad_chequeos, key=lambda x: (x.severidad != "error", x.origen, x.tipo)))
+        extra += (f"<details class=sec{' open' if c['errores'] else ''}><summary>"
+                  f"{e(T('kicad_chequeos', lang, e=c['errores'], a=c['advertencias']))}</summary>"
+                  f"<p class=sub>{e(T('kicad_chequeos_texto', lang))}</p><ul class=kicad>{filas_k}</ul></details>")
     if verificados:
         extra += (f"<details class=sec><summary>{T('verificados', lang)} ({len(verificados)})</summary><ul>"
                   + "".join(f"<li><b>{e(h.ref)}</b>: {e(tr(h.mensaje).split(': ', 1)[-1])}</li>" for h in verificados)
@@ -276,12 +323,14 @@ cursor:zoom-in}}.cita{{background:var(--cita);text-decoration:underline;text-dec
 text-underline-offset:3px}}.sec{{margin:14px 0}}.sec summary{{cursor:pointer;font-weight:600}}
 #zoom{{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:9;
 cursor:zoom-out}}#zoom img{{max-width:96vw;max-height:94vh;background:#fff}}
-.oculto{{display:none}}ol li{{margin:4px 0}}
+.oculto{{display:none}}ol li{{margin:4px 0}}.kicad li{{margin:6px 0}}
+.kk{{font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;color:#fff;background:#546e7a}}
+.kk.error{{background:#c62828}}
 @media print{{.barra,.ok,#zoom{{display:none!important}}.h{{break-inside:avoid}}details{{display:block}}}}
 </style>
 <h1>{e(T("titulo", lang, n=r.entrada.name))}</h1>
 <div class=sub>{T("fuente", lang)}: {e(origen)} · {T("simbolos_oficiales", lang)}: {r.simbolos_oficiales} ·
-{T("con_evidencia", lang)}: {con_ev}</div>{nota}
+{T("con_evidencia", lang)}: {con_ev}{" · chip555.toml ✓" if r.intencion else ""}</div>{nota}
 <div class='ver {tono}'>{e(veredicto)}</div>{explicacion}
 <div class=barra data-progreso="{e(T('ui_progreso', lang, a='{a}', b='{b}'))}">
 <button data-f=todos class='f activo'>{T("ui_todos", lang)}</button>{filtros}

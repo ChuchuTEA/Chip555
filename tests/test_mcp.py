@@ -75,7 +75,18 @@ def test_protocolo_mcp_de_punta_a_punta():
                 return init, herramientas, res
 
     init, herramientas, res = asyncio.run(asyncio.wait_for(correr(), 60))
-    assert herramientas == ["check_symbol", "review_design", "review_kicad_project"]
+    assert herramientas == ["check_symbol", "review_design", "review_kicad_project", "trace_net"]
     assert "before you call a design finished" in (init.instructions or "")
     datos = json.loads(res.content[0].text)
     assert datos["counts"]["CONFIRMED"] >= 2 and not getattr(res, "is_error", getattr(res, "isError", False))
+
+
+def test_trace_net_sigue_una_red_y_un_pin():
+    from pathlib import Path
+    from core.servidor_mcp import trace_net
+    xml = Path(__file__).parent / "fixtures" / "placa_prueba.xml"
+    r = trace_net(str(xml), net="sda")
+    assert r["net"].endswith("SDA") and any(p["ref"] == "U2" for p in r["pins"])
+    r2 = trace_net(str(xml), pin=f"{r['pins'][0]['ref']}.{r['pins'][0]['pin']}")
+    assert r2["net"] == r["net"]
+    assert "similar_nets" in trace_net(str(xml), net="SDAA") or "error" in trace_net(str(xml), net="SDAA")
