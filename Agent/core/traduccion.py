@@ -394,20 +394,20 @@ _T = {
                        "ja": "KiCad の ERC・DRC：エラー {e} 件、警告 {a} 件"},
     "kicad_chequeos_texto": {
         "es": "Son los chequeos del propio KiCad (los mismos de Inspeccionar → ERC/DRC). Lo que Chip555 ya explica "
-              "arriba no se repite, ni lo que excluiste en KiCad. Los textos vienen de KiCad, en inglés.",
+              "arriba no se repite, ni lo que excluiste en KiCad. Los textos vienen de KiCad, en su idioma.",
         "en": "These are KiCad's own checks (the same as Inspect → ERC/DRC). What Chip555 already explains above is "
               "not repeated, nor what you excluded in KiCad.",
         "pt": "São as verificações do próprio KiCad (as mesmas de Inspecionar → ERC/DRC). O que o Chip555 já explica "
-              "acima não se repete, nem o que você excluiu no KiCad. Os textos vêm do KiCad, em inglês.",
+              "acima não se repete, nem o que você excluiu no KiCad. Os textos vêm do KiCad, no idioma dele.",
         "fr": "Ce sont les vérifications de KiCad lui-même (Inspecter → ERC/DRC). Ce que Chip555 explique déjà plus "
-              "haut n'est pas répété, ni ce que vous avez exclu dans KiCad. Les textes viennent de KiCad, en anglais.",
+              "haut n'est pas répété, ni ce que vous avez exclu dans KiCad. Les textes viennent de KiCad, dans sa langue.",
         "de": "Das sind die Prüfungen von KiCad selbst (Prüfen → ERC/DRC). Was Chip555 oben schon erklärt, wird nicht "
-              "wiederholt, ebenso wenig, was du in KiCad ausgeschlossen hast. Die Texte kommen von KiCad, auf Englisch.",
+              "wiederholt, ebenso wenig, was du in KiCad ausgeschlossen hast. Die Texte kommen von KiCad, in seiner Sprache.",
         "ru": "Это собственные проверки KiCad (Инспекция → ERC/DRC). То, что Chip555 уже объясняет выше, и то, что вы "
-              "исключили в KiCad, не повторяется. Тексты KiCad — на английском.",
-        "zh": "这些是 KiCad 自带的检查（检查 → ERC/DRC）。上面 Chip555 已解释的内容以及你在 KiCad 中排除的项目不会重复。文字来自 KiCad，为英文。",
+              "исключили в KiCad, не повторяется. Тексты — от KiCad, на его языке.",
+        "zh": "这些是 KiCad 自带的检查（检查 → ERC/DRC）。上面 Chip555 已解释的内容以及你在 KiCad 中排除的项目不会重复。文字来自 KiCad，使用其界面语言。",
         "ja": "KiCad 自身のチェック（検査 → ERC/DRC）です。上で Chip555 が説明済みのものと、KiCad で除外したものは繰り返しません。"
-              "文章は KiCad のもので英語です。"},
+              "文章は KiCad の表示言語のままです。"},
     "sin_hallazgos": {"es": "Sin hallazgos.", "en": "No findings.", "pt": "Nenhum problema encontrado.",
                       "fr": "Aucun problème trouvé.", "de": "Keine Befunde.", "ru": "Замечаний нет.",
                       "zh": "未发现问题。", "ja": "指摘事項はありません。"},

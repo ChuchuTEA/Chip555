@@ -87,7 +87,7 @@ Reporting a false alarm, reviewing a Chip Card against its datasheet or reviewin
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). The code and comments are in
 Spanish; issues and pull requests are welcome in English or Spanish.
 
-`python -m pytest tests` runs 234 tests without network, GPU or KiCad, on Windows and Linux on every push. The
+`python -m pytest tests` runs 236 tests without network, GPU or KiCad, on Windows and Linux on every push. The
 architecture map is in [MAP.md](MAP.md).
 
 ## License

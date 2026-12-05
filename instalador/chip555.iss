@@ -240,6 +240,7 @@ Type: files; Name: "{app}\idioma.txt"
 
 [Code]
 var
+  BotonFallo: Boolean;
   // mascota: un TBitmapImage por cuadro; se muestra uno solo por vez
   Cuadros: array of TBitmapImage;
   Escena: array of String;
@@ -360,7 +361,10 @@ begin
       WizardForm.StatusLabel.Caption := CustomMessage('AgregandoBoton');
       if not Exec(ExpandConstant('{app}\chip555.exe'), 'plugin', '', SW_HIDE, ewWaitUntilTerminated, CodigoBoton)
          or (CodigoBoton <> 0) then
+      begin
         SuppressibleMsgBox(CustomMessage('BotonFallo'), mbInformation, MB_OK, IDOK);
+        BotonFallo := True;  // la pantalla final no puede decir "haz clic en el botón" si no está
+      end;
     end;
   end;
 end;
@@ -379,6 +383,8 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  if (CurPageID = wpFinished) and BotonFallo then
+    WizardForm.FinishedLabel.Caption := CustomMessage('BotonFallo');
   if CurPageID <> wpSelectTasks then
     Exit;
   // sin página "Listo para instalar", este botón ya instala: que lo diga (el texto de arriba dice "solo falta Instalar")

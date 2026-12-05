@@ -174,14 +174,23 @@ def test_plugin_con_exe_no_necesita_python(tmp_path, monkeypatch):
     assert (destino / "chip555_exe.txt").read_text(encoding="utf-8").endswith("chip555.exe")
 
 
-def test_quitar_solo_borra_lo_de_chip555(tmp_path):
+def test_quitar_solo_borra_lo_de_chip555(tmp_path, monkeypatch):
     import instalar_plugin_kicad as ip
     v = tmp_path / "KiCad" / "10.0"
+    monkeypatch.setenv("CHIP555_EXE", str(tmp_path / "chip555.exe"))  # como lo instala el instalador
     nuestro = ip.instalar(v)
     ajeno = v / "scripting" / "plugins" / "otro"
     ajeno.mkdir(parents=True)
     assert ip.quitar(v) == [nuestro]
     assert not nuestro.exists() and ajeno.exists()
+
+
+def test_el_desinstalador_no_borra_el_boton_del_modo_contribuidor(tmp_path, monkeypatch):
+    import instalar_plugin_kicad as ip
+    monkeypatch.delenv("CHIP555_EXE", raising=False)
+    v = tmp_path / "KiCad" / "10.0"
+    desde_el_codigo = ip.instalar(v)  # apunta al repo, sin chip555_exe.txt
+    assert ip.quitar(v) == [] and desde_el_codigo.exists()
 
 
 def test_refrescar_actualiza_el_boton_viejo_sin_perder_a_donde_apunta(tmp_path):

@@ -27,12 +27,14 @@ class Chequeo:
 
     @property
     def refs(self) -> set[str]:
-        return {m.group(1) for i in self.items for m in re.finditer(r"(?:Symbol|of|Footprint)\s+([A-Za-z_#]*\d+\w*)", i)}
+        # kicad-cli escribe en el idioma de KiCad: "Symbol U1 Pin 4" / "Símbolo U1 Pin 4", "Pad 2 of C1" / "Pad 2 de C1"
+        return {m.group(1) for i in self.items
+                for m in re.finditer(r"(?:Symbol|Símbolo|Symbole|Symbol|of|de|von|Footprint|Huella)\s+([A-Za-z_#]*\d+\w*)", i)}
 
     @property
     def pines(self) -> set[tuple[str, str]]:
         return {(m.group(1), m.group(2)) for i in self.items
-                for m in re.finditer(r"Symbol\s+(\S+)\s+Pin\s+(\S+)", i)}
+                for m in re.finditer(r"(?:Symbol|Símbolo|Symbole)\s+(\S+)\s+(?:Pin|Pino|Broche)\s+(\S+)", i)}
 
 
 def apagado() -> bool:
@@ -83,6 +85,10 @@ def correr(entrada: Path) -> list[Chequeo] | None:
     if not cli or apagado():
         return None
     sch, pcb = entrada.with_suffix(".kicad_sch"), entrada.with_suffix(".kicad_pcb")
+    if not entrada.with_suffix(".kicad_pro").exists():
+        # las reglas de diseño (márgenes, anchos) viven en el .kicad_pro: sin él KiCad usa las de fábrica y llena el
+        # informe de "infracciones de margen" que en el proyecto real no existen
+        return None
     erc = _correr(cli, ["sch", "erc", str(sch)]) if sch.exists() else None
     drc = _correr(cli, ["pcb", "drc", "--schematic-parity", str(pcb)]) if pcb.exists() else None
     if erc is None and drc is None:

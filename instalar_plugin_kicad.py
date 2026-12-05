@@ -83,10 +83,11 @@ def refrescar(base: Path | None = None) -> list[Path]:
 
 
 def quitar(destino_version: Path) -> list[Path]:
-    """Borra el botón de esa versión de KiCad. Solo carpetas que puso Chip555 (tienen chip555_home.txt)."""
+    """Borra el botón de esa versión de KiCad, solo si lo puso el instalador (tiene chip555_exe.txt). Un botón
+    instalado desde el código (modo contribuidor, sin chip555_exe.txt) no lo toca el desinstalador del .exe."""
     borradas = []
     for d in (destino_version / "scripting" / "plugins" / "chip555_revisar", destino_version / "plugins" / "chip555"):
-        if (d / "chip555_home.txt").is_file():
+        if (d / "chip555_home.txt").is_file() and (d / "chip555_exe.txt").is_file():
             shutil.rmtree(d, ignore_errors=True)
             borradas.append(d)
     return borradas

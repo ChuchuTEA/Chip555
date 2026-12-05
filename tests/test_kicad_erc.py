@@ -58,3 +58,12 @@ def test_el_informe_trae_la_seccion_de_kicad(monkeypatch, tmp_path):
     assert r.kicad_chequeos and "ERC y DRC de KiCad" in r.markdown
     html = (tmp_path / "placa_revision.html").read_text(encoding="utf-8")
     assert "clearance" in html and "Missing connection" in html
+
+
+def test_kicad_en_espanol_y_sin_kicad_pro_no_corre(monkeypatch, tmp_path):
+    c = kicad_erc.Chequeo("ERC", "pin_not_connected", "error", "Pin sin conectar", ["Símbolo U1 Pin 4 [RESET, Entrada]"])
+    d = kicad_erc.Chequeo("DRC", "clearance", "error", "Infracción de margen", ["Pad 2 [GND] de C6 en F.Cu"])
+    assert ("U1", "4") in c.pines and "C6" in d.refs
+    monkeypatch.setattr(kicad_erc, "buscar_kicad_cli", lambda: "kicad-cli")
+    (tmp_path / "x.kicad_pcb").write_text("(kicad_pcb)", encoding="utf-8")
+    assert kicad_erc.correr(tmp_path / "x.kicad_pcb") is None  # sin .kicad_pro, las reglas serían las de fábrica
