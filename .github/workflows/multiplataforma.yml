@@ -30,8 +30,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Dependencias
-        run: pip install pyinstaller "mcp>=1.2" pytest pypdf pdfplumber pypdfium2 pillow
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dependencias (con el núcleo del autorruteador en Rust)
+        run: |
+          pip install pyinstaller "mcp>=1.2" pytest pypdf pdfplumber pypdfium2 pillow "maturin>=1.5,<2"
+          maturin build --release -m rust/Cargo.toml -o dist-rust
+          pip install dist-rust/*.whl
       - name: Tests
         run: python -m pytest -q tests
       - name: Ejecutable
@@ -42,6 +46,7 @@ jobs:
           CHIP555_NO_ABRIR: "1"
         run: |
           ./dist/chip555 mcp --config
+          ./dist/chip555 estado | grep -q "núcleo en Rust" || { echo "el ejecutable no trae el núcleo en Rust"; exit 1; }
           set +e
           ./dist/chip555 revisar tests/fixtures/placa_prueba.xml
           codigo=$?

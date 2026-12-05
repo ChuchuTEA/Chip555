@@ -118,7 +118,8 @@ def placas_de_lista():
     return out
 
 
-def evaluar_placa(ruta: Path, max_pads: int, paso: float, kicad: bool, carpeta: Path | None):
+def evaluar_placa(ruta: Path, max_pads: int, paso: float, kicad: bool, carpeta: Path | None, costos=None,
+                  tiempo_max=None):
     placa = modelo.leer(ruta)
     if len(placa.capas) > 4:
         return None
@@ -143,7 +144,7 @@ def evaluar_placa(ruta: Path, max_pads: int, paso: float, kicad: bool, carpeta: 
         placa.items = [i for i in placa.items if not (i.tipo in ("pista", "arco", "via") and i.red in quitar)]
         placa.invalidar()
     t = time.time()
-    r = rutear.rutear(placa, redes=sorted(quitar), paso=paso)
+    r = rutear.rutear(placa, redes=sorted(quitar), paso=paso, costos=costos, tiempo_max=tiempo_max)
     segundos = time.time() - t
     # verificación independiente de todo lo nuevo contra la placa final
     viejos = [i for i in placa.items if all(i is not n for n in r.nuevos)]
@@ -164,17 +165,18 @@ def evaluar_placa(ruta: Path, max_pads: int, paso: float, kicad: bool, carpeta: 
             "segundos": segundos, "drc": drc}
 
 
+def fila(f):
+    print(f"  {f['placa'][:34]:34} {f['ruteadas']:4}/{f['pedidas']:<4} vías {f['vias']:3} (original "
+          f"{f['vias_humano']:3}) largo {f['largo']:6.0f}/{f['largo_humano']:<6.0f} mm "
+          f"arrancó {f['arrancadas']:3}  probl {f['problemas']}  {f['segundos']:5.1f} s", flush=True)
+    if f["drc"]:
+        print("      " + f["drc"], flush=True)
+
+
 def informar(nombre, filas, mostrar_placas=True):
     if not filas:
         print(f"{nombre}: sin placas")
         return
-    if mostrar_placas:
-        for f in filas:
-            print(f"  {f['placa'][:34]:34} {f['ruteadas']:4}/{f['pedidas']:<4} vías {f['vias']:3} (original "
-                  f"{f['vias_humano']:3}) largo {f['largo']:6.0f}/{f['largo_humano']:<6.0f} mm "
-                  f"arrancó {f['arrancadas']:3}  probl {f['problemas']}  {f['segundos']:5.1f} s")
-            if f["drc"]:
-                print("      " + f["drc"])
     ped, rut = sum(f["pedidas"] for f in filas), sum(f["ruteadas"] for f in filas)
     print(f"RESULTADO {nombre}: {len(filas)} placas · completó {100 * rut / max(ped, 1):.1f}% ({rut}/{ped}) · "
           f"problemas de separación {sum(f['problemas'] for f in filas)} · vías {sum(f['vias'] for f in filas)} "
@@ -188,11 +190,19 @@ def main():
     ap.add_argument("--paso", type=float, default=rutear.PASO)
     ap.add_argument("--grupo", choices=("practica", "examen", "ambos"), default="practica")
     ap.add_argument("--kicad", action="store_true", help="escribir las copias y correr el DRC de kicad-cli")
+    ap.add_argument("--costo-via", type=float, default=None, help="probar otro costo de vía (en celdas)")
+    ap.add_argument("--parte", default="1/1", help="repartir entre procesos: 1/2 y 2/2 corren cada una la mitad")
+    ap.add_argument("--max-segundos", type=float, default=180, help="tiempo máximo por placa (lo que no llega "
+                                                                     "cuenta como no ruteado)")
     a = ap.parse_args()
     lista = [(Path(p), False, "") for p in a.placas] or placas_de_lista()
+    k, n = (int(x) for x in a.parte.split("/"))
+    lista = lista[k - 1::n]
     if not lista:
         sys.exit("No hay placas: bajalas con `chip555 --dev dev bajar-placas`.")
     carpeta = ROOT / "evals" / "resultados" / "ruteo" if a.kicad else None
+    from core.ruteo.busqueda import Costos
+    costos = Costos(via=a.costo_via) if a.costo_via is not None else None
     grupos = {"práctica, hechas por personas": [p for p, ex, g in lista if not ex and g != "ia"],
               "práctica, hechas por IA": [p for p, ex, g in lista if not ex and g == "ia"],
               "examen": [p for p, ex, _ in lista if ex]}
@@ -201,13 +211,17 @@ def main():
         if (es_examen and a.grupo == "practica") or (not es_examen and a.grupo == "examen"):
             continue
         filas = []
+        if not es_examen and placas:
+            print(f"{nombre}: {len(placas)} placas", flush=True)
         for p in placas:
             try:
-                f = evaluar_placa(p, a.max_pads, a.paso, a.kicad, carpeta)
+                f = evaluar_placa(p, a.max_pads, a.paso, a.kicad, carpeta, costos, a.max_segundos)
             except modelo.FormatoNoSoportado:
                 continue
             if f:
                 filas.append(f)
+                if not es_examen:
+                    fila(f)
         informar(nombre, filas, mostrar_placas=not es_examen)
 
 

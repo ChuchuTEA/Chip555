@@ -24,7 +24,7 @@ _MOVIMIENTOS = [(1, 0, 1.0, 0), (-1, 0, 1.0, 0), (0, 1, 1.0, 1), (0, -1, 1.0, 1)
 
 @dataclass
 class Costos:
-    via: float = 12.0          # una vía cuesta como 12 celdas de pista
+    via: float = 30.0          # una vía cuesta como 30 celdas de pista (medido: menos vías, igual largo y %)
     castigo: float = 30.0      # modo blando: pasar por una celda de otra ruta nueva
     contramano: float = 0.6    # recargo por celda yendo contra la dirección preferida de la capa
     giro: float = 0.4          # recargo por cada cambio de dirección

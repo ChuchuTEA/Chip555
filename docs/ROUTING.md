@@ -17,6 +17,24 @@ hand: it is a helper for the boring part, not a replacement for your judgment.
 - With `kicad-cli` (KiCad 8 or later) installed, KiCad's own DRC runs on the original and on the copy, zones
   refilled, and only the errors that are new are reported.
 
+## Three ways to use it
+
+- **Inside KiCad (live):** the Chip555 button opens its window; *Route what is missing* takes a snapshot of the open
+  board (including unsaved changes; your file is not touched), routes it, shows what it did and, if you say yes, adds
+  everything to the board in **one undo step** (Ctrl+Z removes it all). In KiCad 10 it also lands in the group
+  "Chip555 autoruta". If the API refuses, it writes the copy instead.
+- **Desktop console:** `/rutear C:\path\board.kicad_pcb` (add `--incluir-criticas` to include critical nets).
+- **Command line:** below.
+
+## Critical nets
+
+Chip555 already reviews the board, so it knows which nets are delicate and leaves them for you by default:
+differential pairs (USB D+/D-, and any pair named `_P`/`_N` or `+`/`-`), the nets of a crystal or oscillator, the
+feedback pin of a regulator (FB, ADJ), the antenna, and rails declared in `chip555.toml` with 1 A or more. The
+summary lists them with the reason; `--incluir-criticas` (or `[ruteo] incluir_criticas = true`) routes them too.
+Rails with a smaller declared current are routed with the width IPC-2221 asks for (1 oz copper unless
+`[placa] cobre_oz` says otherwise, +10 °C).
+
 ## Use
 
 ```
@@ -60,15 +78,16 @@ The A\* search has two identical implementations: the reference one in Python an
 (`rust/`, module `chip555_nucleo`). Both give exactly the same routes (a test checks it); the Rust one is used when
 installed, and `CHIP555_RUTEO_PYTHON=1` forces Python. Build it with
 `pip install maturin && maturin build --release -m rust/Cargo.toml` and install the wheel, or take the wheel the CI
-builds for Windows, Linux and macOS.
+builds for Windows, Linux and macOS. The Windows installer, the portable zip and the Linux/macOS builds carry it
+inside (for the KiCad button too); `chip555 estado` says which one is in use.
 
 Sources for every method: [REFERENCES.md](REFERENCES.md).
 
 ## Limits today
 
-- Two layers (the outer ones). Vias go through all layers and respect inner-layer copper. A board the person routed
-  on inner layers is where it completes least.
-- It uses more vias than a person (about 15% more on the test boards).
+- Two layers (the outer ones). Vias go through all layers and respect inner-layer copper. On four-layer boards that
+  people also routed on the inner layers it completes less (85% against 95% on two-layer boards).
+- It places more vias than a person would (60% more on the test boards). Lowering that is the next step.
 - Custom pads are taken as their bounding rectangle (safe side for clearance). Round-rect and chamfered pads use
   their real shape.
 - `.kicad_dru` custom rules are not read yet (KiCad's DRC still checks them).

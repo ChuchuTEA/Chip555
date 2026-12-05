@@ -135,6 +135,9 @@ def estado() -> int:
     carpetas = carpetas_oficiales()
     print(f"Símbolos oficiales de KiCad: {len(Indice.oficial(carpetas)) if carpetas else 0}"
           + (f" en {carpetas[0]}" if carpetas else " (pon KICAD8_SYMBOL_DIR en el .env si tienes KiCad)"))
+    from core.ruteo.busqueda import motor
+    print(f"Autorruteador: núcleo en {motor()}" + ("" if motor() == "Rust" else " (anda igual; con el de Rust es "
+                                                                              "unas 3 veces más rápido)"))
     print(f"Asistente IA: LLM_MODE={os.environ.get('LLM_MODE', 'local')} (opcional; revisar no lo usa)")
     return 0
 

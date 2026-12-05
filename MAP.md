@@ -30,7 +30,7 @@ agente-hw/
     ├── core/  (config, env, locales, chip_cards, card_schema, card_index, cargador, packs, skills_loader,
     │          prompt, ollama_client, llm, proveedores/, kicad, kicad_pcb, reglas, simbolos, revision, pines,
     │          modo_juego, formato_slack, ruteo/)
-    └── ui/    (ui_chat, ai_worker, mascot, animations, dialogs, pack_thread)
+    └── ui/    (ui_chat, ai_worker, mascot, animations, dialogs, pack_thread, ruteo_thread)
 ```
 
 ## Mapa de Módulos
@@ -68,6 +68,8 @@ agente-hw/
 | `Agent/core/ruteo/verificar.py` | Separación exacta de lo nuevo contra cobre, borde, agujeros, áreas prohibidas y taladros. |
 | `Agent/core/ruteo/escribir.py` | Copia `<placa>-chip555.kicad_pcb`: el original byte por byte + lo nuevo en el grupo "Chip555 autoruta". |
 | `Agent/core/ruteo/cli.py` | `chip555 rutear` (`--plan`, `--redes`, `--no-tocar`, `[ruteo]` del toml) y DRC de KiCad antes/después. |
+| `Agent/core/ruteo/criticas.py` | Redes críticas que quedan para el diseñador (pares, cristal, FB, antena, rieles ≥ 1 A) y ancho IPC-2221 por corriente. |
+| `Agent/core/ruteo/en_vivo.py` | Rutear la placa abierta en KiCad por la IPC API: foto con `save_as`, ruteo, y un solo commit (un Ctrl+Z). |
 | `rust/` | Núcleo opcional en Rust (`chip555_nucleo`, PyO3 + maturin): el mismo A* que `busqueda.py`, mismo resultado y unas 3 veces más rápido. |
 | `Agent/core/explicacion.py` | `--explicar`: resumen en lenguaje simple con Ollama o una API compatible con OpenAI (opcional). |
 | `Agent/core/actualizaciones.py` | Aviso de versión nueva: una consulta por día al último release. |
@@ -86,6 +88,7 @@ agente-hw/
 | `Agent/ui/ai_worker.py` | Hilos de Gemini (`LoaderThread`, `QueryThread`, `DropUploadThread`) y Ollama local (`OllamaQueryThread`, con think auto/on/off). |
 | `Agent/ui/mascot.py` | Canvas de la mascota CHIP-555 (`Chip555Canvas`) con estados `IDLE`/`THINKING` y sub-estados. |
 | `Agent/ui/dialogs.py` | `ApiKeyDialog` (ventana para pegar la API key). |
+| `Agent/ui/ruteo_thread.py` | `RuteoThread`: `/rutear` en la consola sin congelar la ventana. |
 | `Agent/ui/pack_thread.py` | `PackInstallThread`: corre `instalar_pack()` sin congelar la ventana. |
 | `Agent/ui/animations.py` | Dibujo frame a frame de la mascota (`dibujar_chip555`). |
 | `skills/` | Reglas modulares en Markdown que se inyectan al prompt (Gemini y Ollama). |

@@ -17,7 +17,9 @@ Cómo:
    autorruteador (nunca por las tuyas). Las que estorban se arrancan y su red vuelve a la cola. Hay un límite de
    arranques por conexión y por placa, para que no gire en círculos.
 6. Segunda pasada: lo que siguió sin entrar se intenta con la grilla al doble de fina.
-7. Cada ruta se verifica con la geometría real antes de aceptarla. Si no pasa, queda en el ratsnest.
+7. Redes críticas (criticas.py): pares diferenciales, cristal, realimentación, antena y rieles de mucha corriente
+   quedan para vos, salvo que pidas incluirlas. Los rieles con corriente declarada usan el ancho de IPC-2221.
+8. Cada ruta se verifica con la geometría real antes de aceptarla. Si no pasa, queda en el ratsnest.
 """
 import fnmatch
 import math
@@ -43,6 +45,7 @@ class Resultado:
     ruteadas: list = field(default_factory=list)     # Conexion de cada ruta que quedó
     fallidas: list = field(default_factory=list)     # (Conexion, motivo)
     no_tocadas: list = field(default_factory=list)   # redes que pediste no tocar
+    criticas: list = field(default_factory=list)     # (red, motivo): críticas que quedan para vos
     pendientes_antes: int = 0
     pedidas: int = 0                                 # conexiones que había que rutear (sin las no tocadas)
     arrancadas: int = 0                              # rutas propias arrancadas y vueltas a hacer
@@ -64,6 +67,10 @@ class Resultado:
                   f"{len(self.pistas)} pistas ({largo:.0f} mm) y {len(self.vias)} vías, en {self.segundos:.1f} s."]
         if self.arrancadas:
             lineas.append(f"Arranqué y volví a hacer {self.arrancadas} rutas mías para hacer lugar (las tuyas no).")
+        if self.criticas:
+            lineas.append(f"Dejé {len(self.criticas)} redes críticas para que las rutees vos: "
+                          + ", ".join(f"{r.split('/')[-1]} ({m})" for r, m in self.criticas[:8])
+                          + (" …" if len(self.criticas) > 8 else "") + ". Con --incluir-criticas las ruteo igual.")
         if self.no_tocadas:
             lineas.append(f"No toqué {len(self.no_tocadas)} redes, como pediste: " + ", ".join(self.no_tocadas[:10])
                           + (" …" if len(self.no_tocadas) > 10 else ""))
@@ -110,8 +117,9 @@ def conexiones_de_red(placa, red):
 
 
 class _Ruteador:
-    def __init__(self, placa, capas, paso, costos):
+    def __init__(self, placa, capas, paso, costos, anchos=None):
         self.placa = placa
+        self.anchos = anchos or {}
         self.capas = capas
         self.paso = paso
         self.costos = costos or Costos()
@@ -124,11 +132,11 @@ class _Ruteador:
 
     def perfil(self, red):
         c = self.placa.reglas.clase(red)
-        return grilla_mod.Perfil(c.ancho, c.via, c.taladro, c.separacion)
+        return grilla_mod.Perfil(max(c.ancho, self.anchos.get(red, 0.0)), c.via, c.taladro, c.separacion)
 
     def grilla(self, red):
         p = self.perfil(red)
-        clave = (p.ancho, p.via, self.paso)
+        clave = (p.ancho, p.via, p.separacion, self.paso)
         if clave not in self.grillas:
             self.grillas[clave] = grilla_mod.armar(self.placa, self.capas, p, self.paso, frozenset(self.nuevos))
         return self.grillas[clave]
@@ -279,7 +287,7 @@ class _Ruteador:
             self.indice.agregar(n)
             self.nuevos[id(n)] = rid
             for g in self.grillas.values():
-                grilla_mod.agregar_nuevo(g, n, self.sep)
+                grilla_mod.agregar_nuevo(g, n)
 
     def arrancar(self, rid):
         ruta = self.rutas.pop(rid)
@@ -310,8 +318,11 @@ def _simplificar(puntos):
 
 
 def rutear(placa, redes=None, no_tocar=(), capas=None, paso: float = PASO, costos: Costos | None = None,
-           progreso=None, paso_fino: float | None = PASO_FINO, arrancar: bool = True) -> Resultado:
+           progreso=None, paso_fino: float | None = PASO_FINO, arrancar: bool = True, criticas: dict | None = None,
+           anchos: dict | None = None, tiempo_max: float | None = None) -> Resultado:
     """Rutea lo que falta. redes: solo estas (patrones con * valen). no_tocar: estas nunca.
+    criticas: {red: motivo} que quedan para vos (criticas.detectar). anchos: {red: mm} mínimo por red (IPC-2221).
+    tiempo_max: segundos; al pasarlos no empieza redes nuevas y lo que falta queda en el ratsnest con ese motivo.
     paso_fino: segunda pasada para lo que no entró (None = sin segunda pasada). arrancar: permitir arrancar rutas
     propias para hacer lugar. Modifica placa.items (agrega lo nuevo); el archivo no se toca hasta
     escribir.escribir_copia()."""
@@ -323,7 +334,12 @@ def rutear(placa, redes=None, no_tocar=(), capas=None, paso: float = PASO, costo
     pendientes = placa.ratsnest()
     res.pendientes_antes = len(pendientes)
     largo_red = Counter()
+    criticas = criticas or {}
     for c in pendientes:
+        if c.red in criticas:
+            if all(c.red != r for r, _ in res.criticas):
+                res.criticas.append((c.red, criticas[c.red]))
+            continue
         if no_tocar and _coincide(c.red, no_tocar):
             if c.red not in res.no_tocadas:
                 res.no_tocadas.append(c.red)
@@ -333,7 +349,7 @@ def rutear(placa, redes=None, no_tocar=(), capas=None, paso: float = PASO, costo
         largo_red[c.red] += c.largo
         res.pedidas += 1
     pedidas = set(largo_red)
-    r = _Ruteador(placa, capas, paso, costos)
+    r = _Ruteador(placa, capas, paso, costos, anchos)
     fallas = {}                       # (red, clave) → motivo
     intentos_blandos = Counter()      # (red, clave) → veces que arrancó algo
     tope_arranques = max(20, 2 * res.pedidas)
@@ -373,13 +389,20 @@ def rutear(placa, redes=None, no_tocar=(), capas=None, paso: float = PASO, costo
         cola.extend(redes_)
         en_cola.update(redes_)
         while cola:
+            if tiempo_max is not None and time.time() - t0 > tiempo_max:
+                for red in cola:
+                    for _, _, _, clave in conexiones_de_red(placa, red):
+                        fallas.setdefault((red, clave), f"se terminó el tiempo ({tiempo_max:g} s)")
+                cola.clear()
+                en_cola.clear()
+                return
             red = cola.popleft()
             en_cola.discard(red)
             procesar(red)
 
     vaciar(sorted(pedidas, key=lambda red: (largo_red[red], red)))
     # segunda pasada con la grilla más fina, solo para las redes que quedaron incompletas
-    if paso_fino and paso_fino < paso:
+    if paso_fino and paso_fino < paso and (tiempo_max is None or time.time() - t0 < tiempo_max):
         faltan = sorted(red for red in pedidas if conexiones_de_red(placa, red))
         if faltan:
             r.paso = paso_fino

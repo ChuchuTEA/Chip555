@@ -41,6 +41,7 @@ class Grilla:
     pistas_fijas: list = field(default_factory=list)  # lo mismo, pero solo con lo que había en la placa (lo tuyo)
     vias_fijas: array = None
     redes: dict = field(default_factory=dict)    # nombre → id (1, 2, ...)
+    reglas: object = None                        # Reglas del proyecto: separación entre clases, como KiCad
 
     @property
     def n(self) -> int:
@@ -81,8 +82,16 @@ class Grilla:
                 if dist(self.x0 + ix * self.paso, y) < inflado:
                     arr[i] = dueno if actual == 0 else -1
 
-    def agregar_cobre(self, forma, red: str, capas, separacion: float, recorte=None):
+    def sep(self, red: str) -> float:
+        """Separación entre ese cobre y la red que se rutea con esta grilla: la mayor de las dos clases (KiCad)."""
+        if self.reglas is None or not red:
+            return self.perfil.separacion
+        return max(self.reglas.clase(red).separacion, self.perfil.separacion)
+
+    def agregar_cobre(self, forma, red: str, capas, separacion: float | None = None, recorte=None):
         """Un objeto de cobre (existente o recién ruteado): lo prohíbe para las otras redes."""
+        if separacion is None:
+            separacion = self.sep(red)
         dueno = self.id_red(red) if red else -1
         margen = self.paso * 0.71
         for k, capa in enumerate(self.capas):
@@ -115,7 +124,7 @@ class Grilla:
         for n in nuevos:
             c = n.forma.caja
             if c[2] >= zona[0] and c[0] <= zona[2] and c[3] >= zona[1] and c[1] <= zona[3]:
-                self.agregar_cobre(n.forma, n.red, n.capas, separacion, recorte)
+                self.agregar_cobre(n.forma, n.red, n.capas, None, recorte)
 
     def prohibir(self, forma, inflado_pista: float, inflado_via: float | None, capas=None):
         margen = self.paso * 0.71
@@ -140,10 +149,10 @@ def armar(placa, capas: list, perfil: Perfil, paso: float, nuevos=frozenset()) -
     x0, y0, x1, y1 = placa.caja
     ancho = int(math.ceil((x1 - x0) / paso)) + 1
     alto = int(math.ceil((y1 - y0) / paso)) + 1
-    g = Grilla(x0, y0, paso, ancho, alto, list(capas), perfil)
+    g = Grilla(x0, y0, paso, ancho, alto, list(capas), perfil, reglas=placa.reglas)
     g.pistas = [array("i", bytes(4 * g.n)) for _ in capas]
     g.vias = array("i", bytes(4 * g.n))
-    sep = placa.reglas.separacion_maxima
+    sep = perfil.separacion
     # fuera de la placa
     if placa.borde:
         for iy in range(alto):
@@ -166,17 +175,17 @@ def armar(placa, capas: list, perfil: Perfil, paso: float, nuevos=frozenset()) -
     for it in placa.items:
         if it.tipo == "relleno" or id(it) in nuevos:
             continue
-        g.agregar_cobre(it.forma, it.red, it.capas, sep)
+        g.agregar_cobre(it.forma, it.red, it.capas)
     g.pistas_fijas = [array("i", a) for a in g.pistas]
     g.vias_fijas = array("i", g.vias)
     for it in placa.items:
         if id(it) in nuevos:
-            g.agregar_cobre(it.forma, it.red, it.capas, sep)
+            g.agregar_cobre(it.forma, it.red, it.capas)
     return g
 
 
-def agregar_nuevo(g: Grilla, nuevo, sep: float):
-    """Lo recién ruteado pasa a ser obstáculo para las redes que siguen."""
+def agregar_nuevo(g: Grilla, nuevo, sep: float | None = None):
+    """Lo recién ruteado pasa a ser obstáculo para las redes que siguen (con la separación de su clase)."""
     g.agregar_cobre(nuevo.forma, nuevo.red, nuevo.capas, sep)
 
 

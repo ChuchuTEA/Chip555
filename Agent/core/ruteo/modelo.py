@@ -472,6 +472,10 @@ def leer(ruta, reglas: reglas_diseno.Reglas | None = None) -> Placa:
         at = _uno(fp, "at")
         fx, fy = (float(at[1]), float(at[2])) if at is not None and len(at) > 2 else (0.0, 0.0)
         fang = float(at[3]) if at is not None and len(at) > 3 else 0.0
+        transformacion = _uno(fp, "transform")  # KiCad 10.99+: (transform (translate x y) (rotate a) (scale 1 1))
+        if at is None and transformacion is not None:
+            fx, fy = _xy(transformacion, "translate") or (0.0, 0.0)
+            fang = _num(transformacion, "rotate", 0.0)
         props = {p[1]: p[2] for p in _hijos(fp, "property") if len(p) > 2}
         for t in _hijos(fp, "fp_text"):
             if len(t) > 2 and t[1] == "reference":

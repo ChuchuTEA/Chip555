@@ -110,3 +110,10 @@ def test_rust_y_python_dan_las_mismas_rutas(tmp_path, monkeypatch):
     b = rutear.rutear(placa, capas=["F.Cu"], paso_fino=None)
     assert [(n.forma.a, n.forma.b) for n in a.nuevos] == [(n.forma.a, n.forma.b) for n in b.nuevos]
     assert a.arrancadas == b.arrancadas >= 1
+
+
+def test_limite_de_tiempo(tmp_path):
+    placa = modelo.leer(placa_juguete.escribir(tmp_path))
+    r = rutear.rutear(placa, tiempo_max=0)
+    assert r.nuevos == [] and len(r.fallidas) == r.pedidas == 10
+    assert all("se terminó el tiempo" in m for _, m in r.fallidas)

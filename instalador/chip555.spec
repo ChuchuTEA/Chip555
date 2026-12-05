@@ -59,10 +59,30 @@ def pdf_para_evidencia():
     return datos_pdf, binarios, ocultos
 
 
+def nucleo_rust():
+    """El núcleo del autorruteador en Rust (rust/, módulo chip555_nucleo) si está instalado al armar el .exe: va como
+    módulo del .exe y además como archivo en app/, para el botón de KiCad (corre con el Python de KiCad y el wheel es
+    abi3: sirve de 3.10 en adelante). Sin él todo anda igual, con la versión en Python."""
+    import importlib.util
+    try:
+        spec = importlib.util.find_spec("chip555_nucleo")
+    except (ImportError, ValueError):
+        spec = None
+    if not spec or not spec.origin:
+        print("AVISO: sin chip555_nucleo (rust/): el ruteo del .exe va a usar la versión en Python")
+        return [], []
+    if spec.submodule_search_locations:  # maturin lo instala como paquete: carpeta con __init__.py y el .pyd/.so
+        carpeta = Path(list(spec.submodule_search_locations)[0])
+        archivos = [f for f in carpeta.iterdir() if f.is_file() and f.suffix in (".py", ".pyd", ".so", ".dylib")]
+        return [(str(f), "app/chip555_nucleo") for f in archivos], ["chip555_nucleo"]
+    return [(spec.origin, "app")], ["chip555_nucleo"]
+
+
 PDF_DATOS, PDF_BINARIOS, PDF_OCULTOS = pdf_para_evidencia()
-a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos() + PDF_DATOS, binaries=PDF_BINARIOS,
+RUST_DATOS, RUST_OCULTOS = nucleo_rust()
+a = Analysis([str(RAIZ / "chip555.py")], pathex=[], datas=datos() + PDF_DATOS + RUST_DATOS, binaries=PDF_BINARIOS,
              hiddenimports=stdlib_usada(CODIGO) + ["sqlite3", "tkinter", "tkinter.filedialog", "tkinter.ttk"]
-             + mcp_completo() + PDF_OCULTOS,
+             + mcp_completo() + PDF_OCULTOS + RUST_OCULTOS,
              excludes=["core", "PyQt6", "google", "slack_bolt", "pypdf", "pdfplumber"],
              noarchive=False)
 pyz = PYZ(a.pure)

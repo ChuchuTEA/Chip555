@@ -40,6 +40,7 @@ STRINGS = {
             "| `/reload` | Reload PDFs and BOM from folder |\n"
             "| `/lang <code>` | Change UI language (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Change Gemini API Key |\n"
+            "| `/rutear <placa>` | Route what is missing into a copy of the board |\n"
             "| `/clear` | Clear console history |\n"
             "| `/exit` | Close CHIP-555 |"
         ),
@@ -76,6 +77,7 @@ STRINGS = {
             "| `/reload` | Recargar los PDFs y BOM de la carpeta |\n"
             "| `/lang <cód>` | Cambiar idioma (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Cambiar tu API Key de Gemini |\n"
+            "| `/rutear <placa>` | Rutea lo que falta en una copia de la placa |\n"
             "| `/clear` | Limpiar el historial de la consola |\n"
             "| `/exit` | Cerrar CHIP-555 |"
         ),
@@ -112,6 +114,7 @@ STRINGS = {
             "| `/reload` | Recarregar PDFs e BOM da pasta |\n"
             "| `/lang <cód>` | Mudar idioma (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Alterar API Key do Gemini |\n"
+            "| `/rutear <placa>` | Roteia o que falta numa cópia da placa |\n"
             "| `/clear` | Limpar histórico |\n"
             "| `/exit` | Fechar CHIP-555 |"
         ),
@@ -148,6 +151,7 @@ STRINGS = {
             "| `/reload` | Recharger les PDF et le BOM |\n"
             "| `/lang <code>` | Changer la langue (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Modifier la clé API Gemini |\n"
+            "| `/rutear <placa>` | Route ce qui manque dans une copie de la carte |\n"
             "| `/clear` | Effacer la console |\n"
             "| `/exit` | Quitter CHIP-555 |"
         ),
@@ -184,6 +188,7 @@ STRINGS = {
             "| `/reload` | PDFs und BOM neu laden |\n"
             "| `/lang <Code>` | Sprache ändern (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Gemini API-Schlüssel ändern |\n"
+            "| `/rutear <placa>` | Routet, was fehlt, in eine Kopie der Platine |\n"
             "| `/clear` | Verlauf löschen |\n"
             "| `/exit` | CHIP-555 schließen |"
         ),
@@ -220,6 +225,7 @@ STRINGS = {
             "| `/reload` | Перезагрузить PDF и BOM |\n"
             "| `/lang <код>` | Сменить язык (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Изменить API-ключ Gemini |\n"
+            "| `/rutear <placa>` | Разводит недостающее в копии платы |\n"
             "| `/clear` | Очистить консоль |\n"
             "| `/exit` | Закрыть CHIP-555 |"
         ),
@@ -256,6 +262,7 @@ STRINGS = {
             "| `/reload` | 重新加载文件夹中的 PDF 和 BOM |\n"
             "| `/lang <代码>` | 切换语言 (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | 更改 Gemini API 密钥 |\n"
+            "| `/rutear <placa>` | 在电路板副本中布线缺失的连接 |\n"
             "| `/clear` | 清空控制台记录 |\n"
             "| `/exit` | 关闭 CHIP-555 |"
         ),
@@ -292,6 +299,7 @@ STRINGS = {
             "| `/reload` | フォルダのPDFとBOMを再読み込み |\n"
             "| `/lang <コード>` | 言語を変更 (`en`, `es`, `pt`, `fr`, `de`, `ru`, `zh`, `ja`) |\n"
             "| `/key` | Gemini APIキーを変更 |\n"
+            "| `/rutear <placa>` | 足りない配線を基板のコピーに配線 |\n"
             "| `/clear` | 履歴をクリア |\n"
             "| `/exit` | CHIP-555を終了 |"
         ),

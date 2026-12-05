@@ -118,8 +118,81 @@ def ventana(resultado, board):
     abajo.pack(fill="x")
     html = resultado.reporte.with_suffix(".html") if resultado.reporte else None
     ttk.Button(abajo, text="Abrir reporte completo", command=lambda: html and webbrowser.open(html.as_uri())).pack(side="left")
+    if board is not None:
+        boton_rutear(raiz, abajo, arriba, board, resultado.entrada)
     ttk.Button(abajo, text="Cerrar", command=raiz.destroy).pack(side="right")
     raiz.mainloop()
+
+
+def boton_rutear(raiz, marco, estado, board, proyecto):
+    """"Rutear lo que falta": rutea una foto de la placa abierta (tu archivo no se toca), muestra qué hizo y, si decís
+    que sí, lo agrega al PCB en un solo paso (Ctrl+Z lo deshace entero). Lo que ya ruteaste nunca se mueve."""
+    import queue
+    import threading
+    import tkinter as tk
+    from tkinter import messagebox, ttk
+
+    incluir = tk.BooleanVar(value=False)
+    cola = queue.Queue()
+
+    def trabajar(copia_board):
+        try:
+            from core.ruteo import en_vivo
+            placa, r = en_vivo.rutear_placa_abierta(
+                copia_board, proyecto, incluir.get(),
+                progreso=lambda h, t, c: cola.put(("progreso", f"Ruteando {h}/{t}: {c.red.split('/')[-1]}")))
+            cola.put(("listo", (placa, r)))
+        except Exception as e:  # noqa: BLE001
+            cola.put(("error", f"{type(e).__name__}: {e}"))
+
+    def mirar():
+        try:
+            tipo, dato = cola.get_nowait()
+        except queue.Empty:
+            raiz.after(150, mirar)
+            return
+        if tipo == "progreso":
+            estado.configure(text=dato)
+            raiz.after(50, mirar)
+            return
+        boton.state(["!disabled"])
+        if tipo == "error":
+            estado.configure(text="No se pudo rutear")
+            messagebox.showerror("Chip555", dato)
+            return
+        terminar(*dato)
+
+    def terminar(placa, r):
+        from core.ruteo import en_vivo, escribir
+        if not r.nuevos:
+            estado.configure(text="Nada para agregar")
+            messagebox.showinfo("Chip555", r.resumen())
+            return
+        if not messagebox.askyesno("Chip555 · autoruta", r.resumen() + "\n\n¿Lo agrego al PCB? Va todo en un solo "
+                                   "paso: Ctrl+Z lo deshace entero. Lo que ya ruteaste no se toca."):
+            estado.configure(text="No agregué nada")
+            return
+        try:
+            n = en_vivo.aplicar(board, r.nuevos)
+            estado.configure(text=f"Listo: {n} pistas y vías nuevas (Ctrl+Z las saca). Apretá B para rellenar las "
+                                  "zonas y corré el DRC.")
+        except Exception as e:  # noqa: BLE001  (KiCad viejo o la API no dejó): la copia en disco, como plan B
+            salida = Path(proyecto).with_name(Path(proyecto).stem + "-chip555.kicad_pcb")
+            escribir.escribir_copia(placa, r.nuevos, salida)
+            estado.configure(text=f"Lo dejé en una copia: {salida.name}")
+            messagebox.showwarning("Chip555", f"No pude agregarlo en vivo ({e}).\nLo dejé en una copia de la placa:"
+                                   f"\n{salida}")
+
+    def empezar():
+        boton.state(["disabled"])
+        estado.configure(text="Sacando una foto de la placa (tu archivo no se toca)...")
+        raiz.update_idletasks()
+        threading.Thread(target=trabajar, args=(board,), daemon=True).start()
+        raiz.after(150, mirar)
+
+    boton = ttk.Button(marco, text="Rutear lo que falta", command=empezar)
+    boton.pack(side="left", padx=8)
+    ttk.Checkbutton(marco, text="incluir redes críticas", variable=incluir).pack(side="left")
 
 
 def main(ui: bool = True):

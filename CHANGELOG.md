@@ -23,9 +23,24 @@ All notable changes to Chip555. Versions follow [semantic versioning](https://se
 - The A* search also exists in Rust (`rust/`, module `chip555_nucleo`), optional: it gives exactly the same routes
   as the Python one (a test checks it) and makes routing about 3 times faster. CI builds it for Windows, Linux and
   macOS. Without it, Python is used.
-- Measured after removing the tracks of the small nets (2–6 pads) of open-source boards and routing them again:
-  86.7% on 10 boards routed by people (99.6% leaving out the one that was routed on inner layers) and 98.8% on 3
-  boards made by AI tools, with 0 clearance problems. Every method is cited in [docs/REFERENCES.md](docs/REFERENCES.md).
+- Critical nets are left for you by default and listed with the reason: differential pairs (USB and any
+  `_P`/`_N`, `+`/`-` pair), crystal and oscillator nets, regulator feedback (FB, ADJ), antenna, and rails declared
+  in `chip555.toml` with 1 A or more. `--incluir-criticas` routes them too. Rails with a smaller declared current
+  are routed with the IPC-2221 width.
+- Live in KiCad: the Chip555 window has *Route what is missing*. It routes a snapshot of the open board (your file is
+  not touched), shows the result and, if you accept, adds it in one undo step (Ctrl+Z removes it all). If the API
+  refuses, it writes the copy instead.
+- Desktop console: `/rutear <board>`.
+- Time limit (`--max-segundos`; 5 minutes in the KiCad button and the console): what is left stays in the ratsnest.
+- Clearance per pair of netclasses, as KiCad does (it used the largest clearance of the project for everything).
+- Reads KiCad 10.99 boards (footprint position in `(transform ...)`).
+- The Rust core is now inside the Windows installer, the portable zip and the Linux/macOS builds (also for the
+  KiCad button); `chip555 estado` says which one is in use. A via costs more in the search (30 cells instead of 12):
+  same completion, fewer vias.
+- Measured on open-source boards after removing the tracks of their small nets (2–6 pads) and routing them again,
+  0 clearance problems on every board: 89.1% on 50 boards routed by people (94.7% on the two-layer ones, 85.0% on
+  four-layer ones, where people also used the inner layers), 98.8% on 3 boards made by AI tools, and 79.8% on the
+  16 exam boards, never used for tuning. It still places more vias than a person; that is the next step. Every method is cited in [docs/REFERENCES.md](docs/REFERENCES.md).
 
 ### Changed
 - KiCad plugin identifier is now `com.github.chuchutea.chip555`, the same as the PCM package.

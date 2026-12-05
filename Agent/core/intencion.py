@@ -117,7 +117,7 @@ def leer(carpeta_o_archivo: Path) -> Intencion | None:
     entradas = {str(x) for x in (d.get("alimentacion") or {}).get("entradas", [])}
     ruteo = dict(d.get("ruteo") or {})
     for clave in ("no_tocar", "solo", "capas"):
-        if clave in ruteo and not isinstance(ruteo[clave], list):
+        if clave in ruteo and not isinstance(ruteo[clave], list):  # incluir_criticas es true/false
             raise ValueError(f"{f}: [ruteo] {clave} tiene que ser una lista, por ejemplo [\"USB_D+\", \"USB_D-\"]")
     return Intencion(rieles, entradas, sueltos, ignorar, dict(d.get("placa") or {}), f, ruteo)
 

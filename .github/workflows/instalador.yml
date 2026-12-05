@@ -29,6 +29,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Núcleo del autorruteador en Rust (va adentro del .exe y del botón de KiCad)
+        shell: bash
+        run: |
+          pip install "maturin>=1.5,<2"
+          maturin build --release -m rust/Cargo.toml -o dist-rust
+          pip install dist-rust/*.whl
       - name: PyInstaller
         run: |
           pip install pyinstaller "mcp>=1.2" pypdfium2 pillow
@@ -58,6 +65,7 @@ jobs:
         run: |
           .\dist\chip555.exe --version
           .\dist\chip555.exe estado
+          if (-not (.\dist\chip555.exe estado | Select-String "núcleo en Rust")) { Write-Error "el .exe no trae el núcleo en Rust"; exit 1 }
           .\dist\chip555.exe mcp --config
           .\dist\chip555.exe revisar tests\fixtures\placa_prueba.xml
           if ($LASTEXITCODE -gt 1) { exit 1 } else { exit 0 }

@@ -98,3 +98,15 @@ def test_arbol_minimo_une_todos_los_grupos():
     aristas = modelo._arbol_minimo([[(0, 0)], [(10, 0)], [(1, 0)], [(11, 0)]])
     assert len(aristas) == 3
     assert sum(math.dist(p, q) for _, _, p, q in aristas) == pytest.approx(1 + 9 + 1)
+
+
+def test_huella_con_transform_de_kicad_10_99(tmp_path):
+    """KiCad 10.99 guarda la posición de la huella en (transform (translate x y) (rotate a)) en vez de (at x y a)."""
+    texto = placa_juguete.placa("kicad10").replace('(footprint "Lib:R2" (layer "F.Cu") (uuid "00000000-0000-0000-0000-0000',
+                                                   '(footprint "Lib:R2" (layer "F.Cu") (uuid "00000000-0000-0000-0000-1000')
+    texto = texto.replace("(at 32 8 90)", "(transform (translate 32 8) (rotate 90) (scale 1 1))")
+    assert "(transform" in texto
+    f = tmp_path / "nueva.kicad_pcb"
+    f.write_text(texto, encoding="utf-8")
+    pads = {i.ref: i for i in modelo.leer(f).items if i.tipo == "pad"}
+    assert pads["R2.1"].puntos[0] == pytest.approx((32, 8.8))

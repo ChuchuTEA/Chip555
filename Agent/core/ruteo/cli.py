@@ -4,6 +4,10 @@
   chip555 rutear placa.kicad_pcb --plan        solo muestra lo que falta conectar (el ratsnest)
   chip555 rutear placa.kicad_pcb --redes "SDA,SCL,LED*"     solo esas redes
   chip555 rutear placa.kicad_pcb --no-tocar "USB_D*,XTAL*"  esas las ruteás vos
+  chip555 rutear placa.kicad_pcb --incluir-criticas      también las críticas (por defecto quedan para vos)
+
+Redes críticas (no se tocan salvo --incluir-criticas): pares USB y diferenciales, las del cristal u oscilador, la
+realimentación de los reguladores (FB, ADJ), la antena y los rieles de 1 A o más declarados en chip555.toml.
 
 También se puede escribir en chip555.toml, junto al proyecto:
 
@@ -11,6 +15,7 @@ También se puede escribir en chip555.toml, junto al proyecto:
   no_tocar = ["USB_D+", "USB_D-", "/RF/*"]
   solo     = []
   capas    = ["F.Cu", "B.Cu"]
+  incluir_criticas = false
 """
 import argparse
 import json
@@ -66,6 +71,30 @@ def comparar_drc(original: Path, copia: Path) -> str:
         ". Revisalos antes de usar la copia (y contame: es un error de Chip555)."
 
 
+def opciones(placa, intencion, incluir_criticas: bool):
+    """(críticas {red: motivo}, anchos {red: mm}) del proyecto: lo que se deja para vos y el ancho por corriente."""
+    from core.ruteo import criticas as criticas_mod
+    cobre = float(((intencion.placa if intencion else {}) or {}).get("cobre_oz", 1.0))
+    anchos = criticas_mod.anchos(placa.redes(), intencion, cobre)
+    return ({} if incluir_criticas else criticas_mod.detectar(placa.ruta, intencion)), anchos
+
+
+def rutear_archivo(ruta, incluir_criticas: bool = False, progreso=None, tiempo_max: float | None = 300):
+    """Para la app y otros frentes: rutea el proyecto con su chip555.toml y escribe la copia.
+    Devuelve (resultado, ruta de la copia o None si no hubo nada nuevo)."""
+    from core import intencion as intencion_mod
+    ruta = Path(ruta)
+    placa = modelo.leer(ruta)
+    intento = intencion_mod.leer(ruta.parent)
+    cfg = (intento.ruteo if intento else {}) or {}
+    criticas, anchos = opciones(placa, intento, incluir_criticas or bool(cfg.get("incluir_criticas")))
+    r = rutear.rutear(placa, no_tocar=[str(x) for x in cfg.get("no_tocar", [])],
+                      redes=[str(x) for x in cfg.get("solo", [])] or None,
+                      capas=[str(x) for x in cfg.get("capas", [])] or None,
+                      criticas=criticas, anchos=anchos, progreso=progreso, tiempo_max=tiempo_max)
+    return r, (escribir.escribir_copia(placa, r.nuevos) if r.nuevos else None)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="chip555 rutear", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -78,6 +107,11 @@ def main(argv=None) -> int:
                                                                      "más lento; por defecto 0.1)")
     ap.add_argument("--salida", default="", help="archivo de salida (por defecto <placa>-chip555.kicad_pcb)")
     ap.add_argument("--sin-drc", action="store_true", help="no correr el DRC de KiCad al final")
+    ap.add_argument("--max-segundos", type=float, default=None, help="tiempo máximo (lo que no llega queda en el "
+                                                                      "ratsnest)")
+    ap.add_argument("--incluir-criticas", action="store_true",
+                    help="rutear también las redes críticas (pares USB y diferenciales, cristal, FB, antena, rieles "
+                         "de mucha corriente)")
     a = ap.parse_args(argv)
 
     ruta = Path(a.placa)
@@ -102,6 +136,7 @@ def main(argv=None) -> int:
     redes = _lista(a.redes) or [str(x) for x in cfg.get("solo", [])]
     capas = _lista(a.capas) or [str(x) for x in cfg.get("capas", [])] or None
 
+    criticas, anchos = opciones(placa, intento, a.incluir_criticas or bool(cfg.get("incluir_criticas")))
     faltan = placa.ratsnest()
     if a.plan or not faltan:
         if not faltan:
@@ -109,15 +144,17 @@ def main(argv=None) -> int:
             return 0
         print(f"{ruta.name}: faltan {len(faltan)} conexiones en {len({c.red for c in faltan})} redes.")
         for c in sorted(faltan, key=lambda c: (c.red, c.largo)):
+            nota = f"  [crítica: {criticas[c.red]}]" if c.red in criticas else ""
             print(f"  {c.red}: ({c.desde[0]:.2f}, {c.desde[1]:.2f}) → ({c.hasta[0]:.2f}, {c.hasta[1]:.2f}) mm, "
-                  f"{c.largo:.1f} mm")
+                  f"{c.largo:.1f} mm{nota}")
         return 0
 
     def progreso(hechas, total, c):
         print(f"\r  ruteando {hechas}/{total} ({c.red[:30]})" + " " * 20, end="", flush=True)
 
     r = rutear.rutear(placa, redes=redes or None, no_tocar=no_tocar, capas=capas, paso=a.paso,
-                      progreso=progreso if sys.stdout.isatty() else None)
+                      progreso=progreso if sys.stdout.isatty() else None, criticas=criticas, anchos=anchos,
+                      tiempo_max=a.max_segundos)
     if sys.stdout.isatty():
         print("\r" + " " * 70 + "\r", end="")
     print(r.resumen())

@@ -18,6 +18,7 @@ from core.chip_cards import CARD_EXTRACT_PROMPT, guardar_chip_card_desde_respues
 from core.prompt import armar_system_prompt, cards_para_mensaje
 from core.packs import tabla_packs_md, remover_pack
 from ui.pack_thread import PackInstallThread
+from ui.ruteo_thread import RuteoThread
 from ui.dialogs import ApiKeyDialog
 from ui.ai_worker import LoaderThread, DropUploadThread, QueryThread, OllamaQueryThread
 from ui.mascot import Chip555Canvas
@@ -332,6 +333,23 @@ class ConsoleApp(QWidget):
 
             self.agregar_bloque("↳ System", "Uso: `/pack list` · `/pack install <nombre>` · `/pack remove <nombre>`")
             return True
+        if c == "/rutear":
+            args = [a for a in partes[1:] if not a.startswith("--")]
+            if not args:
+                self.agregar_bloque("↳ System", "Uso: `/rutear C:\\ruta\\placa.kicad_pcb` (o `.kicad_pro`), con "
+                                                "`--incluir-criticas` si querés que rutee también las críticas. "
+                                                "Escribe una copia: tu placa no se toca.")
+                return True
+            ruta = " ".join(args).strip('"')
+            self.agregar_bloque(">", f"/rutear {ruta}")
+            self.mascota.set_estado("THINKING", "DATASHEET")
+            self.lbl_estado.setText("↳ Ruteando...")
+            self.lbl_estado.setStyleSheet("color: #fbbf24; font-size: 12px;")
+            self.ruteo_worker = RuteoThread(ruta, "--incluir-criticas" in partes)
+            self.ruteo_worker.progreso.connect(self.lbl_estado.setText)
+            self.ruteo_worker.terminado.connect(self._al_rutear)
+            self.ruteo_worker.start()
+            return True
         if c == "/model":
             if len(partes) < 2:
                 actual = self.ollama_model if self.backend == "ollama" else MODELO
@@ -456,6 +474,12 @@ class ConsoleApp(QWidget):
             self.lbl_estado.setText(t("ready", self.lang))
             self.lbl_estado.setStyleSheet("color: #4ade80; font-size: 12px;")
             self.agregar_bloque("● [ALERTA]", msg)
+
+    def _al_rutear(self, ok: bool, msg: str):
+        self.mascota.set_estado("IDLE" if ok else "ALERT", "" if ok else "SMOKE")
+        self.lbl_estado.setText(t("ready", self.lang))
+        self.lbl_estado.setStyleSheet("color: #4ade80; font-size: 12px;")
+        self.agregar_bloque("● Autoruta" if ok else "● [ALERTA]", msg)
 
     # --- CAPTURA ---
     def iniciar_recorte(self):
