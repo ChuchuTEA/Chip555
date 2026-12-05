@@ -101,3 +101,20 @@ def esperar_si_hay_juego(log, hasta: float | None = None, intervalo: int = 60) -
         time.sleep(intervalo)
     log("✓ PC en reposo: sigo generando cards")
     return True
+
+
+def mantener_despierta(si: bool) -> bool:
+    """Que Windows no se suspenda mientras el cargador usa la GPU (la pantalla sí puede apagarse).
+
+    Dos noches seguidas la notebook quedó en negro con el mouse y se reinició justo cuando el cargador tomaba la
+    placa de video con la PC en reposo: suspenderse con un modelo cargado en la GPU es una de las causas
+    sospechadas. Con si=False se devuelve el control normal de energía. Fuera de Windows no hace nada."""
+    if platform.system() != "Windows":
+        return False
+    try:
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        estado = ES_CONTINUOUS | ES_SYSTEM_REQUIRED if si else ES_CONTINUOUS
+        return bool(ctypes.windll.kernel32.SetThreadExecutionState(estado))
+    except Exception:
+        return False

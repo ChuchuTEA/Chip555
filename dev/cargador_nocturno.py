@@ -122,9 +122,15 @@ def main():
         return
 
     log("2) Generando Chip Cards...")
-    r = cargador.procesar_cola(log, max_cards=a.max, hasta=hasta,
-                               max_chars=int(os.environ.get("CARGADOR_MAX_CHARS", 20000)),
-                               num_ctx=int(os.environ.get("CARGADOR_CTX", 12288)))
+    from core.modo_juego import mantener_despierta
+    if mantener_despierta(True):
+        log("   Windows no se va a suspender mientras genero (la pantalla sí puede apagarse)")
+    try:
+        r = cargador.procesar_cola(log, max_cards=a.max, hasta=hasta,
+                                   max_chars=int(os.environ.get("CARGADOR_MAX_CHARS", 20000)),
+                                   num_ctx=int(os.environ.get("CARGADOR_CTX", 12288)))
+    finally:
+        mantener_despierta(False)
     res = cargador.resumen()
     log(f"=== Fin: {r['hechas']} cards nuevas, {r['variantes']} variantes sumadas, {r['fallos']} fallos, {r['descartadas']} descartadas · índice {total_cards()} · cola {res['cola']} ===")
 
