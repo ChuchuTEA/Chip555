@@ -78,11 +78,18 @@ def soltar(token):
 
 def leer(carpeta_o_archivo: Path) -> Intencion | None:
     """chip555.toml de la carpeta del proyecto; None si no hay. Un archivo mal escrito es un error claro."""
-    import tomllib
     p = Path(carpeta_o_archivo)
     f = p if p.name == ARCHIVO else (p if p.is_dir() else p.parent) / ARCHIVO
     if not f.is_file():
         return None
+    try:
+        import tomllib  # Python 3.11+
+    except ModuleNotFoundError:  # 3.10: tomli es el mismo lector, como paquete aparte
+        try:
+            import tomli as tomllib
+        except ModuleNotFoundError:
+            raise ValueError(f"Para leer {f} con Python 3.10 hace falta: pip install tomli "
+                             "(o usar Python 3.11 o posterior)") from None
     try:
         d = tomllib.loads(f.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:

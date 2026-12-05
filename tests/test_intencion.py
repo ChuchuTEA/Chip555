@@ -4,6 +4,11 @@ from pathlib import Path
 
 import pytest
 
+try:  # Python 3.10 sin tomli: no hay con qué leer el .toml (el programa lo dice con un mensaje claro)
+    import tomllib  # noqa: F401
+except ModuleNotFoundError:
+    pytest.importorskip("tomli")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "Agent"))
 
 from core import intencion  # noqa: E402
